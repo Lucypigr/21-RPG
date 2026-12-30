@@ -15,3 +15,7 @@
 
 ## 0.2 美術修訂
 先看 docs/ART.md。npm ci 後可用 npm run art 重製圖集及邊框，npm run build 後 npm run preview。tools/profile.mjs 使用舊存檔；tools/play.mjs 走正常入口。seed 3 操作仍同上，第一幕六格、兩格預留。驗收資料見 docs/ACCEPTANCE.md。保持設定鍵與同源路徑。後續優先取得 iPhone 實際動態、觸控及溫控證據，不自行進入下一階段。
+
+### 2026-12-31（台灣）0.2 已上線
+
+[正式入口](https://lucypigr.github.io/21-RPG/) 現行程式為 feat/fatecards-act1 的 46cb0d8，發布分支 gh-pages 為 cd6d179，已取代上方 0.1 發布紀錄所指版本。26 個檔案逐一比對一致，公開站 WebKit 觸控可進入首戰及暫停。此次僅回填文件，毋須重建。iPhone 真機仍待驗證。

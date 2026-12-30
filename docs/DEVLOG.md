@@ -15,3 +15,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ## 2026-12-31（台灣）· 0.2 第一幕像素修訂
 
 低語森林從首頁至戰報套用共用 UI，角色換為十列圖集，加入職業動作、分排戰場、施法與命中序列、隊伍血條和新音效。保留 v1 存檔及所有權威模擬。技術決策、資產與驗收分別見 docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md。使用者指定延續 gh-pages 發布流程，保留 main。Notion 未指定專案頁，本段為可回填日誌。
+
+### 0.2 發布核對（2026-12-31 台灣）
+
+[程式 46cb0d8](https://github.com/Lucypigr/21-RPG/commit/46cb0d8a24a399266489f20e1d0ef7b481eded2e) 已推送至 feat/fatecards-act1。[gh-pages cd6d179](https://github.com/Lucypigr/21-RPG/commit/cd6d1797c78e4a4661ccd7979e402de9c185fcfe) 的 [Pages 工作](https://github.com/Lucypigr/21-RPG/actions/runs/52802295805) 成功，託管工作中 Node 20 版本警告未阻擋部署。main 保持 574b060。[正式站](https://lucypigr.github.io/21-RPG/) 26 個檔案與建置逐位元組相符，version.txt 對應 46cb0d8。WebKit 390×844 觸控從正式首頁選燼刃、進首戰及暫停成功。完整通關與效能測試使用本機建置，詳見 docs/ACCEPTANCE.md。iPhone 實機尚未驗證。此文件提交不改變部署內容。
