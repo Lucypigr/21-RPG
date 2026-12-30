@@ -9,3 +9,6 @@
 
 ## 接續
 先看 docs/ACCEPTANCE.md、docs/DEVLOG.md 和 ASSET_CREDITS.md。可在實機用同一 seed 檢查觸控、背景返回、音效及首領幀率。前景戰鬥事件以 20 Hz 模擬，特效在 stage.ts。後續再做逐格姿態、更多裝備與特性、分支探險、牌庫改造、跨版存檔與完整音樂。切勿把全企畫後四階段當作已完成。
+
+## 2026-12-31 發布更新
+本次已獲授權並完成推送及部署，以此更新前述未發布狀態。正式入口 https://lucypigr.github.io/21-RPG/ ，程式 e1bc052，gh-pages d1d4c88，部署紀錄見 docs/DEVLOG.md。後續文件提交不改變線上程式。main 未修改。

@@ -7,3 +7,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 從首頁選角，利用 52 張持久牌庫召喚，搭配六格編隊、候補、裝備和命魂承襲，經兩場普通戰、精英、營火及幽冕鹿王後結算。戰鬥只允許觀看、暫停、變速及靜音。首次登場 5 位英雄、6 種隨機特性、3 件裝備、5 種敵人。取用本機存檔，重開時選定新英雄才取代前一局。
 
 規則在 src/core，畫面在 src/main.ts、src/style.css、src/stage.ts，音效在 src/sound.ts。第一輪實測後修正 WebKit 花色、英雄擁擠和首領強度。驗收結果見 ACCEPTANCE.md。保留 iPhone 實機、動作精修與後續章節。尚未公開推送、部署或寫入 Notion，這一段可供專案日誌同步。
+
+## 2026-12-31（台灣）· 第一幕正式部署
+
+使用者授權推送及 GitHub Pages 上線。程式 [e1bc052](https://github.com/Lucypigr/21-RPG/commit/e1bc05285dd2f87fed5df2735759d7bfe23fc772) 已推送至 feat/fatecards-act1，靜態產物在 gh-pages 根目錄 d1d4c88。GitHub 自動啟用 Pages，[部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/52795263101)。[試玩網址](https://lucypigr.github.io/21-RPG/) 16 個公開檔案與部署版本逐一比對一致。WebKit 390×844 觸控實測首頁、選燼刃、進入林間小徑及暫停成功。iPhone 實機待試玩。main 保持 574b060。未指定 Notion 專案日誌頁。
