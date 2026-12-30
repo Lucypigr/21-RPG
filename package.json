@@ -7,12 +7,14 @@
     "check": "tsc --noEmit",
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./ --target=safari15",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "art": "node tools/atlas.mjs && node tools/ornaments.mjs && node tools/effects.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "0.1.80",
     "@playwright/test": "1.56.1",
     "typescript": "5.7.3",
     "vite": "6.4.3",

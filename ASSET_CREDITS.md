@@ -12,3 +12,11 @@
 |開發工具|[Vite](https://github.com/vitejs/vite) 6.4.3 MIT、[TypeScript](https://github.com/microsoft/TypeScript) 5.7.3 Apache-2.0、[Vitest](https://github.com/vitest-dev/vitest) 3.2.6 MIT、[Playwright](https://github.com/microsoft/playwright) 1.56.1 Apache-2.0，僅用於建置或驗證。|
 
 技術選型參考 GDD 第 18 章 R01–03、R08、R28、R31、R35、R37 及 [官方範本的 Phaser 3 版本](https://github.com/phaserjs/template-vite-ts/tree/919be730b40018199a202a8a1c92f6ba3687047b)。未引入範本的遙測、外部作品的程式或受保護音樂。
+
+## 0.2 視覺修訂 · 2026-12-31
+
+- UI by GrimPixel Empire，Cnpaym，[GPE Dark Fantasy UI Starter Kit Free](https://cnpaym.itch.io/gpe-dark-fantasy-ui-starter-kit-free)，原始下載 GPE_Dark_Fantasy_UI_Starter.zip，itch upload 20695482，SHA-256 367d05af7d7937a5428088576b98182b97c1f48201c1f7f02937b1380dcefb4b。作者頁與包內 ReadMe 均標 CC0 / MIT，採 CC0，允許改作及商用。assets/gpe 保存採用的三張素材及作者說明。改色、透明內框、金角與九宮格輸出見 tools/ornaments.mjs。未採用或將 tiopalada 圖像送入模型。
+- public/art/dusk.webp、court.webp 由本次內建 ImageGen 原創，來源分別為 exec-29602002-42a0-4416-a33b-c723f7d7da0b.png、exec-2fb8bfa4-f7ca-4fd9-bd22-79cd0416f350.png。用於首頁、選角等背景及戰鬥，轉為 WebP。適用前述 OpenAI 條款，未額外購買素材或算力。
+- 原創角色延用 0.1 母圖。actors.png、effects.png、icons.png 為本專案動作合成、特效與像素圖示。牌面、翼章、血條、音效包絡為專案原創。新增箭、火、盾、碎片、高品質召喚聲，未新增音樂。
+- [@napi-rs/canvas 0.1.80](https://github.com/Brooooooklyn/canvas) MIT，開發期編譯工具，未隨靜態遊戲散布。評估 [Sprite Fusion Pixel Snapper](https://github.com/Hugo-Dz/spritefusion-pixel-snapper) MIT，未找到 GitHub 最新 release 且環境缺 Rust。Pixelorama v1.2.5 有 Linux 版，此次固定格輸出可重建，未引入手動編輯相依。RexUI 不另建立第二個 UI 事件層。Shattered Pixel Dungeon 僅參考分層概念，未移植程式。
+- 比對過 [0x72](https://0x72.itch.io/dungeontileset-ii) 和 [LuizMelo](https://luizmelo.itch.io/fantasy-warrior) 的 CC0 角色候選。尺寸、角色範圍及本作既有造型不同，未取用。沒有混入其他遊戲的資產。

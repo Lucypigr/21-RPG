@@ -12,3 +12,6 @@
 
 ## 2026-12-31 發布更新
 本次已獲授權並完成推送及部署，以此更新前述未發布狀態。正式入口 https://lucypigr.github.io/21-RPG/ ，程式 e1bc052，gh-pages d1d4c88，部署紀錄見 docs/DEVLOG.md。後續文件提交不改變線上程式。main 未修改。
+
+## 0.2 美術修訂
+先看 docs/ART.md。npm ci 後可用 npm run art 重製圖集及邊框，npm run build 後 npm run preview。tools/profile.mjs 使用舊存檔；tools/play.mjs 走正常入口。seed 3 操作仍同上，第一幕六格、兩格預留。驗收資料見 docs/ACCEPTANCE.md。保持設定鍵與同源路徑。後續優先取得 iPhone 實際動態、觸控及溫控證據，不自行進入下一階段。

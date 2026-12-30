@@ -1,25 +1,24 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (name) => readFileSync("dist/" + name, "utf8");
-const data = (name, ext) =>
+const data = (name) =>
   "data:image/" +
-  ext +
+  name.split(".").pop() +
   ";base64," +
-  readFileSync("dist/" + name + "." + ext).toString("base64");
-const html = read("index.html"),
-  bg = data("forest", "webp");
-const css = read(html.match(/href="([^"]+css)"/)[1]).replaceAll(
-  "../forest.webp",
-  bg,
+  readFileSync("dist/" + name).toString("base64");
+const html = read("index.html");
+const css = read(html.match(/href="([^"]+css)"/)[1]).replace(
+  /url\(\.\.\/([\w./-]+)\)/g,
+  (_, path) => "url(" + data(path) + ")",
 );
 const code = read(html.match(/src="([^"]+js)"/)[1])
-  .replace('"./forest.webp"', "offlineForest")
-  .replace(/"\.\/"+\+([\w$]+\.k)\+"\.png"/, "offlineUnits[$1]")
+  .replaceAll(/"\.\/(art\/\w+\.png)"/g, (_, path) => JSON.stringify(data(path)))
   .replace(/src="\.\/\$\{([\w$]+)\}\.png"/, 'src="${offlineUnits[$1]}"')
   .replaceAll("</script", "<\\/script");
 if (
-  !code.includes("offlineForest") ||
-  code.split("offlineUnits").length !== 3 ||
-  !css.includes(bg)
+  !code.includes("offlineUnits[") ||
+  code.includes("./art/") ||
+  !css.includes("data:image/webp") ||
+  css.includes("url(../")
 )
   throw Error("Unexpected build format");
 const combined = html
@@ -28,10 +27,8 @@ const combined = html
   .replace(
     "</body>",
     () =>
-      '<script type="module">const offlineForest="' +
-      bg +
-      '",offlineUnits=' +
-      JSON.stringify(Array.from({ length: 10 }, (_, i) => data(i, "png"))) +
+      '<script type="module">const offlineUnits=' +
+      JSON.stringify(Array.from({ length: 10 }, (_, i) => data(i + ".png"))) +
       ";" +
       code +
       "</script><!--" +
