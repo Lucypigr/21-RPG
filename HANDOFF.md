@@ -1,0 +1,11 @@
+# 第一幕交接 · 0.1
+
+基準為 [Lucypigr/21-RPG](https://github.com/Lucypigr/21-RPG/commit/574b060e4d0cb89acec06a519574a01a271c623f) 的 README。工作分支 feat/fatecards-act1，未推送到公開倉庫。完整企畫在 GDD.md，僅本次第一階段獲授權。不可更動 main 或發布。使用者指定繁中、NT$0、強制 Instant 關、省 Token 關。
+
+## 啟動及重現
+在專案執行 npm ci、npm run build、npm run preview。瀏覽器開啟 Vite 顯示的網址，附加 ?seed=3 可重現驗收局。新冒險選鐵杉守望，抽至 18，遇三選一取第一位。先將月刃給守衛，再由守衛承襲第二位英靈。每次回營召到六人或券用完，給守衛穿杉甲及星環。新局不帶查詢參數會產生新種子。
+
+靜態包為 dist，npm run build 後執行 node tools/offline.mjs 可另產生上一層的 Fatecards.html。單檔以桌面 Chromium 開啟，手機請優先用同一個 HTTPS 來源測試。存檔鍵 fatecards-act1-v1，file、localhost 及其他網站彼此獨立。進行中的戰鬥重載後從戰前狀態重播。清除網頁資料會失去進度。
+
+## 接續
+先看 docs/ACCEPTANCE.md、docs/DEVLOG.md 和 ASSET_CREDITS.md。可在實機用同一 seed 檢查觸控、背景返回、音效及首領幀率。前景戰鬥事件以 20 Hz 模擬，特效在 stage.ts。後續再做逐格姿態、更多裝備與特性、分支探險、牌庫改造、跨版存檔與完整音樂。切勿把全企畫後四階段當作已完成。

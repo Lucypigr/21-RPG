@@ -1,0 +1,9 @@
+# 開發日誌
+
+## 2026-12-30（台灣）· 第一幕候選版 0.1
+
+Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。使用者提供的 Fatecards-GDD-V1.0.md 原樣存為 GDD.md。已核對 Notion 共同架構及優先採用技術索引，採 Phaser 3 Canvas、原生 DOM、固定步進和獨立亂數流。Vite 使用相對路徑，沒有外部 API、追蹤或伺服器依賴。
+
+從首頁選角，利用 52 張持久牌庫召喚，搭配六格編隊、候補、裝備和命魂承襲，經兩場普通戰、精英、營火及幽冕鹿王後結算。戰鬥只允許觀看、暫停、變速及靜音。首次登場 5 位英雄、6 種隨機特性、3 件裝備、5 種敵人。取用本機存檔，重開時選定新英雄才取代前一局。
+
+規則在 src/core，畫面在 src/main.ts、src/style.css、src/stage.ts，音效在 src/sound.ts。第一輪實測後修正 WebKit 花色、英雄擁擠和首領強度。驗收結果見 ACCEPTANCE.md。保留 iPhone 實機、動作精修與後續章節。尚未公開推送、部署或寫入 Notion，這一段可供專案日誌同步。

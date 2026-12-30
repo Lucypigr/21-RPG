@@ -1,0 +1,56 @@
+let audio: AudioContext | undefined;
+export let muted = localStorage.getItem("fc-muted") === "1";
+export function toggle() {
+  muted = !muted;
+  localStorage.setItem("fc-muted", muted ? "1" : "0");
+}
+export function unlock() {
+  if (!window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") void audio.resume();
+}
+const sounds: Record<string, number[]> = {
+  deal: [900, 200, 0.24, 1],
+  draw: [1800, 500, 0.13, 1],
+  stand: [500, 880, 0.26],
+  pick: [420, 1760, 0.65],
+  offer: [340, 1280, 0.8],
+  feed: [160, 1080, 0.72],
+  gear: [1320, 740, 0.25],
+  hit: [150, 34, 0.18, 1],
+  heal: [560, 1190, 0.49],
+  danger: [195, 70, 0.85],
+  bust: [270, 48, 0.6],
+  won: [310, 1400, 1.2],
+  lost: [140, 26, 1.2],
+};
+export function sound(name: string) {
+  if (!audio || muted || document.hidden) return;
+  const a = audio,
+    t = a.currentTime,
+    [start, end, len, noise] = sounds[name] || [430, 220, 0.08];
+  const g = a.createGain(),
+    o = a.createOscillator();
+  g.connect(a.destination);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(0.09, t + 0.009);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.frequency.value = start;
+  o.frequency.exponentialRampToValueAtTime(end, t + len);
+  o.type = noise ? "triangle" : "sine";
+  o.connect(g);
+  o.start();
+  o.stop(t + len);
+  if (noise) {
+    const buf = a.createBuffer(1, Math.floor(len * a.sampleRate), a.sampleRate),
+      d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() - 0.5;
+    const n = a.createBufferSource(),
+      filter = a.createBiquadFilter();
+    n.buffer = buf;
+    filter.frequency.value = start * 3;
+    n.connect(filter);
+    filter.connect(g);
+    n.start();
+  }
+}

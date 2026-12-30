@@ -1,0 +1,21 @@
+{
+  "name": "fatecards",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./ --target=safari15",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "typescript": "5.7.3",
+    "vite": "6.4.3",
+    "vitest": "3.2.6"
+  }
+}
