@@ -258,3 +258,10 @@ WebKit 比較使用相同靜態伺服器設定，先新後舊。執行期間另�
 - Linux 雲端 WebKit 行動模擬，390×844 八對六，5 秒、無錄影。暫時量測 rAF 回呼及間隔，原版 15.7 FPS、P95 147 ms。診斷時隱藏跳字及隊伍資訊得 20.9 FPS，略過 drawImage 得 23.1 FPS。這兩項僅協助定位。嘗試快取跳字小畫布為 14.3 FPS，未採用。隔離隊伍和標題重繪並略過重複血條更新後，換圖前 16.6 FPS、P95 147 ms。沒有足夠證據判定穩定改善。
 - npm run build、npm run check、npm test 成功，5 套 43 項通過，未跳過。node tools/art-check.mjs 驗證 37 列特效含 5 列守護靈、1,200 格人物圖集、公開圖檔雜湊。
 - tools/duel.mjs 的單挑與八對六結算數值和 0.5.3 相同。tools/cast-test.mjs、tools/field.mjs 的觸控與旋轉案例通過。tools/play.mjs chromium 3 390 完成第一幕、重開新局。
+
+### 正式版與錄影
+
+- 程式 725400002e743ade6c17561d30e18d2367bf215b，gh-pages 5e9c326，[Pages 53000971704](https://github.com/Lucypigr/21-RPG/actions/runs/53000971704) 成功。公開站 44 個檔案逐位元組相符。WebKit 390×844 進入單挑及八對六並暫停，核對 index-D1Yp6DAA.js 及四個解碼圖集，impacts.png 雜湊開頭為 3b8cd775。雲端 Chromium 另測公開站時出現 net::ERR_CERT_AUTHORITY_INVALID，未略過憑證驗證。
+- 本機正式產物以 tools/profile.mjs duels 及 Vite preview 在 390×844 依序進行 5 秒 rAF 短測，單人 start:3 與八對六。Chromium 為 58.8、59.4 FPS，P95 均 16.8 ms。WebKit 為 26.2、20.0 FPS，P95 62、110 ms。過往短測落差大，不能視為實機或長時間遊玩結果。
+- 單人與八對六原速錄影約 12、51 秒，最長擷取間隔 440、1030 ms。另有約 8 秒的影僕前後同場對照。已抽看時間序列及連續出手畫格。主觀驗收待玩家確認。
+- 正式站另以 WebKit 在隔離測試副本確認影僕 6、7、8、9 秒四次命中姿勢均對應判定。

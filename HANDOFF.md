@@ -79,3 +79,5 @@
 以 feat/fatecards-act1 的 a8f7f3b 接續。召喚師與守護靈的事件分開，新增可選的 spiritOwner 作為演出識別。保留原本傷害、護盾、持續時間及 v1 存檔。進遊戲以幽影召魂者上陣並等待自動施放影僕。沒有該英雄可看同場景測試錄影。tools/spirit-test.ts 只修改隔離瀏覽器的測試副本，不會改玩家存檔。
 
 素材及驗證詳見 ASSET_CREDITS.md、docs/ART.md、docs/ACCEPTANCE.md。後續保留原始召喚時序檢查，繼續關注多人施法重疊、手機長幀和其他英雄共用姿勢。維持 G02，未取得使用者主觀驗收。
+
+0.5.4 已發布。程式 7254000，gh-pages 5e9c326，Pages 53000971704。正式站 https://lucypigr.github.io/21-RPG/ 已確認版本。文件回填不改部署。保留 iPhone、WebKit 長幀、Chromium 公開站憑證與主觀驗收待辦。

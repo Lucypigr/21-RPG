@@ -70,3 +70,5 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 
 - 幽影召魂者的守護靈改用獨立的 Ansimuz Ghost 逐格動畫。由 src/core/battle.ts 標記追擊來源，src/stage.ts 依實際目標與命中時間演出。維持護盾、傷害、職業、佈陣、存檔及自動戰鬥。零新增費用，未使用生成式圖像。
 - 建置、型別檢查、43 項測試及圖集核對通過。tools/spirit-test.ts 核對測試副本第 6 至 9 秒的四次命中與畫面。另見 docs/ACCEPTANCE.md。戰鬥狀態列縮小重繪範圍，未能證實解決 WebKit 長幀。iPhone 實機、主觀品質仍待驗收，其他角色仍有共用姿勢。未找到 Notion 專案日誌入口。
+- [程式 7254000](https://github.com/Lucypigr/21-RPG/commit/7254000) 在 feat/fatecards-act1，[部署 5e9c326](https://github.com/Lucypigr/21-RPG/commit/5e9c326) 在 gh-pages，main 未變。[Pages 53000971704](https://github.com/Lucypigr/21-RPG/actions/runs/53000971704) 成功，核對[試玩站](https://lucypigr.github.io/21-RPG/) 的 44 個檔案、WebKit 單人和滿編戰鬥。第一幕通關後成功重開。390×844 五秒滿編短測 Chromium 59.4 FPS、WebKit 20.0 FPS。雲端 Chromium 連公開站時憑證驗證失敗，尚未查明原因。
+- 正式站另以 WebKit 在隔離測試副本確認影僕 6、7、8、9 秒四次命中姿勢均對應判定。
