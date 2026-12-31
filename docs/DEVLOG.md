@@ -63,3 +63,5 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 《命牌：無盡征途》低語森林改為月下淺灘，單挑拉近、滿編分散，近戰迎擊、施術預警、投射、受擊與水面倒影依實際戰鬥更新。保留原有招募、養成、命契、承襲、自由佈陣和自動戰鬥。八人舊檔可從首領前營火開啟親衛挑戰。
 - 由 0.5.2 程式 3982d19 接續，工作分支 feat/fatecards-act1。src/stage.ts 改用 Canvas 2D，取代原本僅戰場使用的 Phaser。src/sound.ts 增加攻防音效。tools/atlas.mjs、fen.mjs、bounds.mjs 重整 25 組角色和技能圖集。素材來源及使用方式見 ASSET_CREDITS.md。未用生成式圖像，無新增費用。
 - 型別、建置、5 套共 42 項測試及 1,200 格像素與定位核對通過。單人和八對六錄影的結算數值均與前版一致。多人命中密集處仍有數字交錯，部分角色共用母版，iPhone 實機及玩家主觀驗收待確認。指定 YouTube 連結回應 403，對照採 Steam 官方影片。尚未找到對應 Notion 專案頁。
+- 第一幕通關並重開新局、Chromium 和 WebKit 觸控模擬通過。先前 WebKit 曾在開啟新冒險時逾時一次，未重現。390×844 八對六 Chromium 59.8 FPS，WebKit 6.7 FPS，另單獨跑 8 秒為 17.5 FPS，舊版 5 秒 20.4 FPS。滿編流暢度未通過驗收。細節見 docs/ACCEPTANCE.md。
+- [程式 9b2b7c3](https://github.com/Lucypigr/21-RPG/commit/9b2b7c3) 和 [gh-pages 665185a](https://github.com/Lucypigr/21-RPG/commit/665185a) 已推送，main 為 574b060。[Pages 52998381231](https://github.com/Lucypigr/21-RPG/actions/runs/52998381231) 成功。[試玩入口](https://lucypigr.github.io/21-RPG/) 的 44 個檔案、實際圖集、單人和滿編開場都已核對。下一步待使用者檢視錄影、iPhone 操作及主觀美術回饋，維持 G02。

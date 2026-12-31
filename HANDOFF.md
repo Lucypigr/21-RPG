@@ -71,3 +71,5 @@
 從 feat/fatecards-act1 文件基準 63c8b9d、舊站 3982d19 接續。入口及存檔相容規則同上。戰鬥繪製改用 src/stage.ts 的 Canvas 2D 和 src/bounds.ts，未改 src/core。素材來源見 ASSET_CREDITS.md，重製流程見 docs/ART.md。npm ci 後使用 npm run check、npm test、npm run build、node tools/art-check.mjs。npm run preview 後依 docs/ACCEPTANCE.md 進行操作及錄影。保留舊版戰報和影片作對照。
 
 尚未通過使用者主觀驗收，勿開啟 G03。下一步以 iPhone Safari 實玩確認觸控、群體傷害瞬間的可讀性、配件對位及幀時間。需繼續改善角色共用動作、野獸與人形像素密度差異。不得引入生成式圖片、付費素材或改寫既有存檔。
+
+2027-01-01 已發布 9b2b7c3 至 gh-pages 665185a。Pages 52998381231 成功，已驗證 https://lucypigr.github.io/21-RPG/ 。文件回填不改遊戲產物。雲端 WebKit 滿編有明顯卡頓。基準、波動、測試限制及重現方式見 docs/ACCEPTANCE.md。下一輪先用同檔重測，分開檢查文字合成、圖集上傳與 HUD 更新成本。
