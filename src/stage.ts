@@ -1,583 +1,654 @@
-import Phaser from "phaser";
+import { bounds } from "./bounds";
 import { battle, tick, type Fight } from "./core/battle";
-import { opponents, names, type Run } from "./core/run";
+import { names, type Run } from "./core/run";
 import { sound } from "./sound";
 
 type Unit = Fight["units"][number];
-const tint = [
-  0xffda8a, 0xff7447, 0x71ffc5, 0x8fdcff, 0xffdd70, 0xff7866, 0xd98afa,
-  0xffde96, 0xff5533, 0xc483ff, 0xffc875, 0x7aefff, 0x96e14a, 0xdbaa73,
-  0x74ede0, 0xb2e2ff, 0xee8aff, 0x65bdff, 0xe2edff, 0xffc557, 0xdf6134,
-  0xa972ff, 0xffe8aa, 0xff6821, 0xff8adf,
-];
-const clamp = Phaser.Math.Clamp;
-const dir = (u: Unit) => (u.id > 0 ? 1 : -1);
-export function stage(s: Run, done: (b: Fight) => void) {
-  const b = battle(s);
-  const slots = s.slots.filter((id) => id > 0),
-    opposition = opponents(s);
-  const duel = slots.length <= 2 && opposition.length === 1;
-  function position(u: Unit) {
-    return { x: clamp((u.x + 20) / 1.5, 52, 428), y: u.y };
+const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const round = Math.round;
+const ease = (p: number) => p * p * (3 - 2 * p);
+const side = (u: Unit) => (u.id > 0 ? 1 : -1);
+const close = (u: Unit) => [0, 3, 5, 8].includes(u.r);
+async function sheet(url: string) {
+  const res = await fetch(url, { cache: "no-cache" });
+  if (!res.ok) throw Error(url);
+  const blob = URL.createObjectURL(await res.blob());
+  const im = new Image();
+  try {
+    im.src = blob;
+    await im.decode();
+    return im;
+  } finally {
+    URL.revokeObjectURL(blob);
   }
-  const foeBar = document.querySelector<HTMLElement>("#enemyhp")!;
-  const foeName = document.querySelector(".enemy span")!;
-  const foePercent = document.querySelector("#foepercent")!;
-  let speed = 1,
-    paused = false,
-    over = false,
-    elapsed = 0;
-  const clock = document.querySelector("#clock")!,
-    status = document.querySelector("#status")!;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const game = new Phaser.Game({
-    type: Phaser.CANVAS,
-    parent: "arena",
-    width: 480,
-    height: 600,
-    transparent: true,
-    pixelArt: true,
-    roundPixels: true,
-    banner: false,
-    audio: { noAudio: true },
-    scene: {
-      preload(this: Phaser.Scene) {
-        this.load.spritesheet("bolt", "./art/bolts.png", {
-          frameWidth: 64,
-          frameHeight: 32,
-        });
-        if (b.units.some((u) => u.k >= 10))
-          this.load.spritesheet("guild", "./art/guild.png", {
-            frameWidth: 144,
-            frameHeight: 128,
-          });
-        this.load.spritesheet("actor", "./art/company.png", {
-          frameWidth: 144,
-          frameHeight: 128,
-        });
-        this.load.spritesheet("hit", "./art/impacts.png", {
-          frameWidth: 64,
-          frameHeight: 64,
-        });
-      },
-      create(this: Phaser.Scene) {
-        const sc = this;
-        let enemyIndex = 0,
-          focusId = 0;
-        status.textContent =
-          "我方 " +
-          slots.length +
-          " 人　對陣　" +
-          opposition.length +
-          " 名敵人";
-        const figures = b.units.map((u) => {
-          const i = u.id < 0 ? enemyIndex++ : 0;
-          const { x, y } = position(u),
-            size = duel
-              ? 3
-              : u.k === 9
-                ? 2.55
-                : opposition.length === 6
-                  ? 1.86
-                  : b.units.length <= 6
-                    ? 2.35
-                    : 2;
-          const bolt = sc.add
-            .image(0, 0, "bolt")
-            .setOrigin(0.76, 0.5)
-            .setDepth(637)
-            .setVisible(false);
-          const contact = sc.add.ellipse(
-            x,
-            y,
-            26 * size,
-            5 * size,
-            0x070515,
-            0.68,
-          );
-          const num = document.getElementById("num" + u.id);
-          const shadow = sc.add.ellipse(
-            x,
-            y,
-            44 * size,
-            10 * size,
-            0x090820,
-            0.44,
-          );
-          const sprite = sc.add
-            .sprite(
-              x,
-              y,
-              u.k >= 10 ? "guild" : "actor",
-              40 * (u.k >= 10 ? u.k - 10 : u.k),
-            )
-            .setScale(size)
-            .setOrigin(0.5, 86 / 128);
-          const bar = sc.add.graphics().setDepth(650);
-          const hud = document.getElementById("hp" + u.id);
-          return {
-            u,
-            dest: position(u),
-            x,
-            y,
-            i,
-            sprite,
-            shadow,
-            contact,
-            bolt,
-            num,
-            bar,
-            hud,
-            size,
-            death: -1,
-            stride: 0,
-            running: false,
-            facing: dir(u),
-            echo: undefined as Phaser.GameObjects.Sprite | undefined,
-            stun: -1,
-            release: -1,
-            last: -1,
-            frame: -1,
-          };
-        });
-        const byId = new Map(figures.map((f) => [f.u.id, f]));
-        const fx = sc.add.graphics().setDepth(630);
-        const pool = Array.from({ length: 16 }, () => ({
-          burst: sc.add.image(0, 0, "hit").setVisible(false).setDepth(660),
-          label: sc.add
-            .text(0, 0, "", {
-              fontFamily: "sans-serif",
-              fontSize: "20px",
-              fontStyle: "bold",
-              stroke: "#160c23",
-              strokeThickness: 5,
-            })
-            .setOrigin(0.5)
-            .setVisible(false)
-            .setDepth(700),
-          start: -1,
-          target: 0,
-          lane: 0,
-          k: 0,
-          y: 0,
-        }));
-        let at = 0,
-          now = 0,
-          lastSfx = -1000,
-          clockTick = -1,
-          settle = -1;
-        const impact = (
-          who: number,
-          to: number,
-          value: number,
-          label: string,
-          reason: string,
-        ) => {
-          const f = byId.get(to)!,
-            actor = byId.get(who)!,
-            lingering = ["燃燒", "流血", "毒傷"].includes(reason),
-            special = actor.u.special && actor.release === now && !lingering,
-            k = reason === "護盾抵擋" ? 3 : value < 0 ? 4 : actor.u.r;
+}
+function surface(w: number, h: number, opaque = false) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d", { alpha: !opaque })!;
+  g.imageSmoothingEnabled = false;
+  return g;
+}
 
-          if (value > 0 && !lingering) f.stun = now;
-          const effect = pool[at++ % pool.length];
-          const lane =
-            [0, 1, 2, 3].find(
-              (j) =>
-                !pool.some(
-                  (p) =>
-                    p.target === to &&
-                    p.start >= 0 &&
-                    now - p.start < 540 / Math.sqrt(speed) &&
-                    p.lane === j,
-                ),
-            ) ?? 0;
-          effect.target = to;
-          effect.lane = lane;
-          effect.start = now;
-          effect.k =
-            value > 0 && !f.u.hp
-              ? 10
-              : lingering
+export function stage(s: Run, done: (b: Fight) => void) {
+  const arena = document.getElementById("arena")!;
+  const clock = document.getElementById("clock")!,
+    status = document.getElementById("status")!;
+  const enemy = document.querySelector(".enemy span")!,
+    percent = document.getElementById("foepercent")!,
+    life = document.getElementById("enemyhp")!;
+  const b = battle(s),
+    n = b.units.length,
+    duel = n <= 3,
+    reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let paused = false,
+    speed = 1,
+    now = 0,
+    rest = 0,
+    last = 0,
+    end = -1,
+    shock = -1000,
+    lastSound = -1000;
+  // Match each actor pixel to one raster cell. Keep text at 2× resolution.
+  const g = surface(240, 300, true);
+  g.scale(0.5, 0.5);
+  const captions = document.createElement("div");
+  captions.className = "captions";
+  const actors = b.units.map((u) => {
+    const x = (u.x + 20) / 1.5,
+      y = u.y;
+    const scale = duel ? 4 : u.k === 9 ? 2.7 : n <= 7 ? 2.5 : 2;
+    return {
+      u,
+      x,
+      y,
+      dx: x,
+      dy: y,
+      px: x,
+      py: y,
+      scale,
+      z: side(u),
+      step: 0,
+      hit: -900,
+      release: -900,
+      death: -1,
+      hp: -1,
+      pose: 0,
+      hud: document.getElementById("hp" + u.id),
+      num: document.getElementById("num" + u.id),
+    };
+  });
+  type Actor = (typeof actors)[number];
+  const ids = new Map(actors.map((a) => [a.u.id, a]));
+  const hits: {
+    a: Actor;
+    t: number;
+    k: number;
+    label: string;
+    number?: HTMLSpanElement;
+    color: string;
+    scale: number;
+    dir: number;
+    crit: boolean;
+    x: number;
+    y: number;
+  }[] = [];
+  const foes = actors.filter((a) => a.u.id < 0);
+  const count = n - foes.length;
+  status.textContent =
+    "我方 " + count + " 人　對陣　" + foes.length + " 名敵人";
+  // Presentation has a shorter depth axis than the formation editor. Preserve
+  // left/right and depth ordering, with a closer lens for a duel.
+  function block() {
+    const active = actors.filter((a) => a.u.hp);
+    for (const a of active) {
+      const u = a.u;
+      a.dx = clamp((u.x + 20) / 1.5, 56, 424);
+      a.dy = duel
+        ? 397 + (u.y - 330) * 0.16
+        : clamp(239 + (u.y - 128) * 0.69, 239, 533);
+      if (duel && u.id > 0) a.dx = Math.min(a.dx, 173);
+      if (duel && u.id < 0) a.dx = Math.max(a.dx, 307);
+    }
+    // Inverse mass is lower for a standing combatant than a runner.
+    for (let p = 0; p < 6; p++)
+      for (let i = 0; i < active.length; i++) {
+        const a = active[i];
+        for (let j = 0; j < i; j++) {
+          const c = active[j],
+            w = (a.scale + c.scale) * 25,
+            h = w * 0.77;
+          const x = (a.dx - c.dx) / w || 0.001,
+            y = (a.dy - c.dy) / h,
+            r = Math.sqrt(x * x + y * y);
+          if (r >= 1) continue;
+          const m = a.u.moving === c.u.moving ? 0.5 : a.u.moving ? 0.67 : 0.33;
+          const k = 1 / r - 1;
+          a.dx += w * x * k * m;
+          c.dx -= w * x * k * (1 - m);
+          a.dy += h * y * k * m;
+          c.dy -= h * y * k * (1 - m);
+        }
+        for (const q of active) {
+          q.dx = clamp(q.dx, 53, 427);
+          q.dy = clamp(q.dy, 231, 539);
+        }
+      }
+  }
+  block();
+  for (const a of actors) {
+    a.x = a.dx;
+    a.y = a.dy;
+  }
+  function contact(e: Fight["events"][number]) {
+    const a = ids.get(e.to)!,
+      source = ids.get(e.who)!,
+      u = source.u;
+    const dot = ["燃燒", "毒傷", "流血"].includes(e.reason),
+      crit = e.reason.includes("暴擊"),
+      heal = e.value < 0,
+      block = e.reason === "護盾抵擋";
+    const special = !dot && u.special && source.release === now;
+    const k = block
+      ? 26
+      : dot
+        ? 2
+        : !a.u.hp
+          ? 10
+          : heal
+            ? 29
+            : special && u.k >= 10
+              ? u.k + 1
+              : u.r === 4
                 ? 2
-                : special && actor.u.k >= 10
-                  ? actor.u.k + 1
-                  : value > 0 && k === 4
-                    ? 3
-                    : k;
-          effect.y = Math.max(
-            65,
-            f.y - f.size * 48 - 34 - 31 * Math.floor(lane / 2),
-          );
-          effect.burst
-            .setPosition(f.x, f.y - f.size * 21)
-            .setFlipX(actor.x > f.x)
-            .setAlpha(lingering ? 0.6 : 0.92)
-            .setScale(f.size * (lingering ? 0.36 : special ? 0.87 : 0.61))
-            .setVisible(true);
-          effect.label
-            .setText(label)
-            .setColor(value < 0 ? "#85ffb9" : to < 0 ? "#fff0bb" : "#ffa592")
-            .setPosition(f.x + (lane % 2 ? 27 : -24), effect.y)
-            .setVisible(true);
-          if (!lingering && now - lastSfx >= 45) {
-            sound(
-              value < 0
-                ? "heal"
-                : k === 2 || k === 7
+                : u.r;
+    if (e.value > 0 && !dot) a.hit = now;
+    if (!dot && (crit || special || !a.u.hp) && now - shock > 220) shock = now;
+    if (now - lastSound >= 46 && !dot) {
+      sound(
+        block
+          ? "shield"
+          : heal
+            ? "heal"
+            : crit
+              ? "heavy"
+              : [1, 9, 8].includes(u.r)
+                ? "flame"
+                : [2, 7].includes(u.r)
                   ? "arrow"
-                  : k === 1 || k === 9
-                    ? "flame"
-                    : k === 3
-                      ? "shield"
-                      : "hit",
-            );
-            lastSfx = now;
-          }
-          if (!reduce && special && (k >= 8 || k === 0 || k === 1))
-            sc.cameras.main.shake(105, k >= 8 ? 0.006 : 0.003);
-        };
-        let layoutTick = -1;
-        sc.events.on("update", (_time: number, dt: number) => {
-          if (paused || over || document.hidden) return;
-          now += Math.min(100, dt);
-          const tempo = Math.sqrt(speed);
-          if (!b.end) {
-            elapsed += Math.min(100, dt) * speed;
-            while (elapsed >= 50 && !b.end) {
-              elapsed -= 50;
-              // Resolve the release once per swing, including misses and area attacks.
-              for (const f of figures)
-                if (f.u.hp && f.u.wind === 1) f.release = now;
-                else if (
-                  f.u.hp &&
-                  f.u.wind === 4 &&
-                  !f.u.special &&
-                  [2, 7].includes(f.u.r)
-                )
-                  sound("release");
-              tick(b);
-              for (const e of b.events) {
-                const u = byId.get(e.who)!.u;
-                if (e.value) impact(e.who, e.to, e.value, e.label, e.reason);
-                else if (e.reason === "護盾抵擋")
-                  impact(e.who, e.to, 0, "擋", e.reason);
-                else {
-                  status.textContent = names[u.k] + "　·　" + e.label;
-                  if (u.k === 9) sound("danger");
-                  else if (u.r === 1 || u.r === 4) sound("invoke");
-                  else if (u.r === 2 || u.k === 7) sound("release");
-                  else sound("swing");
-                }
-              }
-            }
-            if (clockTick !== Math.floor(b.time / 2)) {
-              clockTick = Math.floor(b.time / 2);
-              clock.textContent = (clockTick / 10).toFixed(1) + " s";
-            }
-          } else if (settle < 0) settle = now;
-          fx.clear();
-          // The simulation can move actors only once per tick.
-          if (layoutTick !== b.time) {
-            layoutTick = b.time;
-            // Relax pairs together. A target change must never reorder the whole formation.
-            const active = figures.filter((f) => f.u.hp);
-            for (const f of active) {
-              const p = position(f.u);
-              f.dest.x += (p.x - f.dest.x) * 0.19;
-              f.dest.y += (p.y - f.dest.y) * 0.19;
-            }
-            for (let pass = 0; pass < 5; pass++) {
-              for (let j = 0; j < active.length; j++) {
-                const a = active[j];
-                for (let h = 0; h < j; h++) {
-                  const b = active[h];
-                  const gap = duel
-                    ? 142
-                    : Math.min(102, 24 * (a.size + b.size));
-                  const dx = a.dest.x - b.dest.x || 0.01,
-                    dy = a.dest.y - b.dest.y;
-                  const distance = Math.sqrt(dx * dx + dy * dy);
-                  if (distance >= gap) continue;
-                  const push = ((gap - distance) / distance) * 0.5;
-                  a.dest.x += dx * push;
-                  a.dest.y += dy * push;
-                  b.dest.x -= dx * push;
-                  b.dest.y -= dy * push;
-                }
-              }
-              for (const { dest } of active) {
-                dest.x = clamp(dest.x, 52, 428);
-                dest.y = clamp(dest.y, 122, 550);
-              }
-            }
-          }
-          for (const f of figures) {
-            if (!f.u.hp) continue;
-            const dx = f.dest.x - f.x,
-              dy = f.dest.y - f.y;
-            const distance = Math.hypot(dx, dy);
-            const step = Math.min(distance, Math.min(dt, 70) * speed * 0.145);
-            if (distance > 0.1) {
-              f.x += (step * dx) / distance;
-              f.y += (step * dy) / distance;
-              if (distance > 3 || f.u.moving) f.stride += step;
-            }
-            f.running = distance > 3 || f.u.moving;
-          }
-          const focus = figures.find((f) => f.u.id < 0 && f.u.hp > 0);
-          if (
-            focusId !== (focus?.u.id ?? 0) ||
-            (focus && focus.u.hp !== focus.last)
-          ) {
-            focusId = focus?.u.id ?? 0;
-            const ratio = focus ? focus.u.hp / focus.u.max : 0;
-            foeBar.style.transform = "scaleX(" + ratio + ")";
-            foePercent.textContent = Math.ceil(ratio * 100) + "%";
-            if (focus) foeName.textContent = names[focus.u.k];
-          }
-          for (const f of figures) {
-            f.bolt.setVisible(false);
-            const { u, sprite, shadow, bar, hud, size } = f;
-            if (f.last !== u.hp) {
-              f.last = u.hp;
-              bar.clear();
-              if (hud) {
-                f.num!.textContent =
-                  slots.length <= 2
-                    ? u.hp + " / " + u.max
-                    : Math.ceil((u.hp / u.max) * 100) + "%";
-                hud.style.transform = "scaleX(" + u.hp / u.max + ")";
-                hud.parentElement!.parentElement!.parentElement!.style.opacity =
-                  u.hp ? "1" : ".35";
-              }
-              if (u.hp) {
-                if (f.death >= 0) {
-                  f.death = -1;
-                  sprite.setVisible(true).setAlpha(1);
-                  f.contact.setVisible(true);
-                  shadow.setVisible(true).setAlpha(0.44);
-                }
+                  : "hit",
+      );
+      lastSound = now;
+    }
+    const prior = hits.find(
+      (h) =>
+        h.a === a &&
+        h.t === now &&
+        h.color ===
+          (heal
+            ? "#83ffd2"
+            : crit
+              ? "#ffca4f"
+              : a.u.id < 0
+                ? "#fff1bf"
+                : "#ffac8c") &&
+        /^[-+]/.test(h.label),
+    );
+    if (prior && e.value) {
+      prior.label =
+        (heal ? "+" : "-") +
+        (Math.abs(Number(prior.label)) + Math.abs(e.value));
+      if (!a.u.hp) prior.k = 10;
+      return;
+    }
+    const x = clamp(a.px + (a.u.id > 0 ? -12 : 12), 32, 448);
+    let y = Math.max(50, a.py - a.scale * (a.u.k === 5 ? 30 : 44) - 18);
+    for (
+      let i = 0;
+      i < 4 &&
+      hits.some(
+        (h) =>
+          now - h.t < 600 &&
+          Math.abs(h.x - x) < 55 &&
+          Math.abs(h.y - (now - h.t) * 0.075 - y) < 25,
+      );
+      i++
+    )
+      y -= 26;
+    hits.push({
+      a,
+      t: now,
+      k,
+      label: block ? "擋" : (heal ? "+" : "-") + Math.abs(e.value),
+      color: heal
+        ? "#83ffd2"
+        : crit
+          ? "#ffca4f"
+          : a.u.id < 0
+            ? "#fff1bf"
+            : "#ffac8c",
+      scale: dot ? 0.65 : special ? (n > 7 ? 1.1 : 2.05) : n > 7 ? 0.95 : 1.32,
+      dir: source.z,
+      crit,
+      x,
+      y: Math.max(38, y),
+    });
+  }
+  function advance() {
+    for (const f of actors)
+      if (f.u.hp) {
+        if (f.u.wind === 1) f.release = now;
+        if (f.u.wind === 4 && !f.u.special && [2, 7].includes(f.u.r))
+          sound("release");
+      }
+    tick(b);
+    for (const e of b.events) {
+      const u = ids.get(e.who)!.u;
+      if (e.value || e.reason === "護盾抵擋") contact(e);
+      else {
+        status.textContent = names[u.k] + "　·　" + e.label;
+        sound(
+          u.k === 9
+            ? "danger"
+            : close(u)
+              ? "swing"
+              : u.r === 2
+                ? "release"
+                : "invoke",
+        );
+      }
+    }
+    block();
+    for (const a of actors) {
+      if (a.u.hp) a.death = -1;
+      else if (a.death < 0) a.death = now;
+    }
+    if (b.end) end = now;
+  }
+  function update(a: Actor, dt: number) {
+    const { u, scale } = a;
+    const target = ids.get(u.target),
+      dx = a.dx - a.x,
+      dy = a.dy - a.y,
+      d = Math.hypot(dx, dy);
+    const step = Math.min(dt * 0.17, d);
+    if (u.hp && d > 0.05) {
+      a.x += (dx * step) / d;
+      a.y += (dy * step) / d;
+      a.step += step;
+    }
+    if (u.hp && now - a.release > 225) {
+      if (u.wind && target)
+        a.z =
+          Math.abs(target.x - a.x) > 8 ? Math.sign(target.x - a.x) : side(u);
+      else if (u.moving && Math.abs(dx) > 1.5) a.z = Math.sign(dx);
+      else if (!u.moving) a.z = side(u);
+    }
+    const recovery = now - a.release,
+      age = now - a.hit;
+    const duration = u.special ? (u.k === 9 ? 27 : 13) : 7;
+    const wind = u.wind ? clamp(1 - (u.wind - rest / 50) / duration) : 0;
+    a.pose = !u.hp
+      ? 32 + Math.min(7, Math.floor((now - a.death) / 70))
+      : recovery < 218
+        ? 21 + Math.floor(recovery / 73)
+        : u.wind
+          ? 16 + Math.min(4, Math.floor(wind * 5))
+          : age < 205
+            ? 24 + Math.floor(age / 26)
+            : u.moving || d > 4
+              ? 8 + (Math.floor(a.step / (scale * 2.2)) % 8)
+              : reduce
+                ? 0
+                : Math.floor(now / 124 + u.k) % 8;
+    if (!u.hp) return;
+    // Converge along the target vector through anticipation and return on foot.
+    let x = a.x,
+      y = a.y;
+    if (target && u.hp && close(u)) {
+      const arc =
+        recovery < 246
+          ? 1 - ease(clamp((recovery - 54) / 192))
+          : ease(clamp((wind - 0.25) / 0.72));
+      const mutual =
+        target.u.target === u.id &&
+        close(target.u) &&
+        (target.u.wind || now - target.release < 215);
+      const gap = (u.k === 5 ? 24 : 31) * scale;
+      const travel = mutual ? 0.5 : 1;
+      x += (target.x - a.z * gap - x) * arc * travel;
+      const lanes = actors.filter(
+        (o) =>
+          o !== a &&
+          o.u.hp &&
+          close(o.u) &&
+          o.u.target === u.target &&
+          (o.u.wind || now - o.release < 225),
+      );
+      const slot = lanes.length ? clamp((a.y - target.y) * 0.37, -42, 42) : 0;
+      y += (target.y + slot - y) * arc * 0.94 * travel;
+    }
+    a.px = round(clamp(x, 30, 450) / 2) * 2;
+    a.py = round(y / 2) * 2;
+  }
+  async function start() {
+    const [im, hitsheet, bolts, bg] = await Promise.all([
+      sheet("./art/troupe.png"),
+      sheet("./art/impacts.png"),
+      sheet("./art/bolts.png"),
+      sheet("./art/causeway.png"),
+    ]);
+    if (!arena.isConnected) return;
 
-                const w = duel ? 78 : u.k === 9 ? 74 : 50;
-                if (u.hp < u.max || u.k === 9)
-                  bar
-                    .fillStyle(0x151228, 0.93)
-                    .fillRect(-w / 2 - 2, -2, w + 4, 8)
-                    .fillStyle(0x532639)
-                    .fillRect(-w / 2, 0, w, 4)
-                    .fillStyle(u.id > 0 ? 0x58ebbd : 0xff7159)
-                    .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 4)
-                    .fillStyle(0xfff3c7, 0.55)
-                    .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 1);
-              } else f.death = now;
-            }
-            const x = Math.round(f.x),
-              y = Math.round(f.y),
-              aim = byId.get(u.target);
-            if (u.hp && u.wind && aim && Math.abs(aim.x - x) > 12)
-              f.facing = Math.sign(aim.x - x);
-            else if (u.hp && f.running && !u.wind && Math.abs(f.dest.x - x) > 2)
-              f.facing = Math.sign(f.dest.x - x);
-            const z = f.facing;
-            sprite.setFlipX(dir(u) !== z);
-            const recovery = (now - f.release) * tempo;
-            // Each source action occupies eight chronological cells. Contact is tied to the simulation event.
-            let pose = 0;
-            const hitAge = (now - f.stun) * tempo;
-            if (!u.hp) {
-              f.echo?.setVisible(false);
-              const age = now - f.death;
-              if (age >= 610) {
-                sprite.setVisible(false);
-                shadow.setVisible(false);
-                f.contact.setVisible(false);
-                continue;
-              }
-              pose = 32 + Math.min(7, Math.floor(age / 68));
-              sprite.setAlpha(clamp((610 - age) / 174, 0, 1));
-              shadow.setAlpha(sprite.alpha * 0.44);
-            } else if (f.release >= 0 && recovery < 213)
-              pose = 21 + Math.floor(recovery / 71);
-            else if (u.wind) {
-              const duration = u.special ? (u.k === 9 ? 27 : 13) : 7;
-              pose =
-                16 +
-                clamp(
-                  Math.floor(5 * (1 - (u.wind - elapsed / 50) / duration)),
-                  0,
-                  4,
+    arena.replaceChildren(g.canvas, captions);
+    const order = actors.slice();
+    const flash = surface(192, 160);
+
+    const shade = surface(90, 24);
+    const gradient = shade.createRadialGradient(45, 12, 1, 45, 12, 45);
+    gradient.addColorStop(0, "#150c20dd");
+    gradient.addColorStop(0.65, "#170e2588");
+    gradient.addColorStop(1, "#110c2100");
+    shade.scale(1, 0.26);
+    shade.fillStyle = gradient;
+    shade.fillRect(0, 0, 90, 92);
+    function model(a: Actor) {
+      const { u, scale, px, py, z, pose } = a;
+      if (a.death >= 0 && now - a.death > 635) return;
+      const spell = pose >= 16 && pose < 24 && u.special;
+      const [sx, sy, w, h, ox, oy, body] =
+        bounds[u.k * 48 + (spell ? pose + 24 : pose)];
+      const opacity = a.death < 0 ? 1 : clamp((635 - now + a.death) / 165);
+      const hover = u.k === 6 && !reduce ? round(5 * Math.sin(now / 167)) : 0;
+      const hit = now - a.hit,
+        dx = reduce ? 0 : round(clamp(1 - hit / 140) * z * 11);
+      g.save();
+      g.translate(px - dx, py + hover);
+      g.scale(scale * side(u) * z, scale);
+      g.globalAlpha = opacity;
+      g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
+      if (hit < 85 && !reduce) {
+        flash.clearRect(0, 0, w, h);
+        flash.drawImage(im, sx, sy, w, body, 0, 0, w, body);
+        flash.globalCompositeOperation = "source-in";
+        flash.fillStyle = "#fff6d1";
+        flash.fillRect(0, 0, w, h);
+        flash.globalCompositeOperation = "source-over";
+        g.globalAlpha = 0.84 * opacity * (1 - hit / 85);
+        g.drawImage(flash.canvas, 0, 0, w, h, ox, oy, w, h);
+      }
+      g.restore();
+    }
+    function hud(a: Actor) {
+      const { u, px, py, scale } = a;
+      if (a.hp !== u.hp) {
+        a.hp = u.hp;
+        if (a.hud && a.num) {
+          a.hud.style.transform = "scaleX(" + u.hp / u.max + ")";
+          a.num.textContent =
+            count <= 2
+              ? u.hp + " / " + u.max
+              : Math.ceil((u.hp / u.max) * 100) + "%";
+          a.hud.parentElement!.parentElement!.parentElement!.style.opacity =
+            u.hp ? "1" : ".35";
+        }
+      }
+      if (!u.hp) return;
+      const x = px - 23,
+        y = py - round(scale * (u.k === 5 ? 30 : 45)) - 10;
+      if (!duel && u.hp < u.max) {
+        g.fillStyle = "#150f22";
+        g.fillRect(x - 1, y - 1, 48, 6);
+        g.fillStyle = u.id > 0 ? "#77f8ce" : "#ff7863";
+        g.fillRect(x, y, Math.ceil((46 * u.hp) / u.max), 4);
+      }
+      if (u.shield || u.block) {
+        g.fillStyle = "#98ddff";
+        g.fillRect(x, y - 5, Math.max(6, clamp(u.shield / u.max) * 46), 3);
+      }
+      if (u.burn || u.bleed || u.poison || u.haste || u.slow) {
+        g.fillStyle = u.burn
+          ? "#ff9438"
+          : u.poison
+            ? "#b8e35d"
+            : u.bleed
+              ? "#ff5275"
+              : u.slow
+                ? "#7cd5ff"
+                : "#85ffd9";
+        g.fillRect(x + 48, y - 1, 5, 6);
+      }
+    }
+    function paint() {
+      const shake = reduce ? 0 : clamp(1 - (now - shock) / 130);
+      g.save();
+      g.drawImage(bg, 0, 0, 480, 600);
+      g.translate(
+        round(4 * shake * Math.sin(now * 0.16)),
+        round(3 * shake * Math.cos(now * 0.12)),
+      );
+      order.sort((a, c) => a.py - c.py);
+      for (const a of order)
+        if (a.u.hp) {
+          const w = round(42 * a.scale);
+          g.drawImage(shade.canvas, round(a.px - w / 2), a.py - 6, w, 18);
+          if (
+            !reduce &&
+            a.u.k !== 6 &&
+            (a.u.moving || (now - a.release < 170 && close(a.u)))
+          ) {
+            const frame = a.u.moving
+              ? Math.floor(a.step / 8) % 4
+              : Math.floor((now - a.release) / 58);
+            if (frame < 3)
+              g.drawImage(
+                hitsheet,
+                64 * (frame * 3),
+                27 * 64,
+                64,
+                64,
+                a.px - 36,
+                a.py - 34,
+                72,
+                48,
+              );
+          }
+        }
+      for (const a of order) {
+        model(a);
+        if (a.u.spirit && a.u.hp) {
+          const cycle = (now % 930) / 930;
+          const t = ids.get(a.u.target);
+          const strike = t ? Math.sin(Math.PI * cycle) ** 6 : 0;
+          const x = a.px + 32 + ((t?.px ?? a.px) - a.px - 64) * strike;
+          const y = a.py - 88 + ((t?.py ?? a.py) - a.py + 30) * strike;
+          const pose = 6 * 48 + (strike > 0.2 ? 16 : 0) + Math.floor(cycle * 8);
+          const [sx, sy, w, , ox, oy, h] = bounds[pose];
+          g.save();
+          g.translate(round(x), round(y));
+          g.scale(-1, 1);
+          g.globalAlpha = 0.86;
+          g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
+          g.restore();
+        }
+      }
+      for (const a of actors) {
+        hud(a);
+        const { u, px, py, z, scale } = a;
+        if (!u.hp) continue;
+        if (u.wind && u.special) {
+          const ratio = clamp(1 - (u.wind - rest / 50) / (u.k === 9 ? 27 : 13));
+          const guard = [3, 10, 13, 18, 23].includes(u.k);
+          const row = guard
+            ? 26
+            : u.r === 4
+              ? 29
+              : u.r === 9 || u.r === 1
+                ? 28
+                : 30;
+          const phase = Math.min(7, Math.floor(8 * ratio));
+          g.drawImage(
+            hitsheet,
+            64 * phase,
+            64 * row,
+            64,
+            64,
+            px - 54,
+            py - 92,
+            108,
+            108,
+          );
+          if (u.k === 9 || u.k === 8) {
+            for (const ally of actors)
+              if (ally.u.id > 0 && ally.u.hp) {
+                g.drawImage(
+                  hitsheet,
+                  64 * (((phase + 2) % 6) + 1),
+                  30 * 64,
+                  64,
+                  64,
+                  ally.px - 43,
+                  ally.py - 17,
+                  86,
+                  34,
                 );
-            } else if (f.stun >= 0 && hitAge < 210)
-              pose = 24 + Math.floor(hitAge / 27);
-            else if (f.running)
-              pose = 8 + (Math.floor(f.stride / (size * 2.4)) % 8);
-            else if (!reduce) pose = (Math.floor(now / 125) + u.k) % 8;
-            if (f.frame !== pose) {
-              sprite.setFrame((u.k >= 10 ? u.k - 10 : u.k) * 40 + pose);
-              f.frame = pose;
-            }
-            const target = byId.get(u.target);
-            const strike =
-              !reduce &&
-              pose >= 18 &&
-              pose <= 23 &&
-              [0, 3, 5, 8].includes(u.r) &&
-              target;
-            const arc =
-              pose <= 20
-                ? clamp((3 - u.wind + elapsed / 50) / 3, 0, 1)
-                : clamp(1 - Math.max(0, recovery - 44) / 162, 0, 1);
-            const leap = strike
-              ? clamp(strike.x - x - z * size * 35, -65, 65) * arc
-              : 0;
-            const sway = strike ? clamp(strike.y - y, -112, 112) * arc : 0;
-            const hover =
-              u.k === 6 && !reduce ? Math.round(6 * Math.sin(now / 190)) : 0;
-            const footX = Math.round(x + leap),
-              footY = Math.round(y + sway);
-            const hop = strike ? Math.round(7 * Math.sin(arc * Math.PI)) : 0;
-            const recoil =
-              pose >= 24 && pose <= 31 && !reduce ? (32 - pose) * z : 0;
-            if (u.k === 21) {
-              f.echo ??= sc.add
-                .sprite(x, y, "actor", 6 * 40)
-                .setScale(1.35)
-                .setFlipX(true)
-                .setAlpha(0.8);
-              f.echo
-                .setVisible(!!u.spirit)
-                .setFrame(240 + (Math.floor(now / 95) % 8))
-                .setDepth(footY + 1)
-                .setPosition(x + 39, y - 69);
-            }
-            sprite
-              .setPosition(footX - recoil, footY + hover - hop)
-              .setDepth(footY);
-            f.contact
-              .setPosition(footX, footY)
-              .setAlpha((u.k === 6 ? 0.24 : 0.65) * sprite.alpha);
-            shadow.setPosition(x + leap, y + 1 + sway);
-            bar.setPosition(
-              footX,
-              Math.max(
-                10,
-                footY -
-                  Math.round(size * (u.k === 5 ? 33 : u.k === 9 ? 50 : 48)) -
-                  13,
-              ),
+              }
+          }
+        }
+        const v = ids.get(u.target);
+        if (!v || !u.wind || u.wind > 4 || close(u) || (u.r === 4 && u.special))
+          continue;
+        const p = clamp(1 - (u.wind - rest / 50) / 4);
+        const x = px + z * scale * 12,
+          y = py - scale * 22,
+          dx = v.px - x,
+          dy = v.py - v.scale * 22 - y;
+        const h = u.r === 2 || u.r === 7 ? 15 : 42;
+        g.save();
+        g.translate(
+          round(x + p * dx),
+          round(y + p * dy - h * Math.sin(p * Math.PI)),
+        );
+        g.rotate(Math.atan2(dy - Math.PI * h * Math.cos(p * Math.PI), dx));
+        g.drawImage(
+          bolts,
+          64 * Math.floor(7 * p),
+          32 * u.r,
+          64,
+          32,
+          -73,
+          -24,
+          96,
+          48,
+        );
+        g.restore();
+      }
+      for (let i = hits.length - 1; i >= 0; i--) {
+        const e = hits[i],
+          age = now - e.t;
+        if (age > (n > 7 ? 480 : 610)) {
+          e.number?.remove();
+          hits.splice(i, 1);
+          continue;
+        }
+        if (age < 300) {
+          const crowded = n > 7 && hits.length > 5;
+          const w = round(64 * e.scale);
+          if ((e.k === 9 || e.k === 17) && !crowded) {
+            g.drawImage(
+              hitsheet,
+              64 * Math.floor(age / 38),
+              64 * 28,
+              64,
+              64,
+              e.a.px - 55,
+              e.a.py - 210,
+              110,
+              224,
             );
-            if (!u.hp) continue;
-            if (u.shield)
-              fx.fillStyle(0x8aecff).fillRect(
-                bar.x - 25,
-                bar.y - 5,
-                Math.min(50, (50 * u.shield) / u.max),
-                4,
-              );
-            if (u.slow || u.burn || u.poison || u.bleed || u.haste) {
-              const col = u.slow
-                ? 0x76dfff
-                : u.poison
-                  ? 0xbcef49
-                  : u.burn
-                    ? 0xff9324
-                    : u.bleed
-                      ? 0xff5358
-                      : 0x6dfbde;
-              fx.fillStyle(col).fillTriangle(
-                bar.x + 37,
-                bar.y - 4,
-                bar.x + 49,
-                bar.y - 4,
-                bar.x + 43,
-                bar.y + 8,
-              );
-            }
-            if (u.block)
-              fx.fillStyle(0x8bdfff).fillRect(bar.x - 31, bar.y - 2, 4, 8);
-            if (!u.wind) continue;
-            const v = byId.get(u.target)!;
-            if (u.special) {
-              const w = reduce
-                ? 24
-                : Math.floor(30 * (1 - u.wind / (u.k === 9 ? 27 : 13)));
-              fx.fillStyle(tint[u.k]).fillRect(x - w, y + 6, 2 * w, 3);
-              if (u.k === 9 || u.k === 8)
-                for (const ally of figures.filter(
-                  (g) => g.u.hp && g.u.id > 0,
-                )) {
-                  fx.lineStyle(3, 0xff7462, 0.9).strokeEllipse(
-                    ally.x,
-                    ally.y,
-                    80,
-                    24,
-                  );
-                  fx.fillStyle(0xff4223, 0.25).fillEllipse(
-                    ally.x,
-                    ally.y,
-                    78,
-                    22,
-                  );
-                }
-            }
-            if (
-              u.wind <= 4 &&
-              [1, 2, 4, 6, 7, 9].includes(u.r) &&
-              !(u.r === 4 && u.special)
-            ) {
-              const a = clamp(1 - (u.wind - elapsed / 50) / 4, 0, 1);
-              const sx = x + z * size * 13,
-                sy = y - size * 25,
-                dy = v.y - v.size * 22 - sy;
-              const arcHeight = [2, 7].includes(u.r) ? 18 : 42;
-              const px = sx + (v.x - sx) * a,
-                py = sy + dy * a - arcHeight * Math.sin(Math.PI * a);
-              const angle = Math.atan2(
-                dy - arcHeight * Math.PI * Math.cos(a * Math.PI),
-                v.x - sx,
-              );
-              f.bolt
-                .setFrame(8 * u.r + (Math.floor(8 * a) % 8))
-                .setVisible(true)
-                .setPosition(Math.round(px), Math.round(py))
-                .setScale(u.special ? 1.65 : 1.25)
-                .setRotation(angle);
-            }
           }
-          for (const effect of pool) {
-            if (effect.start < 0) continue;
-            const age = (now - effect.start) * tempo;
-            if (age >= 620) {
-              effect.label.setVisible(false);
-              effect.burst.setVisible(false);
-              effect.start = -1;
-              continue;
-            }
-            effect.burst
-              .setVisible(age < 320)
-              .setFrame(8 * effect.k + Math.min(7, Math.floor(age / 40)));
-            effect.label
-              .setY(effect.y - (reduce ? 0 : age * 0.068))
-              .setAlpha(clamp((620 - age) / 230, 0, 1));
+          g.save();
+          if (crowded) g.globalAlpha = 0.74;
+          g.translate(e.a.px, e.a.py - round((crowded ? 14 : 21) * e.a.scale));
+          g.scale(e.dir, 1);
+          g.drawImage(
+            hitsheet,
+            64 * Math.floor(age / 38),
+            64 * e.k,
+            64,
+            64,
+            -w / 2,
+            -w / 2,
+            w,
+            w,
+          );
+          g.restore();
+        }
+      }
+      for (const e of hits) {
+        if (!e.number) {
+          const label = document.createElement("span");
+          label.textContent = e.label;
+          label.style.left = e.x / 4.8 + "%";
+          label.style.top = e.y / 6 + "%";
+          if (e.crit) label.className = "critical";
+          label.style.color = e.color;
+          e.number = label;
+          captions.append(label);
+        }
+        const age = now - e.t;
+        e.number.style.transform =
+          "translate3d(-50%," +
+          (-100 - (reduce ? 0 : round(age * 0.24))) +
+          "%,0)";
+        e.number.style.opacity = String(
+          clamp(((n > 7 ? 480 : 610) - age) / 180),
+        );
+      }
+      g.restore();
+    }
+    let shown = -1;
+    function frame(t: number) {
+      if (!arena.isConnected) return;
+      const dt = last ? Math.min(200, t - last) : 0;
+      last = t;
+      if (!paused && !document.hidden) {
+        now += dt * speed;
+        if (!b.end) {
+          rest += dt * speed;
+          while (rest >= 50 && !b.end) {
+            rest -= 50;
+            advance();
           }
-          if (settle >= 0 && now - settle >= 620) {
-            over = true;
-            game.destroy(true);
-            done(b);
-          }
-        });
-      },
-    },
+        }
+        for (const a of actors) update(a, dt * speed);
+        if (shown !== Math.floor(b.time / 2)) {
+          shown = Math.floor(b.time / 2);
+          clock.textContent = (shown / 10).toFixed(1) + " s";
+          const foe = foes.find((a) => a.u.hp)?.u,
+            ratio = foe ? foe.hp / foe.max : 0;
+          if (foe && enemy.textContent !== names[foe.k])
+            enemy.textContent = names[foe.k];
+          const hp = Math.ceil(ratio * 100) + "%";
+          if (percent.textContent !== hp) percent.textContent = hp;
+          life.style.transform = "scaleX(" + ratio + ")";
+        }
+        paint();
+        if (end >= 0 && now - end >= 670) {
+          done(b);
+          return;
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  void start().catch(() => {
+    arena.textContent = "戰場載入失敗，請重新整理以重試。";
   });
   return {
-    pause() {
-      paused = !paused;
-      return paused;
-    },
-    faster() {
-      speed = speed === 4 ? 1 : speed * 2;
-      return speed;
-    },
+    pause: () => (paused = !paused),
+    faster: () => (speed = speed === 4 ? 1 : speed * 2),
   };
 }

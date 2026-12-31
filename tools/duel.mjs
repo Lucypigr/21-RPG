@@ -6,7 +6,9 @@ const browser = await chromium.launch();
 try {
   for (const name of process.argv[2] === "guild"
     ? ["guild"]
-    : ["solo", "boss"]) {
+    : process.argv[2] === "solo"
+      ? ["solo"]
+      : ["solo", "boss"]) {
     const size = { width: 390, height: 844 };
     const ctx = await browser.newContext({
       viewport: size,
@@ -29,6 +31,31 @@ try {
               window.recorder = new MediaRecorder(out.stream);
               window.recorder.ondataavailable = (e) =>
                 window.chunks.push(e.data);
+              // Retain silence between cues. An optional timecode strip in
+              // the bottom eight pixels lets mux.mjs undo capture-clock drift.
+              const silence = this.context.createConstantSource();
+              silence.offset.value = 0;
+              silence.connect(out);
+              silence.start();
+              const time = this.context.currentTime,
+                source = this.context;
+              const bar = document.createElement("canvas");
+              bar.width = 320;
+              bar.height = 8;
+              bar.style.cssText =
+                "position:fixed;bottom:0;left:0;z-index:9999;pointer-events:none;width:320px;height:8px";
+              document.body.append(bar);
+              const g = bar.getContext("2d");
+              function stamp() {
+                const bits =
+                  0x8000 | Math.round((source.currentTime - time) * 100);
+                for (let i = 0; i < 16; i++) {
+                  g.fillStyle = bits & (1 << i) ? "white" : "black";
+                  g.fillRect(20 * i, 0, 20, 8);
+                }
+                requestAnimationFrame(stamp);
+              }
+              stamp();
               window.recorder.start();
               window.audioStart = performance.now();
             }
@@ -74,6 +101,12 @@ try {
       await page.locator(".squad .vital").count(),
       name === "solo" ? 1 : name === "guild" ? 8 : 6,
     );
+    await page.waitForFunction(
+      () => parseFloat(document.querySelector("#clock")?.textContent) >= 1.6,
+    );
+    await page
+      .locator("main")
+      .screenshot({ path: "evidence/" + name + "-fight.png" });
     await page.waitForSelector(".stats", { timeout: 115000 });
     console.log(name, await page.locator(".stats").innerText());
     await page.waitForTimeout(600);

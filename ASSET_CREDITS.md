@@ -48,3 +48,11 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 - TinyRPG/Environments/Top-Down-Forest/PNG/top-down-forest-tileset.png 存為 meadow.png。擷取松樹、植被及石塊，搭配原林道與程式繪製的草地明暗，組成 causeway.png。
 - Explosions and Magic/Grotto-escape-2-FX/spritesheets 下 slash-horizontal、slash-upward、electro-shock、energy-smack、fire-ball 五張 PNG 保留原名。Warped shooting fx/hits/Hits-2/spritesheet.png 存為 spark.png。以最近鄰取樣、重新調色，與保留的 Ground Explosion、EnemyDeath 及英雄技能符記組成 impacts.png 和 bolts.png。
 - 戰士沿用 LuizMelo 來源，野獸沿用 mmorwynn 授權的遊戲內圖集。調整亮度、調色階、盾牌和待機圖集，不公開動物原始包。Slotbound 僅供檢視構圖和動畫節奏，沒有使用其圖片、音樂或程式。
+
+## 0.5.3 候選 · 月下淺灘（2027-01-01，台灣）
+
+來源為前述已核對、允許公開散布的人工作品。沒有新增費用與生成式圖像。原始封包見 assets/SOURCES.sha256，發布版見 assets/PUBLISHED.sha256。
+
+- [Luis Zuno／Ansimuz 的 Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。Gothicvania/Environments 下 HauntedForest/Layers/middle、Props/tree 分別為 grove、elm，mist-forest-background/layers/mist-forest-background-rocks 為 bank，Mountain Dusk/version A/Layers/trees 為 pines。與已有 ridge 分層合成，按岸線取樣反射。Explosions and Magic 下 Water splash/spritesheet 為 splash，Grotto-escape-2-FX/spritesheets 下 energy-shield、slash-circular 為 guard、crescent。逐格取樣、調色及組合。來源保留於 assets/studio。
+- LuizMelo 逐項網址與授權同上表。Fantasy Warrior 的 Attack2、Attack3 對應 blade/skill、blade/finisher。Hero Knight、Wizard Pack、Evil Wizard 2、Huntress 的 Attack2 依序對應 warden、dawn、shadow、spear 的 skill。Medieval Warrior Pack 的 Attack1 對應 war/skill。技能圖集與一般動作沿用同一腳底基準，調色後裁出可見區域、合併倒影。
+- 其餘動作及裝備沿用正式資產和工程繪製配件，部分角色共享出手母版，依投射、命中與支援焦點區分技能。野獸原檔不加入儲存庫。音效為自行編寫的 Web Audio 合成，沒有引用參考遊戲的音樂、音效、圖片或影片。

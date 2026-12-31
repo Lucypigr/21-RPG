@@ -2484,3 +2484,72 @@ main,
 .battle #arena canvas {
   transform: translateZ(0);
 }
+
+.battle .scene {
+  background: #151329;
+}
+.battle #arena {
+  --fen: url(/art/causeway.png);
+  background: var(--fen) center/100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.battle .scene header,
+.battle .enemy {
+  background: #161325;
+}
+.battle .enemy {
+  border-bottom: 1px solid #664456;
+  padding-inline: 16px;
+}
+.battle #status {
+  font-size: 15px;
+  letter-spacing: 0.07em;
+}
+.battle section {
+  background: linear-gradient(160deg, #291e32, #131426 65%);
+  border-top: 2px solid #ca9056;
+}
+.battle .squad .face {
+  background: linear-gradient(#443044, #292239);
+  border: 1px solid #8b6551;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  overflow: hidden;
+}
+.battle .squad .health {
+  box-shadow: none;
+  height: 5px;
+  border-radius: 0 0 2px 2px;
+}
+.battle .pair button {
+  background: linear-gradient(#46334a, #30243b);
+  border: 1px solid #856052;
+  color: #ffe4b5;
+}
+.battle #clock {
+  color: #ffce8a;
+  font-variant-numeric: tabular-nums;
+}
+.board .scene {
+  background:
+    linear-gradient(#180e26c2, transparent 27%, transparent 78%, #101324),
+    url(/art/causeway.png) center/100% 100%;
+}
+#arena .captions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  contain: strict;
+}
+.captions span {
+  position: absolute;
+  white-space: nowrap;
+  font: 900 clamp(13px, 4vw, 20px) / 1 system-ui;
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3.5px #241226;
+  text-shadow: 0 2px #26142a;
+}
+.captions .critical {
+  font-size: clamp(17px, 5.4vw, 25px);
+}

@@ -8,11 +8,13 @@ for (const engine of [chromium, webkit]) {
   if (process.argv[4] && engine.name() !== process.argv[4]) continue;
   const b = await engine.launch();
   try {
-    for (const n of label === "field"
-      ? [8, 14]
-      : label === "before"
-        ? ["solo", 0, 4]
-        : ["solo", 0, 4, 8, 14]) {
+    for (const n of label === "duels"
+      ? ["solo", 14]
+      : label === "field"
+        ? [8, 14]
+        : label === "before"
+          ? ["solo", 0, 4]
+          : ["solo", 0, 4, 8, 14]) {
       const p = await b.newPage({
         viewport: { width: 390, height: 844 },
         isMobile: true,

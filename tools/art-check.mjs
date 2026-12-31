@@ -86,7 +86,8 @@ console.log(
 // Catch a shifted party row or missing phases before the first tap on a phone.
 for (const [name, w, h, rows] of [
   ["party", 72, 64, Array.from({ length: 25 }, (_, i) => i)],
-  ["impacts", 64, 64, Array.from({ length: 26 }, (_, i) => i)],
+  ["skills", 192, 160, Array.from({ length: 25 }, (_, i) => i)],
+  ["impacts", 64, 64, Array.from({ length: 32 }, (_, i) => i)],
   ["bolts", 64, 32, [1, 2, 4, 6, 7, 9]],
 ]) {
   const im = await loadImage("dist/art/" + name + ".png");
@@ -109,3 +110,71 @@ for (const [name, w, h, rows] of [
   }
   console.log(name, rows.length, "animated rows");
 }
+
+// Confirm the shipped runtime atlas really contains the approved poses,
+// including the body offsets used to reconstruct the original foot anchor.
+const text = readFileSync("src/bounds.ts", "utf8");
+const rects = Array.from(text.matchAll(/\[([-\d, ]+)\]/g), (m) =>
+  m[1].split(",").map(Number),
+);
+assert.equal(rects.length, 1200);
+const atlas = await loadImage("dist/art/troupe.png"),
+  special = await loadImage("dist/art/skills.png");
+const orig = createCanvas(192, 160).getContext("2d"),
+  actual = createCanvas(192, 160).getContext("2d");
+for (const [index, [x, y, w, total, left, top, height]] of rects.entries()) {
+  const k = Math.floor(index / 48),
+    pose = index % 48,
+    skill = pose >= 40;
+  const W = skill ? 192 : 144,
+    H = skill ? 160 : 128,
+    cols = skill ? 8 : k < 10 ? 20 : 25;
+  const f = skill ? k * 8 + pose - 40 : (k < 10 ? k : k - 10) * 40 + pose;
+  const name = "unit " + k + " pose " + pose;
+  assert(
+    x >= 0 &&
+      y >= 0 &&
+      x + w <= atlas.width &&
+      y + total <= atlas.height &&
+      height <= total,
+    name,
+  );
+  orig.clearRect(0, 0, W, H);
+  actual.clearRect(0, 0, W, H);
+  orig.drawImage(
+    skill ? special : k < 10 ? sheet : guild,
+    (f % cols) * W,
+    Math.floor(f / cols) * H,
+    W,
+    H,
+    0,
+    0,
+    W,
+    H,
+  );
+  actual.drawImage(
+    atlas,
+    x,
+    y,
+    w,
+    height,
+    W / 2 + left,
+    H - 42 + top,
+    w,
+    height,
+  );
+  const from = orig.getImageData(0, 0, W, H).data,
+    to = actual.getImageData(0, 0, W, H).data;
+  for (let i = 3; i < from.length; i += 4) {
+    if (
+      from[i] === 255 &&
+      (to[i] !== 255 ||
+        from[i - 3] !== to[i - 3] ||
+        from[i - 2] !== to[i - 2] ||
+        from[i - 1] !== to[i - 1])
+    )
+      throw Error("shifted opaque pixel " + name);
+    if (from[i] > to[i]) throw Error("missing pixel " + name);
+  }
+}
+console.log("1200 packed poses matched source pixels and foot anchors");

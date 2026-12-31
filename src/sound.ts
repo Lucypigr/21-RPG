@@ -17,7 +17,8 @@ const sounds: Record<string, number[]> = {
   offer: [340, 1280, 0.8],
   feed: [160, 1080, 0.72],
   gear: [1320, 740, 0.25],
-  hit: [150, 34, 0.18, 1],
+  hit: [190, 42, 0.17, 1],
+  heavy: [129, 31, 0.35, 1],
   release: [1750, 250, 0.28, 1],
   swing: [590, 80, 0.24, 1],
   invoke: [280, 1120, 0.52],
@@ -61,7 +62,27 @@ export function sound(name: string) {
     const n = a.createBufferSource(),
       filter = a.createBiquadFilter();
     n.buffer = buf;
-    filter.frequency.value = start * 3;
+    const steel = ["hit", "heavy", "shield"].includes(name);
+    filter.frequency.setValueAtTime(steel ? 5700 : start * 3, t);
+    filter.frequency.exponentialRampToValueAtTime(
+      steel ? 260 : Math.max(100, end),
+      t + len * 0.76,
+    );
+    if (steel) {
+      const ring = a.createOscillator(),
+        body = a.createGain();
+      ring.type = "sine";
+      ring.frequency.setValueAtTime(
+        name === "shield" ? 1660 : name === "heavy" ? 680 : 980,
+        t,
+      );
+      body.gain.setValueAtTime(0.044, t);
+      body.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      ring.connect(body);
+      body.connect(a.destination);
+      ring.start(t);
+      ring.stop(t + len);
+    }
     n.connect(filter);
     filter.connect(g);
     n.start();

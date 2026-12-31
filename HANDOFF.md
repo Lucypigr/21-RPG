@@ -65,3 +65,9 @@
 基準 a652952，原正式版 ca82155。沿用 0.5.1 的存檔、養成、20 Hz 判定與自由站位。從遊戲續玩，至首領前營火補給開啟親衛挑戰，返回後開戰；或直接開始新局測試單人戰鬥。程式在 src/stage.ts、main.ts、style.css，素材重製與驗收看 docs/ART.md、docs/ACCEPTANCE.md。不得將舊版 20 列待機圖混入新版。每個里程碑持續檢查配件與快動作對位、多人命中重疊及 iPhone 效能。沒有開啟 G03。
 
 0.5.2 正式程式 3982d19，gh-pages 113607a，Pages 52984510237 已成功並核對公開版本。新版局部避讓及全角色素材已上線。WebKit 8 對 3 的短測出現退步，縮小畫布未一致改善，保留 480×600。此後的文件回填不更新遊戲版本。
+
+## G02 月下淺灘 0.5.3（接續此處）
+
+從 feat/fatecards-act1 文件基準 63c8b9d、舊站 3982d19 接續。入口及存檔相容規則同上。戰鬥繪製改用 src/stage.ts 的 Canvas 2D 和 src/bounds.ts，未改 src/core。素材來源見 ASSET_CREDITS.md，重製流程見 docs/ART.md。npm ci 後使用 npm run check、npm test、npm run build、node tools/art-check.mjs。npm run preview 後依 docs/ACCEPTANCE.md 進行操作及錄影。保留舊版戰報和影片作對照。
+
+尚未通過使用者主觀驗收，勿開啟 G03。下一步以 iPhone Safari 實玩確認觸控、群體傷害瞬間的可讀性、配件對位及幀時間。需繼續改善角色共用動作、野獸與人形像素密度差異。不得引入生成式圖片、付費素材或改寫既有存檔。

@@ -17,7 +17,7 @@ try {
     hasTouch: true,
   });
   const blobs = new Set();
-  // Phaser loads PNGs via XHR, then creates temporary URLs for decoding.
+  // The battle renderer loads PNGs via fetch, then creates temporary URLs for decoding.
   await p.addInitScript(() => {
     const create = URL.createObjectURL.bind(URL);
     window.spriteHashes = new Map();
@@ -55,7 +55,11 @@ try {
       seen.add(path);
     }
   });
-  const tap = (a) => p.locator('[data-act="' + a + '"]').first().tap();
+  const tap = (a) =>
+    p
+      .locator('[data-act="' + a + '"]')
+      .first()
+      .tap();
   await p.goto(url);
   assert.equal(
     await p.locator("script[type=module]").getAttribute("src"),
@@ -82,12 +86,13 @@ try {
     await p.locator("main").innerText(),
   );
   for (const file of [
-    "company",
+    "troupe",
     "summit",
     "causeway",
     "trail",
     "party",
     "impacts",
+
     "bolts",
   ])
     assert(seen.has("art/" + file + ".png"), file);
@@ -95,6 +100,7 @@ try {
     .trim()
     .split("\n");
   async function verifyImages() {
+    assert(blobs.size === 4, "expected decoded sprite sheets");
     for (const key of blobs) {
       const hash = await p.evaluate((k) => window.spriteHashes.get(k), key);
       const source = manifest
@@ -127,7 +133,7 @@ try {
   await tap("pause");
   assert.equal(await p.locator(".squad .vital").count(), 8);
   await p.screenshot({ path: "evidence/live-eight.png" });
-  assert(seen.has("art/guild.png"));
+  assert(seen.has("art/troupe.png"));
   await verifyImages();
   console.log("8 vs 6", await p.locator("main").innerText());
   assert.deepEqual(errors, []);

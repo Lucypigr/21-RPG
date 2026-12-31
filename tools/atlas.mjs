@@ -70,9 +70,10 @@ function dress(c, k, m, i) {
     white = "#fff9ea";
   const x = ox,
     y = oy - 27 + (m === 1 ? Math.round(2 * Math.sin(i * 1.57)) : 0);
-  if (m === 4 && i >= 3) return;
+  if (m === 4 && i >= 2) return;
   c.save();
   c.translate(x, y);
+  if (![10, 13, 18, 23].includes(k)) c.scale(0.72, 0.72);
   c.lineJoin = "round";
   const shape = (color, ...pts) => {
     c.beginPath();
@@ -114,7 +115,7 @@ function dress(c, k, m, i) {
       for (const side of [-1, 1])
         shape(hue, side * 5, -8, side * 14, -20, side * 11, -5);
   } else if ([14, 19, 24].includes(k)) {
-    c.translate(-20, -9 + wave);
+    c.translate(-24, -7 + wave);
     if (k === 19) {
       shape(gold, 0, -8, 7, -3, 4, 8, -4, 8, -7, -3);
       shape(hue, -9, -4, 0, -9, 9, -4);
@@ -139,7 +140,7 @@ function dress(c, k, m, i) {
       jewel(0, 1, 6, gold);
     }
   } else if ([12, 17, 22].includes(k)) {
-    c.translate(-11, 0);
+    c.translate(-15, 0);
     shape(hue, -9, -6, -3, -8, 9, 5, 4, 10);
     for (let j = 0; j < 3; j++) {
       let x = -8 + j * 3;
@@ -223,17 +224,30 @@ const W = 144,
   oy = 86;
 const sheet = canvas(20 * W, 20 * H),
   reserve = canvas(25 * W, 24 * H),
-  idle = canvas(8 * 72, 25 * 64);
-const poses = ["idle", "run", "attack", "hit", "death"];
+  idle = canvas(8 * 72, 25 * 64),
+  skills = canvas(8 * 192, 25 * 160);
+const poses = ["idle", "run", "attack", "hit", "death", "skill"];
 if (animals) {
   for (const [k, [folder, width, pivot, floor, zoom, dir]] of specs.entries()) {
     const animal = k === 5 || k === 9;
     for (const [m, action] of poses.entries()) {
-      const bow = k === 7 && m < 3;
+      const W = m === 5 ? 192 : 144,
+        H = m === 5 ? 160 : 128,
+        ox = W / 2,
+        oy = H - 42;
+      const bow = k === 7 && (m < 3 || m === 5);
       const [source, w, px, py, scale] = bow
         ? ["ranger", 100, 46, 67, 1.25]
         : [folder, width, pivot, floor, zoom];
-      const anim = animal && action === "hit" ? "look" : action;
+      const file =
+        m === 5
+          ? k === 23
+            ? "finisher"
+            : existsSync(root + source + "/skill.png")
+              ? "skill"
+              : "attack"
+          : action;
+      const anim = animal && action === "hit" ? "look" : file;
       const src = await loadImage(
         animal
           ? animals +
@@ -246,7 +260,7 @@ if (animals) {
               "_" +
               anim +
               "_w.png"
-          : root + source + "/" + action + ".png",
+          : root + source + "/" + file + ".png",
       );
       const count = src.width / w;
       if (!Number.isInteger(count) || count < 2) throw Error(folder + action);
@@ -257,7 +271,8 @@ if (animals) {
           : Math.round((i * (count - 1)) / 7);
         const g = canvas(W, H);
         g.translate(ox, oy - (k === 6 && m !== 4 ? 7 : 0));
-        g.scale(dir * scale, scale);
+        const fit = scale;
+        g.scale(dir * fit, fit);
         g.drawImage(src, w * frame, 0, w, src.height, -px, -py, w, src.height);
         if (bow) {
           g.clearRect(-16, -50, 11, 29);
@@ -325,9 +340,35 @@ if (animals) {
         cel.fillRect(0, 0, W, H);
         cel.globalCompositeOperation = "source-over";
         cel.drawImage(ink.canvas, 0, 0);
+        // Flame-side rim on upper contours. Preserve internal shading.
+        const rim = cel.getImageData(0, 0, W, H),
+          p = rim.data;
+        for (let y = 1; y < oy - 3; y++)
+          for (let x = 1; x < W - 1; x++) {
+            const j = (y * W + x) * 4;
+            if (
+              !a[j + 3] ||
+              a[j + 3 - 4 * W] ||
+              a[j + 3 + 4 * (k >= 5 && k <= 9 ? -1 : 1)]
+            )
+              continue;
+            p[j] = Math.min(255, p[j] + 76);
+            p[j + 1] += 43;
+            p[j + 2] += 18;
+          }
+        cel.putImageData(rim, 0, 0);
+        if (k >= 10) {
+          cel.save();
+          cel.translate(ox - 72, oy - 86);
+          dress(cel, k, m === 5 ? 2 : m, i);
+          cel.restore();
+        }
+        if (m === 5) {
+          skills.drawImage(cel.canvas, i * W, k * H);
+          continue;
+        }
         const n = k * 40 + m * 8 + i;
         if (k >= 10) {
-          dress(cel, k, m, i);
           const p = n - 400;
           reserve.drawImage(cel.canvas, (p % 25) * W, Math.floor(p / 25) * H);
         } else
@@ -365,83 +406,15 @@ if (animals) {
   save(reserve, "guild");
   save(sheet, "company");
   save(idle, "party");
+  save(skills, "skills");
+  await import("./bounds.mjs");
 } else if (!existsSync(out + "company.png"))
   throw Error("Set FOREST_ANIMALS to the extracted forest-animals directory");
 else
   console.log(
     "Reusing packaged game sprites. Set FOREST_ANIMALS for source rebuild.",
   );
-// A shaded clearing. Keep the high-contrast tree line outside the fighting space.
-const court = canvas(240, 375);
-const wood = await loadImage(root + "meadow.png");
-let terrainSeed = 7;
-const random = () =>
-  (terrainSeed = (terrainSeed * 16807) % 2147483647) / 2147483647;
-court.fillStyle = "#375a50";
-court.fillRect(0, 0, 240, 375);
-court.drawImage(ground, 0, 96, 240, 114, 0, 0, 240, 114);
-for (let y = 99; y < 375; y++) {
-  const depth = y - 99;
-  for (let x = 0; x < 240; x++) {
-    const bank = Math.abs((x - 119 + 12 * Math.cos(y / 24)) / 118);
-    const shade =
-      bank ** 3 +
-      Math.max(0, 1 - depth / 48) +
-      Math.max(0, (depth - 201) / 62) +
-      0.13 * Math.sin(x / 17 + y / 12) +
-      0.068 * Math.cos(x / 9 - y / 3) +
-      random() * 0.052;
-    if (depth < 13 + Math.sin(x / 20) * 3 + random() * 4) continue;
-    court.fillStyle = [
-      "#527360",
-      "#486b59",
-      "#446556",
-      "#3d6055",
-      "#32554f",
-      "#29484a",
-      "#223d42",
-      "#1b323e",
-    ][Math.max(0, Math.min(7, Math.floor(shade * 4) + 1))];
-    court.fillRect(x, y, 1, 1);
-  }
-}
-for (let n = 0; n < 270; n++) {
-  const x = Math.floor(random() * 240),
-    y = 117 + Math.floor(random() * 257);
-  court.fillStyle = n % 3 ? "#192e3924" : "#d3e88130";
-  court.fillRect(x, y, 2 + Math.floor(random() * 6), 1);
-  court.fillRect(x - 2, y + 2, 2, 1);
-}
-for (let i = 0; i < 95; i++) {
-  const x =
-      (i % 2 ? 230 : -6) + (i % 2 ? -1 : 1) * Math.floor(random() ** 3 * 64),
-    y = 95 + Math.floor(random() * 270);
-  court.globalAlpha = 0.65;
-  court.drawImage(wood, 128, i % 3 ? 128 : 64, 16, 16, x, y, 16, 16);
-}
-court.globalAlpha = 1;
-for (const [x, y] of [
-  [-9, 119],
-  [215, 177],
-  [4, 289],
-  [197, 347],
-  [212, 104],
-]) {
-  court.drawImage(wood, 224, 64, 32, 32, x, y, 32, 32);
-}
-for (const [x, y] of [
-  [-22, 69],
-  [211, 68],
-  [226, 232],
-  [-36, 198],
-  [-16, 307],
-  [15, 339],
-  [211, 310],
-  [174, 347],
-]) {
-  court.drawImage(wood, 160, 112, 48, 48, x, y, 48, 48);
-}
-save(court, "causeway");
+await import("./fen.mjs");
 // Preserve the existing summit starfield independently of terrain generation.
 let seed = 107592631;
 const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
