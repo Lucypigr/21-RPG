@@ -47,3 +47,5 @@
 - 手機入口為「編隊養成」內的能力與命契、比較裝備、命魂承襲、旅團圖鑑。每三擊施放技能，滿 3／5／8 級按順序選擇分支。營火補給買擴位後，第七、第八名可由候補點入格子。在迎戰鹿王前還能切換六敵親衛挑戰。一般首領仍為三敵。
 - 進度鍵 fatecards-act1-v1。舊檔先在記憶體補欄位及裝備格，第一次成功修改前把原文另存 fatecards-act1-v1-before-g02。不可清除使用者存檔。新版本原子消耗以 rev、素材 ID、鎖定、最愛、二次確認、Web Locks／IndexedDB 及單次進度寫入保護。進行中戰鬥重載從戰前重播，戰報重播不再給獎。舊戰報無快照時不顯示重播。
 - 執行方式見 docs/ACCEPTANCE.md。tests/saves/goal2-eight.json 為 seed 3 實際操作存檔，勿覆寫舊版 map0、map4 樣本。tools/profile.mjs before 只測三組歷史樣本，after 另含八人一般和親衛戰。先建置再分開效能與錄影。注意首領戰支援偏強、三人單核心風險較高。沒有 iPhone 真機證據，仍需觀察發熱、方向切換、長時間快轉和密集技能辨識。玩家主觀美術驗收保留。
+
+0.5 正式站 https://lucypigr.github.io/21-RPG/ 已核對，程式 d48c754、部署 a681a1a、Actions 52967859919 成功。使用 node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 核對新局及八人親衛戰。後續文件提交僅回填驗收狀態。詳見 docs/DEVLOG.md、docs/ACCEPTANCE.md。
