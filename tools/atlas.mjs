@@ -70,8 +70,8 @@ for (let k = 0; k < 10; k++) {
     const cut = [53, 62, 64, 66, 62, 81, 68, 71, 61, 69][k];
     if (i === 0) ctx.clearRect(0, cut, 148, 148);
     if (i === 1) {
-      ctx.clearRect(0, 0, 148, cut);
-      ctx.clearRect(0, 115, 148, 33);
+      ctx.clearRect(0, 0, 148, cut - 5);
+      ctx.clearRect(0, 119, 148, 29);
     }
     if (i === 2 || i === 3) {
       ctx.clearRect(0, 0, 148, 115);
@@ -173,6 +173,10 @@ for (let k = 0; k < 10; k++) {
       a[i + 3] = 255;
       for (let c = 0; c < 3; c++) {
         let v = low ? [25, 17, 40][c] : a[i + c];
+        // Warm upper edges and violet reflected light tie all ten rows to the courtyard.
+        const top = !a[i - 384 + 3] && !low;
+        if (top) v = v * 0.77 + [62, 42, 29][c];
+        else if (v < 100) v = v * 0.91 + [6, 4, 14][c];
         if (f === 14) v = v * 0.46 + [139, 88, 75][c];
         a[i + c] = Math.round(v / 17) * 17;
       }

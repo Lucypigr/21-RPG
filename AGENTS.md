@@ -12,3 +12,8 @@
 - 沿用 docs/ART.md 的固定像素格、介面邊框、色盤及腳底規格。修改後執行 npm run art 並驗證圖集、角色接縫與動態。不要把高解析背景和中文字降成角色像素密度。
 - 舊版實際測試存檔在 tests/saves。用 node tools/profile.mjs 比較普通雙人與六人首領；以 tools/play.mjs 重跑實際流程。錄影開銷和無錄影測量分列。
 - 不混用外部介面包。保留素材作者條款、來源與取得日期，禁止把 tiopalada 的素材提供給生成工具。
+
+## 第一幕 0.3
+
+- docs/ART.md 最後一節為現行規格。只有主要決策使用金色邊框，保持停牌和抽牌位置固定。檢查 tools/decision.mjs 的 320 寬 20 點牌局。
+- 在預覽伺服器執行 node tools/duel.mjs，檢視 1× 單人及滿編戰鬥。tools/profile.mjs 另用正常新局及兩份舊存檔，避免與錄影同時執行。

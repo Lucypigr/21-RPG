@@ -19,3 +19,7 @@
 ### 2026-12-31（台灣）0.2 已上線
 
 [正式入口](https://lucypigr.github.io/21-RPG/) 現行程式為 feat/fatecards-act1 的 46cb0d8，發布分支 gh-pages 為 cd6d179，已取代上方 0.1 發布紀錄所指版本。26 個檔案逐一比對一致，公開站 WebKit 觸控可進入首戰及暫停。此次僅回填文件，毋須重建。iPhone 真機仍待驗證。
+
+## 0.3 · 第二次視覺修訂（2026-12-31 台灣）
+
+開發基準 88608da，仍在 feat/fatecards-act1，沿用第一幕 v1 存檔與 20 Hz 自動戰鬥。先讀 docs/ART.md 末段。選角、命牌決策、編隊與戰報已分層，首戰依人數拉近，滿編依原站位分排，敵方摘要會切換到下一個存活敵人。三種戰鬥取樣用 node tools/profile.mjs，原速片段用 node tools/duel.mjs，詳細驗收見 docs/ACCEPTANCE.md。實機 Safari 工具列、長時間溫控仍待實測。維持現有六格與兩個保留位，沒有授權開始下一 Goal。

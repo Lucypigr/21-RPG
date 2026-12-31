@@ -50,3 +50,38 @@ Vitest 3.2.6，2 套 18 項通過，失敗 0、跳過 0。A 及多 A、面牌、
 - 320 寬的隊伍及手牌說明可垂直捲動。戰場狀態以數字、血條、動作及文字顯示，4 倍且密集命中時偶爾有浮字疊合。實機 Safari、長時間溫控與原生工具列變化仍待驗證。
 - node tools/play.mjs chromium 3 390 正常路徑全程通關，快轉加錄影首領段 49.6 FPS、P95 33.4 ms。node tools/play.mjs chromium 1 430 lose 敗北及重開成功。node tools/audio-test.mjs 另錄遊戲音效。所有錄影均為無聲畫面，音效為另一局實際輸出。
 - npm run art 重建後逐一比對 public/art 雜湊一致。瀏覽器實測前後對照文件共 10 組、20 張圖片均載入。重製時先把舊版 390 寬的截圖放入 evidence/legacy，再執行 tools/compare.mjs。
+
+## 0.3 · 2026-12-31 台灣
+
+基準 feat/fatecards-act1 88608da，對照建置為 0.2 正式站程式 46cb0d8。保留相同種子 3、390×844、舊版畫面與 v1 測試存檔。新建置 index-27S6wzqI.js、index-DAnRvHoC.css，約 4.1 MiB。Debian 13、Node 24.22.3、Playwright 1.56.1。WebKit 使用本機 Debian 共享程式庫，無實機連線。
+
+- npm run art、npm run check、npm test、npm run build 成功。Vite 警告 JS 超過 500 kB。副本執行 tools/import.sh，逐一核對 10 張透明人物，ImageMagick AE 差異皆為 0。PNG 中繼資訊不同。Vitest 2 套 18 項通過，失敗與跳過 0。10,000 手分布及兩種券數各 500 局的 440 / 459 勝與先前一致。src/core 和存檔鍵均未修改。
+- node tools/decision.mjs，Chromium 320×568。種子 2 真實抽至 20 點，主操作切為停牌，驗證四級機率 50、40、9、1%，停牌選人後鎖定、裝上與卸下月刃、解鎖、候補、放回前排成功。窄螢幕長內容使用垂直捲動。
+- node tools/play.mjs chromium 3 390，390×844 正常通關後重開，驗證 21 三選一、爆牌、手牌重載、換位及復位、裝備、消耗英雄承襲、暫停與變速、精英、營地、首領、戰報。node tools/play.mjs chromium 1 430 lose，430×844 敗北重開通過。
+- node tools/cast-test.mjs 以 map4 副本替換兩名角色，補看五職演出，僅作演出測試。錄得穿心、曙光、焰潮、鐵壁、音爆，祭司治療 195，術師傷害 395。暫停後切換 844×390、375×667、390×844，暫停和加速皆為 48px 高且完全在視窗內。
+- node tools/offline.mjs 和 node tools/offline-test.mjs，桌面 1280×800 離線首戰與暫停通過。node tools/audio-test.mjs 另錄實際遊戲輸出，與無聲影片屬不同場次。
+- node tools/play.mjs webkit 3 320，320×568 觸控同樣通關並重開。兩個瀏覽器同時錄影、加速與截圖下，首領段 WebKit 9.7 FPS、P95 304 ms，Chromium 18.3 FPS、P95 116.7 ms。雲端多路錄影有明顯卡頓。正式效能對照另用無錄影的原速取樣。
+- node tools/duel.mjs，單人劍士從新局進首戰、舊檔六人從地圖進首領，兩場皆 1× 走到結算。實際抽看錄影連續取樣幀，確認雙斬、箭矢、雷暴預警、傷害與擊破，密集浮字可能遮住相鄰排角色。node tools/compare.mjs 匯出同場景對照 11 組，22 張 390px 寬圖片載入成功。
+
+### 0.3 幀時間
+
+本機靜態 HTTP，Playwright 390×844、觸控、1×、0.35 秒後取樣 requestAnimationFrame。單人為種子 3 新局守衛，雙人及六人使用 map0、map4，按繼續時逐字核對儲存資料。初次 2.3 秒短測如下。WebKit 新版首領末段有影片轉檔工作，另以無錄影、無轉檔的 3.7 秒取樣複核。載入指標為首頁 loadEventEnd，未包含進戰時圖集載入。
+
+|情境|0.2 → 0.3 FPS|P95 ms|載入 ms|
+|---|---|---|---|
+|Chromium 單人|60.0 → 55.7|16.7 → 16.8|545 → 697|
+|Chromium 雙人|60.0 → 57.9|16.7 → 16.7|486 → 529|
+|Chromium 六人|57.4 → 56.1|16.8 → 16.7|561 → 467|
+|WebKit 單人|51.1 → 53.7|21 → 22|4287 → 3075|
+|WebKit 雙人|50.3 → 38.2|20 → 54|2694 → 3287|
+|WebKit 六人|42.3 → 29.3|32 → 34|2551 → 1338|
+
+複核用 node tools/profile.mjs check03 http://127.0.0.1:4193/ webkit 3700，另將 check03 換成 check02、4193 換成 4192 對照舊版。兩版依序進行，單次短樣本，先新版再舊版。
+
+|WebKit 複核|0.2 → 0.3 FPS|P95 ms|載入 ms|
+|---|---|---|---|
+|單人|54.0 → 55.4|21 → 21|2902 → 2831|
+|雙人|51.2 → 50.8|23 → 23|2765 → 2336|
+|六人|44.4 → 35.5|30 → 32|2541 → 2239|
+
+六人平均幀率下降，P95 增加 2 ms。在此雲端環境維持約 30 FPS 以上，保留新版大角色和投射物；尚不能把下降歸因於單一功能。不同輪次載入與效能有波動。iPhone 真機、長時間熱降頻、原生 Safari 工具列和音訊仍待實測，不宣稱穩定 60 FPS。

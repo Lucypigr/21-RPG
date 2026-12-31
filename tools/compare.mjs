@@ -7,7 +7,8 @@ const views = {
   choice: "三選一",
   team: "編隊與裝備",
   inherit: "命魂承襲",
-  0: "普通戰",
+  solo: "單人戰",
+  0: "雙人戰",
   4: "首領戰",
   end: "結算",
 };
@@ -24,6 +25,7 @@ const html = Object.entries(views)
         "choice",
         "team",
         "inherit",
+        "solo",
         "0",
         "4",
         "end",
@@ -36,6 +38,7 @@ const html = Object.entries(views)
         "choice",
         "team",
         "inherit",
+        "solo",
         "0",
         "4",
         "end",
@@ -46,11 +49,11 @@ const html = Object.entries(views)
       .map(
         (v, i) =>
           "<figure><figcaption>" +
-          (i ? "新版" : "舊版") +
+          (i ? "v0.3" : "v0.2") +
           '</figcaption><img src="' +
           data(
             "evidence/" +
-              (id === "0" || id === "4"
+              (id === "solo" || id === "0" || id === "4"
                 ? v + "chromium" + id
                 : (i ? "chromium-390/" : "legacy/") + id) +
               ".png",
@@ -62,8 +65,8 @@ const html = Object.entries(views)
   })
   .join("");
 writeFileSync(
-  "../Fatecards-compare.html",
-  '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>命牌 ‧ 第一幕畫面對照</title><style>body{background:#0e1021;color:#fff1d5;font:16px/1.6 sans-serif;text-align:center;margin:12px auto;max-width:820px}section{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}h2{width:100%;margin:28px 0 0;color:#ffdb93}figure{margin:0;width:48%}img{width:100%;max-width:390px}figcaption{padding:8px}</style><h1>命牌 ‧ 第一幕</h1><p>Chromium 390 × 844　·　種子 3<br>戰鬥依相同舊存檔在約 2.7 秒取樣</p>' +
+  "../Fatecards-v03-compare.html",
+  '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>命牌 ‧ 第一幕畫面對照</title><style>body{background:#0e1021;color:#fff1d5;font:16px/1.6 sans-serif;text-align:center;margin:12px auto;max-width:820px}section{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}h2{width:100%;margin:28px 0 0;color:#ffdb93}figure{margin:0;width:48%}img{width:100%;max-width:390px}figcaption{padding:8px}</style><h1>命牌 ‧ 第一幕</h1><p>Chromium 390 × 844　·　種子 3<br>單人戰使用同種子新局，雙人及首領依相同舊存檔在約 2.7 秒取樣</p>' +
     html +
     "</html>",
 );

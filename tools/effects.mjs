@@ -115,9 +115,23 @@ for (let k = 0; k < 10; k++)
       }
     } else {
       for (let j = 0; j < (k === 5 ? 3 : 1); j++) {
-        const a = -2.9 + t * 3;
-        arc(10 + j * 7, 14, 38, 7, a, a + 1.4, color);
-        arc(10 + j * 7, 14, 41, 2, a, a + 1.5, white);
+        // Sweep a tapered crescent through the centre, leaving room for the tips.
+        const shift = (j - 1) * 9,
+          travel = Math.min(1, (f + 1) / 4);
+        const edge = [];
+        for (let n = 0; n <= 14; n++) {
+          const v = (travel * n) / 14;
+          const x = k === 5 ? 43 - 29 * v + shift : 7 + 49 * v;
+          const y =
+            k === 5 ? 8 + 46 * v : 48 - 37 * v + 13 * Math.sin(Math.PI * v);
+          edge.push(x, y);
+        }
+        for (let n = 1; n <= 14; n++) {
+          const pts = edge.slice(n * 2 - 2, n * 2 + 2),
+            w = Math.sin((n * Math.PI) / 15) * (k === 5 ? 5 : 10);
+          line(pts, w + 2, color);
+          line(pts, w * 0.55, white);
+        }
       }
     }
     for (let j = 0; j < 9; j++) {
@@ -133,3 +147,59 @@ for (let k = 0; k < 10; k++)
     c.restore();
   }
 writeFileSync("public/art/effects.png", c.canvas.toBuffer("image/png"));
+
+// Eight phases per physical arrow / magic bolt. The bright tip sits at (49,16).
+const bolts = createCanvas(512, 320).getContext("2d");
+for (const k of [1, 2, 4, 6, 7, 9])
+  for (let i = 0; i < 8; i++) {
+    const g = bolts,
+      hue = palettes[k],
+      white = "#fffce2";
+    g.save();
+    g.translate(i * 64, k * 32);
+    g.beginPath();
+    g.rect(0, 0, 64, 32);
+    g.clip();
+    const glow = g.createRadialGradient(45, 16, 0, 45, 16, 21);
+    glow.addColorStop(0, hue + "ff");
+    glow.addColorStop(1, hue + "00");
+    g.fillStyle = glow;
+    g.fillRect(20, 0, 44, 32);
+    function pixel(x, y, w, h, color) {
+      g.fillStyle = color;
+      g.fillRect(x, Math.round(y), w, h);
+    }
+    const arrow = k === 2 || k === 7;
+    for (let j = 0; j < 44; j++) {
+      const y = Math.sin(((j - i * 3) * Math.PI) / 12) * (44 - j) * 0.17;
+      pixel(j, 16 + y, 2, 2, hue + "88");
+      pixel(j, 15 - y, 1, 1, white + "b0");
+      if (!arrow) {
+        const r = Math.round(
+          (1 + Math.sin(j * 0.4 + i * 0.8) * 0.45) * j * 0.13,
+        );
+        pixel(j, 16 - r, 2, 2 * r + 1, hue + "9a");
+        pixel(j, 16 + y * 0.45, 2, 1 + j / 17, k === 1 ? "#ffbc41" : white);
+      }
+    }
+    if (arrow) {
+      pixel(19, 14, 29, 5, "#241635");
+      pixel(20, 15, 29, 2, white);
+      for (let j = 0; j < 8; j++) {
+        pixel(42 + j, 10 + j, 2, 13 - j * 2, hue);
+        pixel(42 + j, 13 + j * 0.5, 2, 7 - j, white);
+        for (const d of [-1, 1]) pixel(16 + j, 15 + d * (7 - j), 6, 2, hue);
+      }
+    } else {
+      for (let j = -8; j <= 8; j++) {
+        const h = Math.abs(j);
+        pixel(46 + j, 8 + h, 1, 17 - 2 * h, white);
+      }
+      pixel(46, 4, 1, 24, white);
+      if (k === 6 || k === 9)
+        for (let j = -10; j <= 10; j++)
+          pixel(55 - Math.floor((j * j) / 17), 16 + j, 2, 1, hue);
+    }
+    g.restore();
+  }
+writeFileSync("public/art/bolts.png", bolts.canvas.toBuffer("image/png"));

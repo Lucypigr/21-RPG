@@ -20,3 +20,7 @@
 - 原創角色延用 0.1 母圖。actors.png、effects.png、icons.png 為本專案動作合成、特效與像素圖示。牌面、翼章、血條、音效包絡為專案原創。新增箭、火、盾、碎片、高品質召喚聲，未新增音樂。
 - [@napi-rs/canvas 0.1.80](https://github.com/Brooooooklyn/canvas) MIT，開發期編譯工具，未隨靜態遊戲散布。評估 [Sprite Fusion Pixel Snapper](https://github.com/Hugo-Dz/spritefusion-pixel-snapper) MIT，未找到 GitHub 最新 release 且環境缺 Rust。Pixelorama v1.2.5 有 Linux 版，此次固定格輸出可重建，未引入手動編輯相依。RexUI 不另建立第二個 UI 事件層。Shattered Pixel Dungeon 僅參考分層概念，未移植程式。
 - 比對過 [0x72](https://0x72.itch.io/dungeontileset-ii) 和 [LuizMelo](https://luizmelo.itch.io/fantasy-warrior) 的 CC0 角色候選。尺寸、角色範圍及本作既有造型不同，未取用。沒有混入其他遊戲的資產。
+
+## 0.3 戰場與決策介面 · 2026-12-31
+
+沿用 0.2 的原創母圖、森林、城堡與庭院，不新增第三方資產或模型生成。GPE（CC0）衍生的 gold.png 用於主要操作，舊 frame.png 和 select.png 保留供重建。tools/atlas.mjs 調整全套角色邊光與關節。tools/effects.mjs 生成原創 bolts.png 飛行序列並修改 effects.png 斬擊。src/stage.ts 繪製蓄力與血條，src/sound.ts 使用 Web Audio 合成揮擊、施咒與弓弦聲。無新增音樂或授權費用。

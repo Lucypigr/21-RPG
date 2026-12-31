@@ -19,3 +19,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ### 0.2 發布核對（2026-12-31 台灣）
 
 [程式 46cb0d8](https://github.com/Lucypigr/21-RPG/commit/46cb0d8a24a399266489f20e1d0ef7b481eded2e) 已推送至 feat/fatecards-act1。[gh-pages cd6d179](https://github.com/Lucypigr/21-RPG/commit/cd6d1797c78e4a4661ccd7979e402de9c185fcfe) 的 [Pages 工作](https://github.com/Lucypigr/21-RPG/actions/runs/52802295805) 成功，託管工作中 Node 20 版本警告未阻擋部署。main 保持 574b060。[正式站](https://lucypigr.github.io/21-RPG/) 26 個檔案與建置逐位元組相符，version.txt 對應 46cb0d8。WebKit 390×844 觸控從正式首頁選燼刃、進首戰及暫停成功。完整通關與效能測試使用本機建置，詳見 docs/ACCEPTANCE.md。iPhone 實機尚未驗證。此文件提交不改變部署內容。
+
+## 2026-12-31（台灣）· 0.3 第一幕第二次視覺修訂
+
+沿用 Phaser 3.90 與既有角色及場景。召喚決策改用點數環、扇形牌和分欄機率，編隊以選中英雄和裝備狀態為主，取消重複金框。戰場依實際人數分鏡，重整血量與控制區、接地、蓄力、命中、音效和投射物。規則與存檔不變，沒有新增支出。詳見 docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md 及 HANDOFF.md。未指定 Notion 專案日誌頁，此節可回填。

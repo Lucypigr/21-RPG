@@ -63,12 +63,13 @@ const primary = (a: string, label: string, d = false) =>
 const textCard = (n: number) =>
   "♠♥♣♦"[Math.floor(n / 13)] +
   ["A", 2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K"][n % 13];
-function card(id: number) {
+function card(id: number, index: number) {
   const icon = textCard(id)[0],
     sym = suit(icon),
     r = rank(id),
     corner = textCard(id).slice(1) + "<br>" + sym;
-  return `<div class="card ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? img([0, 4, 3][r - 11]) : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
+  const offset = index - (s.hand.length - 1) / 2;
+  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? img([0, 4, 3][r - 11]) : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
 }
 const icon = (i: number) =>
   `<i class="ico" style="--i:${i}" aria-hidden="true"></i>`;
@@ -104,13 +105,13 @@ function choice(k: number, a: string, h?: Hero) {
     a,
     face(k) +
       `<div><b>${names[k]}</b><em>${h ? quality[h.q] : jobs[k]}</em><p>${skills[k]}</p>${h ? "<small>" + traits[h.t] + "</small>" : ""}</div><span>›</span>`,
-    "choice q" + (h?.q ?? 0),
+    "choice job" + k + " q" + (h?.q ?? 0),
   );
 }
 function choose() {
   return (
     title("選擇旅伴") +
-    `<section class="choose">${rule("初始英雄　·　五選一")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選定一位旅伴，其餘同伴可用命牌召喚。</small></section>`
+    `<section class="choose">${rule("誰將陪你踏上旅途？")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選擇一位，其他旅伴可透過命牌召喚。</small></section>`
   );
 }
 function map() {
@@ -132,17 +133,29 @@ function hand() {
   const pile = s.deck.length ? s.deck : s.discard;
   const odds = bustOdds(s.hand.map(rank), pile.map(rank))!,
     n = score(s);
-  const result = n < 17 ? "無英雄" : n === 17 ? "碎片 +1" : "召喚一名英雄";
+  const result =
+    n < 17
+      ? s.fails === 3
+        ? ""
+        : "無英雄"
+      : n === 17
+        ? "碎片 +1"
+        : "召喚一名英雄";
+  const safe = odds.probability < 0.33;
+  const guaranteed = n < 18 && s.fails === 3;
   return `<article class="table"><header><span>${icon(5)} ${s.tickets}</span><h2>命牌召喚</h2>${mute()}</header>
- <section><div class="altar">${motes()}<div class="score"><strong>${n}</strong><small>目前點數</small></div>
- <div class="cards" style="--step:${Math.min(114, 180 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
- <div class="panel risk"><div>下一抽爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div>
- <meter min="0" max="1" value="${odds.probability}"></meter>
- <small>牌堆剩 ${odds.total} 張，抽到其中 ${odds.busts} 張會爆牌</small>
- <hr>停牌　<b>${result}</b><br><small>${n >= 18 ? rates[n - 18].map((v, i) => quality[i] + v / 10 + "%").join(" ") : "17 得碎片，18–20 召喚，21 三選一"}</small></div>
- <div class="pair">${btn("stand", "停牌")}${primary("draw", icon(3) + "抽一張")}</div>
- <small>A 自動計 1 或 11　·　J Q K 計 10<br>已連續失敗 ${s.fails} 次 · 第四次失敗保底普通英雄</small>
- </section></article>`;
+  <section>
+  <div class="altar">${motes()}<div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>目前點數</small></div>
+  <div class="cards" style="--step:${Math.min(99, 174 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
+  <div class="decision">
+  <div class="risk ${safe ? "safe" : ""}"><div>再抽一張的爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div>
+  <div class="track"><i style="width:${100 * odds.probability}%"></i></div>
+  <small>剩餘 ${odds.total} 張　·　其中 ${odds.busts} 張會爆牌</small></div>
+  <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
+  ${n >= 18 ? '<div class="odds">' + rates[n - 18].map((v, i) => `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`).join("") + "</div>" : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"}
+  <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
+  <small>連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
+  </div></section></article>`;
 }
 function offer() {
   const cards = s.offers[0].birth;
@@ -198,17 +211,19 @@ function team() {
           id
             ? img(hero(id).k) + "<small>" + names[hero(id).k] + "</small>"
             : "＋",
-          "cell " + (h.id === id ? "active" : ""),
+          "cell " +
+            (id ? "filled q" + hero(id).q : "empty") +
+            (h.id === id ? " active" : ""),
         );
   return (
     title("編隊養成") +
-    `<section class="team"><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
+    `<section class="team"><div class="formation"><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
  <div class="grid"><span>前排</span>${s.slots.slice(0, 4).map(cell).join("")}<span>後排</span>${s.slots
    .slice(4)
    .map((id, i) => cell(id, i + 4))
-   .join("")}</div>
+   .join("")}</div></div>
  ${reserve.length ? '<div class="reserve">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v))).join("") + "</div>" : ""}
- <div class="panel detail"><div class="portrait">${img(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]}</em>
+ <div class="detail job${h.k} q${h.q}"><div class="portrait">${img(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="520" value="${h.xp}"></meter>
  <p>${skills[h.k]}</p><small>${traits[h.t]}</small></div>
  ${h.birth.length ? "<small>出生牌　" + h.birth.map(textCard).join(" ") + "</small>" : ""}</div>
@@ -237,7 +252,7 @@ function team() {
      );
    })
    .join("")}</div>
- <div class="pair">${btn("lock:" + h.id, icon(10) + (h.locked ? "解鎖" : "鎖定"))}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
+ <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
  ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2)}</section>`
   );
 }
@@ -254,16 +269,17 @@ ${rule(s.note)}<small>召喚 ${s.hits} / ${s.draws}　·　承襲 ${s.fed} 次</
 ${s.phase === "report" ? primary("next", "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}</section></article>`;
 }
 function arena() {
-  return `<article class="battle"><header><div id="clock">0 s</div><h2>${route[s.node]}</h2>${mute()}</header>
-<div id="arena"></div>
+  return `<article class="battle"><div class="scene"><header><div id="clock">0 s</div><h2>${route[s.node]}</h2>${mute()}</header>
+<div class="enemy"><span>${names[foes[s.node][0]]}</span><div class="health"><i id="enemyhp"></i></div><span id="foepercent"></span></div>
+<div id="arena"></div></div>
 <section><div id="status" aria-live="off">自動戰鬥　·　接敵中</div>
-<div class="squad">${crew()
+<div class="squad ${crew().length <= 2 ? "compact" : ""}">${crew()
     .map(
       (h) =>
-        `<div>${face(h.k)}<div class="health"><i id="hp${h.id}"></i></div></div>`,
+        `<div>${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
     )
     .join("")}</div>
-<div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div><small>綠色為友方　·　90 秒內擊倒所有敵人</small></section></article>`;
+<div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div><small>自動戰鬥　·　90 秒內擊倒所有敵人</small></section></article>`;
 }
 
 function render() {
@@ -307,11 +323,11 @@ main.onclick = async (e) => {
     return;
   }
   if (a === "pause") {
-    el.textContent = player.pause() ? "繼續" : "暫停";
+    el.textContent = player.pause() ? "▶　繼續" : "Ⅱ　暫停";
     return;
   }
   if (a === "speed") {
-    el.textContent = player.faster() + "×";
+    el.textContent = "▶　" + player.faster() + "×";
     return;
   }
   let cmd = a,
