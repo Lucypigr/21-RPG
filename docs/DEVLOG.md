@@ -72,3 +72,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 建置、型別檢查、43 項測試及圖集核對通過。tools/spirit-test.ts 核對測試副本第 6 至 9 秒的四次命中與畫面。另見 docs/ACCEPTANCE.md。戰鬥狀態列縮小重繪範圍，未能證實解決 WebKit 長幀。iPhone 實機、主觀品質仍待驗收，其他角色仍有共用姿勢。未找到 Notion 專案日誌入口。
 - [程式 7254000](https://github.com/Lucypigr/21-RPG/commit/7254000) 在 feat/fatecards-act1，[部署 5e9c326](https://github.com/Lucypigr/21-RPG/commit/5e9c326) 在 gh-pages，main 未變。[Pages 53000971704](https://github.com/Lucypigr/21-RPG/actions/runs/53000971704) 成功，核對[試玩站](https://lucypigr.github.io/21-RPG/) 的 44 個檔案、WebKit 單人和滿編戰鬥。第一幕通關後成功重開。390×844 五秒滿編短測 Chromium 59.4 FPS、WebKit 20.0 FPS。雲端 Chromium 連公開站時憑證驗證失敗，尚未查明原因。
 - 正式站另以 WebKit 在隔離測試副本確認影僕 6、7、8、9 秒四次命中姿勢均對應判定。
+
+### 2027-01-01 · G02 手機戰鬥試玩 0.5.5
+
+- 新增[單挑](https://lucypigr.github.io/21-RPG/?trial=solo)與[八對六](https://lucypigr.github.io/21-RPG/?trial=eight)試玩。保留自動戰鬥、自由佈陣、暫停和變速。試玩資料及音效偏好僅暫存在記憶體，回到首頁可繼續原存檔。八人使用含幽影召魂者的測試副本。戰中顯示平均 FPS，結算列出 P95，不回傳裝置資料。
+- src/main.ts、trial.ts、stage.ts、sound.ts 與 style.css 整合試玩。未改戰鬥判定或素材。型別、建置、43 項測試、圖集核對通過。詳見 docs/ACCEPTANCE.md。主觀美術與 iPhone 實機驗收待確認。Notion 專案頁未定位。

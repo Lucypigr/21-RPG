@@ -265,3 +265,10 @@ WebKit 比較使用相同靜態伺服器設定，先新後舊。執行期間另�
 - 本機正式產物以 tools/profile.mjs duels 及 Vite preview 在 390×844 依序進行 5 秒 rAF 短測，單人 start:3 與八對六。Chromium 為 58.8、59.4 FPS，P95 均 16.8 ms。WebKit 為 26.2、20.0 FPS，P95 62、110 ms。過往短測落差大，不能視為實機或長時間遊玩結果。
 - 單人與八對六原速錄影約 12、51 秒，最長擷取間隔 440、1030 ms。另有約 8 秒的影僕前後同場對照。已抽看時間序列及連續出手畫格。主觀驗收待玩家確認。
 - 正式站另以 WebKit 在隔離測試副本確認影僕 6、7、8、9 秒四次命中姿勢均對應判定。
+
+## G02 0.5.5 · 2027-01-01
+
+- [單挑](https://lucypigr.github.io/21-RPG/?trial=solo) 使用種子 3 和燼刃。[八對六](https://lucypigr.github.io/21-RPG/?trial=eight) 取自 tests/saves/goal2-eight.json 的隔離副本，將隊員 12 換為幽影召魂者並開啟親衛挑戰。同 0.5.4 對照影片。只在這兩個連結啟用試玩，不改普通入口。試玩內仍可佈陣、暫停、變速、看戰報及重新挑戰。
+- 試玩顯示前景戰鬥的累積平均 FPS。P95 為排序後第 ceil(0.95 × 樣本數) 個畫格間隔，毫秒。用未套用模擬步長上限的時間，排除暫停和頁面隱藏的間隔。倍速會改變演算負載，與 1× 結果分開判讀。沒有收集或傳輸玩家裝置數據。
+- 重現時執行 npm run preview，另開終端執行 TRIAL_VIDEO=1 node tools/trial.mjs 或 node tools/trial.mjs webkit http://127.0.0.1:4173/ 320。在隔離瀏覽器建立 map4 舊檔、備份、靜音設定，從單挑進入佈陣、調整音效、戰鬥、暫停、變速、結算、重載及切換八人，最後回正式首頁驗證存檔、備份、音效與繼續遊戲。測試錄影為無聲，戰鬥先 1× 後 4×，不能和前版不錄影的固定 5 秒數據直接比較。
+- Chromium 390×844 和 WebKit 320×568 的兩場試玩與存檔隔離測試均通過。普通入口另跑 tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts、tools/play.mjs chromium 3 390。通過拖曳與換位、技能與旋轉、影僕同步、第一幕通關及重開。

@@ -1,3 +1,7 @@
+/// <reference types="vite/client" />
+import { trial, storage, meter } from "./trial";
+import eight from "../tests/saves/goal2-eight.json?raw";
+let trialStats = "";
 import { zone, enemyPoint, place, type Point } from "./core/field";
 import { market, restore } from "./core/run";
 import { stats } from "./core/battle";
@@ -56,7 +60,7 @@ function error() {
     "<section>存檔無法讀寫，已停止操作。請保留原始資料並檢查瀏覽器儲存空間或版本。</section>";
 }
 function save() {
-  if (localStorage.getItem(key) !== raw) {
+  if (storage.getItem(key) !== raw) {
     location.reload();
     return false;
   }
@@ -65,16 +69,16 @@ function save() {
     if (
       raw &&
       !Object.hasOwnProperty.call(JSON.parse(raw), "field") &&
-      !localStorage.getItem(key + "-before-field")
+      !storage.getItem(key + "-before-field")
     )
-      localStorage.setItem(key + "-before-field", raw);
+      storage.setItem(key + "-before-field", raw);
     if (
       raw &&
       !Object.hasOwnProperty.call(JSON.parse(raw), "ledger") &&
-      !localStorage.getItem(key + "-before-g02")
+      !storage.getItem(key + "-before-g02")
     )
-      localStorage.setItem(key + "-before-g02", raw);
-    localStorage.setItem(key, next);
+      storage.setItem(key + "-before-g02", raw);
+    storage.setItem(key, next);
     raw = next;
     return true;
   } catch {
@@ -83,7 +87,7 @@ function save() {
   }
 }
 window.addEventListener("storage", (e) => {
-  if (e.key === key) location.reload();
+  if (!trial && e.key === key) location.reload();
 });
 const img = (k: number) => `<img src="./art/unit${k}.png" alt="${names[k]}">`;
 const btn = (a: string, label: string, c = "", disabled = false) =>
@@ -166,6 +170,14 @@ function field() {
  </div></div>`;
 }
 function map() {
+  if (trial)
+    return `<section class="dock trial">
+  <div class="trial-kicker">戰鬥試玩　·　不寫入存檔</div>
+  <h2>${moving ? label(hero(selected)) : trial === "solo" ? "燼刃　對　夜狼" : "八人小隊　對　鹿王親衛"}</h2>
+  <small role="status">${moving ? hint || "點青色區域移動，或點另一名英雄換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : "可拖曳佈陣，留意幽影召魂者的守護靈"}</small>
+  <div class="pair">${moving ? btn("done", "完成佈陣") : btn("swapTrial", trial === "solo" ? "改試八對六" : "改試單挑")}${primary("go", "開始戰鬥")}</div>
+  </section>`;
+
   const n = s.node,
     full = s.party.length >= slots(s) + 6,
     bench = s.party.filter((h) => !s.slots.includes(h.id));
@@ -740,7 +752,7 @@ function report() {
           .join("") +
         "</div>"
   }</div><section>
-${rule(s.note)}<small>召喚 ${s.hits} / ${s.draws}　·　承襲 ${s.fed} 次</small>
+${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</small>" : rule(s.note) + "<small>召喚 " + s.hits + " / " + s.draws + "　·　承襲 " + s.fed + " 次</small>"}
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
     .map(
       (h, i) =>
@@ -748,8 +760,8 @@ ${rule(s.note)}<small>召喚 ${s.hits} / ${s.draws}　·　承襲 ${s.fed} 次</
     )
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
-${s.replay ? btn("replay", "重播戰鬥") : ""}
-${s.phase === "report" ? primary("next", "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}</section></article>`;
+${trial ? primary("retryTrial", "重新佈陣") + btn("home", "回遊戲首頁") : s.replay ? btn("replay", "重播戰鬥") : ""}
+${trial ? "" : s.phase === "report" ? primary("next", "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}</section></article>`;
 }
 function arena() {
   return `<article class="battle"><div class="scene"><header><div id="clock">0 s</div><h2>${route[s.node]}</h2>${mute()}</header>
@@ -762,7 +774,7 @@ function arena() {
         `<div>${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
     )
     .join("")}</div>
-<div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div><small>自動戰鬥　·　90 秒內擊倒所有敵人</small></section></article>`;
+<div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div>${trial ? '<small id="meter">試玩　·　測量幀率中</small>' : "<small>自動戰鬥　·　90 秒內擊倒所有敵人</small>"}</section></article>`;
 }
 
 let replaying = false;
@@ -797,24 +809,30 @@ function render() {
       "</section>";
   } else if (s.phase === "fight") {
     main.innerHTML = arena();
-    player = stage(s, (b) => {
-      if (replaying) {
-        replaying = false;
-        s = restore(raw!);
-        render();
-        return;
-      }
-      void exclusive(() => {
-        if (localStorage.getItem(key) !== raw) {
-          location.reload();
+    const stats = trial ? meter(document.getElementById("meter")!) : null;
+    player = stage(
+      s,
+      (b) => {
+        if (stats) trialStats = stats.result();
+        if (replaying) {
+          replaying = false;
+          s = restore(raw!);
+          render();
           return;
         }
-        if (finish(s, b) && save()) {
-          sound(s.phase === "lost" ? "lost" : "won");
-          render();
-        }
-      }).catch(error);
-    });
+        void exclusive(() => {
+          if (storage.getItem(key) !== raw) {
+            location.reload();
+            return;
+          }
+          if (finish(s, b) && save()) {
+            sound(s.phase === "lost" ? "lost" : "won");
+            render();
+          }
+        }).catch(error);
+      },
+      stats?.frame,
+    );
   } else if (view === "team" || view === "feed") panel = team();
   else if (!["map", "hand", "offer"].includes(s.phase))
     main.innerHTML = report();
@@ -853,6 +871,7 @@ function render() {
 }
 // Serialize read/compare/write across tabs, including Safari without Web Locks.
 async function exclusive(fn: () => void) {
+  if (trial) return fn();
   if (navigator.locks) return navigator.locks.request(key, fn);
   return new Promise<void>((resolve, reject) => {
     const db = indexedDB.open(key + "-mutex", 1);
@@ -912,6 +931,14 @@ main.onclick = async (e) => {
   let cmd = a,
     X = x,
     Y = y;
+  if (trial && ["home", "retryTrial", "swapTrial"].includes(a)) {
+    if (a === "retryTrial") location.reload();
+    else
+      location.assign(
+        a === "home" ? "./" : trial === "solo" ? "?trial=eight" : "?trial=solo",
+      );
+    return;
+  }
   switch (a) {
     case "replay":
       s = restore(s.replay);
@@ -1035,7 +1062,7 @@ main.onclick = async (e) => {
     default: {
       busy = true;
       const transact = () => {
-        if (raw !== localStorage.getItem(key)) {
+        if (raw !== storage.getItem(key)) {
           location.reload();
           return;
         }
@@ -1109,7 +1136,17 @@ main.onclick = async (e) => {
   render();
 };
 try {
-  raw = localStorage.getItem(key);
+  if (trial) {
+    s = trial === "solo" ? start(3, 0) : restore(eight);
+    if (trial === "eight") {
+      s.party.find((h) => h.id === 12)!.k = 21;
+      s.guarded = true;
+    }
+    view = "play";
+    selected = 1;
+    storage.setItem(key, JSON.stringify(s));
+  }
+  raw = storage.getItem(key);
   if (raw) {
     s = restore(raw);
   }
@@ -1125,7 +1162,7 @@ async function relocate(clientX: number, clientY: number) {
   busy = true;
   try {
     await exclusive(() => {
-      if (localStorage.getItem(key) !== raw) {
+      if (storage.getItem(key) !== raw) {
         location.reload();
         return;
       }

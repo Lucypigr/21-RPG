@@ -31,7 +31,11 @@ function surface(w: number, h: number, opaque = false) {
   return g;
 }
 
-export function stage(s: Run, done: (b: Fight) => void) {
+export function stage(
+  s: Run,
+  done: (b: Fight) => void,
+  measure?: (ms: number) => void,
+) {
   const arena = document.getElementById("arena")!;
   const clock = document.getElementById("clock")!,
     status = document.getElementById("status")!;
@@ -655,13 +659,22 @@ export function stage(s: Run, done: (b: Fight) => void) {
       }
       g.restore();
     }
+    const resetClock = () => {
+      last = 0;
+    };
+    if (measure) document.addEventListener("visibilitychange", resetClock);
     let shown = -1,
       lastRatio = -1;
     function frame(t: number) {
-      if (!arena.isConnected) return;
-      const dt = last ? Math.min(200, t - last) : 0;
+      if (!arena.isConnected) {
+        document.removeEventListener("visibilitychange", resetClock);
+        return;
+      }
+      const elapsed = last ? t - last : 0;
+      const dt = Math.min(200, elapsed);
       last = t;
       if (!paused && !document.hidden) {
+        if (!b.end) measure?.(elapsed);
         now += dt * speed;
         if (!b.end) {
           rest += dt * speed;
@@ -687,6 +700,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
         }
         paint();
         if (end >= 0 && now - end >= 670) {
+          document.removeEventListener("visibilitychange", resetClock);
           done(b);
           return;
         }
@@ -699,7 +713,10 @@ export function stage(s: Run, done: (b: Fight) => void) {
     arena.textContent = "戰場載入失敗，請重新整理以重試。";
   });
   return {
-    pause: () => (paused = !paused),
+    pause: () => {
+      last = 0;
+      return (paused = !paused);
+    },
     faster: () => (speed = speed === 4 ? 1 : speed * 2),
   };
 }

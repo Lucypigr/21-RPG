@@ -1,8 +1,9 @@
+import { storage } from "./trial";
 let audio: AudioContext | undefined;
-export let muted = localStorage.getItem("fc-muted") === "1";
+export let muted = storage.getItem("fc-muted") === "1";
 export function toggle() {
   muted = !muted;
-  localStorage.setItem("fc-muted", muted ? "1" : "0");
+  storage.setItem("fc-muted", muted ? "1" : "0");
 }
 export function unlock() {
   if (!window.AudioContext) return;

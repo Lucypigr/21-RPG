@@ -81,3 +81,7 @@
 素材及驗證詳見 ASSET_CREDITS.md、docs/ART.md、docs/ACCEPTANCE.md。後續保留原始召喚時序檢查，繼續關注多人施法重疊、手機長幀和其他英雄共用姿勢。維持 G02，未取得使用者主觀驗收。
 
 0.5.4 已發布。程式 7254000，gh-pages 5e9c326，Pages 53000971704。正式站 https://lucypigr.github.io/21-RPG/ 已確認版本。文件回填不改部署。保留 iPhone、WebKit 長幀、Chromium 公開站憑證與主觀驗收待辦。
+
+## G02 0.5.5 手機試玩
+
+工作分支 feat/fatecards-act1。從 1419cdb 的交接、7254000 的遊戲接續。新增 ?trial=solo 與 ?trial=eight，從戰前拖曳或點選調整，再按「開始戰鬥」。未帶試玩參數為正式遊戲。src/trial.ts 僅接受兩種場景，試玩使用頁面內 Map。src/main.ts、sound.ts 一併使用該儲存介面。不把外部存檔傳入網址，重整後回到試玩預設站位。使用者不必覆蓋冒險檔即可驗收。仍須驗證實體 iPhone 與主觀美術品質。維持 G02，未授權更動 main。
