@@ -91,3 +91,5 @@
 ## G02 0.5.6 斬擊可讀性
 
 從 a0d22c6 接續，維持 ?trial=solo 與 ?trial=eight 試玩連結及正常入口。重製方法見 docs/ART.md，測試限制見 docs/ACCEPTANCE.md。後續請保留影僕同步、刀光出手和試玩隔離測試。不要將控制時鐘畫格當成實機幀率。等待玩家對實際畫面、影片與 iPhone 操作的判斷，未開始 G03。
+
+2027-01-01 · 0.5.6 c789a00 已上線（gh-pages edd7d42，Actions 53004159773）。詳見 docs/ACCEPTANCE.md。待玩家核對 iPhone 八對六刀光遮擋及結算幀時間，追蹤 WebKit 長幀與共用招式，保留試玩存檔隔離。
