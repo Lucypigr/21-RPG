@@ -56,3 +56,4 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 
 - 低語森林改為草地空地，放大單挑與鹿王，縮小盾牌、血條與密集特效。戰前敵我都會待機。走位按實際位移播放，出手依蓄力，持續傷害不再誤觸攻擊。保留自由佈陣、命牌、完整自動戰鬥與舊檔。
 - 依 ASSET_CREDITS.md 使用免費手繪像素素材與既有程式繪圖，沒有使用生成式圖片。先驗證一場 8 對 6，再重製全體。新舊戰報相同。型別、建置、42 項測試、動態圖集、觸控、旋轉與第一幕通關都通過。實戰錄影與限制見 docs/ACCEPTANCE.md。iPhone 硬體及指定 YouTube 影片未驗證。
+- [feat/fatecards-act1 程式 3982d19](https://github.com/Lucypigr/21-RPG/commit/3982d19) 與 [gh-pages 113607a](https://github.com/Lucypigr/21-RPG/commit/113607a) 已推送。[Pages 52984510237](https://github.com/Lucypigr/21-RPG/actions/runs/52984510237) 成功。[正式站](https://lucypigr.github.io/21-RPG/) 42 個檔案逐位元組相符，WebKit 390×844 新局單挑和八對六開場、暫停、載入圖集檢查通過。main 仍為 574b060。未找到對應 Notion 專案頁，未同步。
