@@ -49,3 +49,5 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ### 2026-12-31 · G02 介面修訂 0.5.1
 
 在第一幕同一戰場下方操作命牌，顯示點數、真實爆牌率、品質預覽與同品質三選一。成功後英雄入場或進入候補；編隊養成、裝備、承襲和補給由浮層操作。取消固定排位，新增拖曳、點選、換位、候補替換、越界與碰撞拒絕、陣型記憶及自動排列。舊版容量、名單、持久牌庫、裝備及養成沿用。戰鬥由實際起點接敵，鄰近效果、治療、護衛、局部避讓及畫面投影跟隨座標。使用已審核像素圖集，無新增素材或費用。同步更新 GDD、AGENTS、ART 和 HANDOFF。實測詳見 docs/ACCEPTANCE.md。
+
+[程式 ca82155](https://github.com/Lucypigr/21-RPG/commit/ca82155c07335ab6faf73353fc0f600c97c5b56a) 已推送至 feat/fatecards-act1，[部署 1252e67](https://github.com/Lucypigr/21-RPG/commit/1252e675af89984d90b6cc0911b7ec3500f0f593) 的 [Pages 工作](https://github.com/Lucypigr/21-RPG/actions/runs/52976207378) 成功。https://lucypigr.github.io/21-RPG/ 的 42 個檔案逐一比對相符。正式站 WebKit 390×844 可檢視 20 人圖鑑、新局首戰及暫停，使用舊八人檔可啟動六名敵人的親衛戰，動態圖集已核對。main 仍為 574b060。最終回歸 42 項通過。WebKit 滿編短測較前版慢，iPhone 真機尚未驗證。未定位到獨立 Notion 專案日誌，本段及上段可直接貼入。

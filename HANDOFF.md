@@ -57,3 +57,5 @@
 - 選英雄再點青色範圍，或直接拖曳。選兩人可換位，從候補列選人後點隊員可替換。上限初始六名，營火補給依序各付兩金解鎖至七及八名。必要時選「自動排列」重設位置。
 - slots 保留名單和名額以相容既有 v1。field 保存 480×600 基準座標，合法中心 x 52–232、y 128–550、最小間距 96。舊檔依原名單套用分散起點，首次修改前另備份至 fatecards-act1-v1-before-field。欄位損壞拒絕載入。以實際座標計算距離、鄰近、護衛及治療；起點 x ≥ 148 為前線。舊戰鬥快照載入後採新版邏輯重播，結果可能不同，戰報重播不重發獎勵。
 - 核心見 src/core/field.ts、battle.ts、run.ts，顯示見 main.ts、stage.ts、style.css。測試見 tests/field.test.ts、tools/field.mjs 與 docs/ACCEPTANCE.md。保留 NT$0、禁生成式圖片、每階段同步美術及工程自主權。未開始 G03。
+
+0.5.1 正式站 https://lucypigr.github.io/21-RPG/ 已核對。程式 ca82155、gh-pages 1252e67、Pages run 52976207378 成功。文件回填不改部署內容。後續優先檢查 iPhone 滿編幀時間，WebKit 模擬的短測有退步，數據詳見 docs/ACCEPTANCE.md。
