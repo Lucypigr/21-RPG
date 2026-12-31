@@ -1,26 +1,98 @@
-import { foes, level, names, skills, type Run } from "./run";
+import { itemName } from "./build";
+import { opponents, names, skills, type Run, type Hero } from "./run";
+import { level, has, role, tags, mainSeal, worn } from "./build";
 const health = [155, 106, 120, 222, 126, 83, 99, 132, 580, 1450];
 const attack = [14, 17, 14, 11, 11, 8, 10, 12, 22, 35];
+export function stats(s: Run, h: Hero) {
+  const r = role(h.k),
+    l = level(h.xp),
+    factor = 1 + 0.18 * h.q + 0.17 * (l - 1),
+    gear = worn(s, h.id),
+    p = h.path || [],
+    seals = [mainSeal(h), h.mark || 0];
+  const a =
+    Math.round(
+      attack[r] *
+        factor *
+        (has(h, 13) ? (l >= 4 ? 1.18 : 0.95) : 1) *
+        (has(h, 35) ? 1.18 : 1),
+    ) + (gear.includes(0) ? 5 : 0);
+  const hp =
+    Math.round(
+      health[r] *
+        factor *
+        (p[0] === 2 ? 1.25 : 1) *
+        (has(h, 7) ? 0.85 : has(h, 36) ? 0.75 : 1) *
+        (seals.includes(2) ? 1.12 : 1) *
+        (seals.includes(10) ? 0.85 : 1),
+    ) + (gear.includes(1) ? 45 : 0);
+  return {
+    max: hp,
+    atk: a,
+    armor: [8, 1, 4, 14, 3][r] + (gear.includes(10) ? 18 : 0),
+    resist: [3, 12, 5, 7, 10][r] + (gear.includes(7) ? 18 : 0),
+    crit: has(h, 22)
+      ? 0
+      : 5 + (gear.includes(8) ? 18 : 0) + (seals.includes(8) ? 10 : 0),
+    interval: Math.round(
+      [24, 31, 23, 29, 28][r] *
+        (gear.includes(2) ? 0.8 : 1) *
+        (p[1] === 1 ? 0.82 : 1) *
+        (seals.includes(9) ? 0.88 : 1) *
+        (has(h, 14) ? (l < 4 ? 0.8 : 1.05) : 1),
+    ),
+  };
+}
+type Event = {
+  tick: number;
+  who: number;
+  to: number;
+  value: number;
+  label: string;
+  reason: string;
+  x: number;
+  y: number;
+};
 export function battle(s: Run) {
-  const ids = s.slots.filter((i) => i > 0).concat(foes[s.node].map((k) => -k));
+  const ids = s.slots
+    .filter((i) => i > 0)
+    .concat(opponents(s).map((k, i) => -k - i * 10));
   const units = ids.map((id, i) => {
     const h = s.party.find((h) => h.id === id),
-      k = h ? h.k : -id,
+      k = h ? h.k : -id % 10,
+      r = role(k),
       p = h ? s.slots.indexOf(id) : i % 3;
-    const factor = h ? 1 + 0.18 * h.q + 0.17 * (level(h.xp) - 1) : 1;
-    const max = Math.round(health[k] * factor) + (s.gear[1] === id ? 45 : 0);
+    const st = h
+      ? stats(s, h)
+      : {
+          max: health[k],
+          atk: attack[k],
+          armor: [2, 0, 6, 12, 8][k - 5],
+          resist: k === 9 ? 6 : 3,
+          crit: 0,
+          interval: [29, 31, 35, 35, 34][k - 5],
+        };
     return {
       id,
       k,
-      max,
-      hp: h?.hurt ? Math.ceil(max * 0.55) : max,
-      atk: Math.round(attack[k] * factor) + (s.gear[0] === id ? 5 : 0),
+      r,
+      p,
+      ...st,
+      hp: h?.hurt ? Math.ceil(st.max * 0.55) : st.max,
+      ts: h ? tags(h) : [],
+      gear: h ? worn(s, id) : [],
+      seals: h ? [mainSeal(h), h.mark || 0] : [],
+      path: h?.path || [],
+      shield: h
+        ? (h.borrow ? 35 : 0) +
+          (h.scar && has(h, 19) ? 25 : 0) +
+          (s.flags.includes("醫護") ? 12 : 0) +
+          (s.gear[11] === id ? 60 : 0)
+        : 0,
       x: h ? (p < 4 ? 174 : 66) : k === 7 ? 658 : 556,
       y: 315 + (p % 4) * 72 + (p >= 4 ? 19 : 0),
       wait: 10 + i * 3,
       count: 0,
-      t: h?.t,
-      ring: s.gear[2] === id,
       block: 0,
       dealt: 0,
       taken: 0,
@@ -29,116 +101,452 @@ export function battle(s: Run) {
       target: 0,
       special: false,
       moving: false,
+      casts: 0,
+      burn: 0,
+      burner: 0,
+      bleed: 0,
+      bleeder: 0,
+      toxin: 0,
+      poison: 0,
+      slow: 0,
+      haste: 0,
+      spirit: 0,
+      exposed: 0,
+      revived: false,
+      rescue: false,
+      first: true,
+      stuck: 0,
+      protect: 0,
     };
   });
   return {
     units,
     time: 0,
     end: "" as "" | "win" | "loss",
-    events: [] as { who: number; to: number; value: number; label: string }[],
+    events: [] as Event[],
+    history: [] as Event[],
+    seed: s.seed,
+    rng: (s.seed ^ Math.imul(s.node + 1, 0x9e3779b1)) >>> 0,
+    rev: s.rev,
+    node: s.node,
+    lore: s.flags.includes("藏書"),
   };
 }
 export type Fight = ReturnType<typeof battle>;
+type Unit = Fight["units"][number];
+const hasT = (u: Unit, t: number) => u.ts.includes(t);
+const shield = (u: Unit, v: number) => {
+  u.shield = Math.min(u.max, u.shield + v);
+};
+const hp = (u: Unit) => u.hp / u.max;
+const weak = (a: Unit, b: Unit) => hp(a) - hp(b) || a.id - b.id;
+const chill = (u: Unit) => {
+  if (!hasT(u, 25) && !u.gear.includes(13)) u.slow = 60;
+};
 export function tick(b: Fight) {
   if (b.end) return;
   b.time++;
   b.events = [];
+  function emit(
+    u: Unit,
+    v: Unit,
+    value: number,
+    label: string,
+    reason = label,
+  ) {
+    const e = {
+      tick: b.time,
+      who: u.id,
+      to: v.id,
+      value,
+      label,
+      reason,
+      x: v.x,
+      y: v.y,
+    };
+    b.events.push(e);
+    b.history.push(e);
+  }
+  function hurt(u: Unit, v: Unit, n: number, why: string) {
+    if (!v.hp) return;
+    const absorbed = Math.min(n, v.shield);
+    v.shield -= absorbed;
+    const amount = Math.min(v.hp, n - absorbed);
+    v.hp -= amount;
+    v.taken += amount;
+    u.dealt += amount;
+    if (amount) emit(u, v, amount, "−" + amount, why);
+    else emit(v, v, 0, "護盾抵擋");
+    if (!v.hp && v.path[2] === 2 && !v.revived) {
+      v.revived = true;
+      v.hp = Math.ceil(0.4 * v.max);
+      emit(v, v, -v.hp, "+" + v.hp, "不屈");
+    }
+    if (!v.hp) {
+      v.wind = 0;
+      v.moving = false;
+      if (u.gear.includes(23) && u.hp)
+        u.hp = Math.min(u.max, u.hp + Math.ceil(u.max * 0.2));
+    }
+  }
   for (const u of b.units) {
-    if (u.hp <= 0) continue;
+    if (!u.hp) continue;
+    const t = (i: number) => hasT(u, i),
+      eq = (i: number) => u.gear.includes(i),
+      seal = (i: number) => u.seals.includes(i);
     u.moving = false;
-    u.block = Math.max(0, u.block - 1);
+    for (const key of [
+      "block",
+      "burn",
+      "bleed",
+      "poison",
+      "slow",
+      "haste",
+      "spirit",
+      "exposed",
+    ] as const)
+      if (u[key]) u[key]--;
+    // Waiting actors keep their formation. Retarget on the next ready tick.
+    if (u.wind > 1) {
+      u.wind--;
+      continue;
+    }
+    if (u.wait > 1 && u.count && u.stuck === 0 && !u.wind) {
+      u.wait--;
+      continue;
+    }
     const living = b.units.filter((v) => v.hp > 0),
       enemy = living.filter((v) => u.id * v.id < 0),
-      friends = living.filter((v) => u.id * v.id > 0);
+      friends = living.filter((v) => u.id * v.id > 0).sort(weak);
     if (!enemy.length) break;
-    const dist = (v: typeof u) => Math.hypot(v.x - u.x, (v.y - u.y) * 0.32);
-    const priority = (v: typeof u) =>
-      v.block ? -1 : u.t === 4 || u.k === 2 ? v.hp / v.max : dist(v);
-    const target = enemy.sort((a, c) => priority(a) - priority(c))[0];
+    const adjacent = friends.some(
+      (v) =>
+        v !== u &&
+        (Math.abs(v.p - u.p) === 4 ||
+          (Math.floor(v.p / 4) === Math.floor(u.p / 4) &&
+            Math.abs(v.p - u.p) === 1)),
+    );
+    const low = friends[0];
+    if (t(26) && !u.rescue && hp(low) < 0.35) {
+      u.rescue = true;
+      shield(low, 30);
+      emit(u, low, 0, "救急");
+    }
+    const dist = (v: Unit) => Math.hypot(v.x - u.x, (v.y - u.y) * 0.32);
+    const priority = (v: Unit) =>
+      (v.block ? -2000 : 0) +
+      dist(v) +
+      (t(20) ? v.armor * 120 : 0) +
+      (t(4) || u.r === 2 ? hp(v) * 900 : hp(v) * 36) -
+      Math.min(55, (v.dealt + v.heal * 2) * 0.13);
+    const target = enemy.sort(
+      (a, c) => priority(a) - priority(c) || a.id - c.id,
+    )[0];
     if (!u.wind) {
-      const range = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270][u.k];
-      if (dist(target) > range) {
-        const speed = u.t === 3 ? 6 : u.k === 5 ? 5 : 3;
-        const sign = Math.sign(target.x - u.x);
-        u.x += sign * speed;
-        if (u.id < 0)
-          u.y +=
-            Math.sign(target.y - u.y) * Math.min(1, Math.abs(target.y - u.y));
+      const range = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270][u.r];
+      const support = u.r === 4 && hp(low) < 0.69;
+      if (!support && dist(target) > range) {
+        const speed =
+          (t(3) && b.time <= 100 ? 6 : u.k === 5 ? 5 : 3) * (u.slow ? 0.6 : 1);
+        const dx = target.x - u.x,
+          dy = target.y - u.y;
+        u.x += Math.sign(dx) * Math.min(Math.abs(dx), speed);
+        u.y +=
+          Math.sign(dy) *
+          Math.min(Math.abs(dy), Math.abs(dx) < range ? speed : 1);
         u.moving = true;
-        continue;
-      }
+        if (++u.stuck < 220) continue;
+        // Reacquire the nearest reachable enemy after prolonged pursuit.
+        enemy.sort((a, c) => dist(a) - dist(c));
+        if (dist(enemy[0]) > range) continue;
+        u.target = enemy[0].id;
+      } else u.target = target.id;
+      u.stuck = 0;
       if (--u.wait > 0) continue;
-      u.special = ++u.count % 3 === 0;
+      u.count++;
+      u.special = u.count % 3 === 0 || (u.count === 1 && u.path[2] === 1);
       u.wind = u.special ? (u.k === 9 ? 27 : 13) : 7;
-      u.target = target.id;
-      if (u.special && u.k === 3) u.block = 56;
-      if (u.special)
-        b.events.push({
-          who: u.id,
-          to: target.id,
-          value: 0,
-          label: skills[u.k].split(" ·")[0],
-        });
+      if (u.special) {
+        u.casts++;
+        if (u.r === 3) u.block = u.k === 13 ? 92 : 56;
+        if (u.path[1] === 2) shield(u, 30);
+        if (t(21)) shield(low, 12);
+        if ((t(23) && u.casts === 1) || eq(6)) chill(target);
+        emit(u, target, 0, skills[u.k].split(" ·")[0]);
+      }
       continue;
     }
     if (--u.wind) continue;
     const v = enemy.find((e) => e.id === u.target) || target;
-    const hit = (victim: typeof u, power: number) => {
-      if (!victim.hp) return;
-      const amount = Math.min(
-        victim.hp,
-        Math.max(
-          1,
-          Math.round(
-            u.atk *
-              power *
-              (victim.block ? 0.45 : 1) *
-              (victim.t === 5 && !victim.taken ? 0.5 : 1),
-          ),
-        ),
+    const special = u.special;
+    const boost = special
+      ? (u.path[0] === 1 ? 1.25 : 1) *
+        (u.path.length && t(16) ? 1.12 : 1) *
+        (t(37) ? 1.35 : 1) *
+        (t(40) && u.path[2] ? 1.3 : 1) *
+        (seal(4) ? 1.18 : 1) *
+        (seal(6) && u.casts === 1 ? 1.6 : 1)
+      : 1;
+    const heal = (ally: Unit, n: number, reason = "治療") => {
+      if (!ally.hp) return;
+      const max = Math.round(
+        n *
+          boost *
+          (seal(2) ? 1.12 : 1) *
+          (eq(5) ? 1.35 : 1) *
+          (ally.gear.includes(19) ? 1.4 : 1),
       );
-      victim.hp -= amount;
-      victim.taken += amount;
-      u.dealt += amount;
-      b.events.push({
-        who: u.id,
-        to: victim.id,
-        value: amount,
-        label: "−" + amount,
-      });
+      const value = Math.min(ally.max - ally.hp, max);
+      if (t(25)) shield(ally, Math.min(18, max - value));
+      if (value) {
+        ally.hp += value;
+        u.heal += value;
+        emit(u, ally, -value, "+" + value, reason);
+      }
     };
-    if (u.special && u.k === 4) {
-      const low = friends.sort((a, c) => a.hp / a.max - c.hp / c.max)[0];
-      const value = Math.min(low.max - low.hp, u.atk * 3);
-      low.hp += value;
-      u.heal += value;
-      if (value)
-        b.events.push({
-          who: u.id,
-          to: low.id,
-          value: -value,
-          label: "+" + value,
-        });
-      else hit(v, 1);
-    } else if (u.special && [1, 8, 9].includes(u.k))
-      enemy.forEach((e) => hit(e, u.k === 1 ? 1.55 : u.k === 8 ? 0.75 : 1));
-    else {
-      hit(v, u.special && u.k === 2 ? 2.6 : 1);
-      if (u.special && u.k === 0) hit(v, 1);
+    const hit = (
+      enemy: Unit,
+      power: number,
+      why = special ? skills[u.k].split(" ·")[0] : "普攻",
+    ) => {
+      if (!enemy.hp || !u.hp) return;
+      const w = enemy.protect
+        ? b.units.find((f) => f.id === enemy.protect && f.hp && f.block) ||
+          enemy
+        : enemy;
+      const magic = u.r === 1 || u.r === 4 || u.k === 9 || u.k === 6;
+      const armor = magic
+        ? w.resist
+        : Math.max(0, w.armor - (w.exposed ? 15 : 0));
+      const roll =
+        (b.rng = (Math.imul(b.rng, 1664525) + 1013904223) >>> 0) % 100;
+      const crit = roll < u.crit;
+      const mult =
+        boost *
+        (crit
+          ? eq(18)
+            ? 2.1
+            : 1.5
+          : t(22) || u.id < 0
+            ? 1
+            : 0.96 + (roll % 9) / 100) *
+        (t(18) && !adjacent ? 1.16 : 1) *
+        (eq(20) && adjacent ? 1.15 : 1) *
+        (t(24) && w.burn ? 1.25 : 1) *
+        (t(39) ? (u.p < 4 ? 1.15 : 0.9) : 1) *
+        (seal(1) && !magic ? 1.12 : 1) *
+        (seal(10) ? 1.25 : 1) *
+        (eq(9) && hp(w) < 0.4 ? 1.4 : 1) *
+        (b.lore && w.k === 9 ? 1.08 : 1) *
+        (w.block ? 0.45 : 1) *
+        (hasT(w, 35) ? 1.15 : 1) *
+        (w.first && hasT(w, 5) ? 0.5 : 1) *
+        (w.first && w.gear.includes(16) ? 0.35 : 1) *
+        (w.gear.includes(22) && hp(w) < 0.4 ? 0.75 : 1);
+      w.first = false;
+      hurt(
+        u,
+        w,
+        Math.max(1, Math.round((u.atk * power * mult * 100) / (100 + armor))),
+        why + (crit ? " 暴擊" : ""),
+      );
+      if (!special && eq(3)) {
+        w.burn = 100;
+        w.burner = u.id;
+      }
+      if (!special && eq(12)) {
+        w.poison = 120;
+        w.toxin = u.id;
+      }
+      if (eq(21)) w.exposed = 100;
+      if (!special && eq(14)) heal(u, u.atk * 0.15);
+      if (w.hp && (w.gear.includes(4) || (w.k === 10 && w.block)))
+        hurt(w, u, Math.ceil(w.atk * (w.k === 10 ? 0.8 : 0.25)), "反擊");
+      if (w.k === 23 && w.block) {
+        u.burn = 100;
+        u.burner = w.id;
+      }
+    };
+    const aoe = [1, 8, 9, 11, 15, 16, 22, 23].includes(u.k);
+    const area = (n: number) =>
+      enemy.forEach((e) => hit(e, n * (eq(15) ? 1.25 : 1)));
+    if (!special) hit(v, 1);
+    else
+      switch (u.k) {
+        case 0:
+          hit(v, 1);
+          hit(v, 1);
+          break;
+        case 1:
+          area(1.55);
+          enemy.forEach((e) => {
+            e.burn = 75;
+            e.burner = u.id;
+          });
+          break;
+        case 2:
+          hit(v, 2.6);
+          break;
+        case 4:
+          if (hp(low) < 1) heal(low, u.atk * 3);
+          else hit(v, 1);
+          break;
+        case 8:
+          area(0.75);
+          break;
+        case 9:
+          area(1);
+          break;
+        case 10:
+          u.block = 44;
+          shield(u, Math.round(15 * boost));
+          hit(v, 1.25);
+          break;
+        case 11:
+          area(1.1);
+          enemy.forEach(chill);
+          break;
+        case 12:
+          v.toxin = u.id;
+          v.poison = 160;
+          hit(v, 1.8);
+          break;
+        case 13:
+          shield(u, Math.round(35 * boost));
+          hit(v, 0.9);
+          break;
+        case 14:
+          friends.slice(0, 2).forEach((f) => {
+            f.bleed = f.burn = f.poison = f.slow = 0;
+            heal(f, u.atk * 1.8);
+          });
+          if (hp(low) === 1) hit(v, 0.85);
+          break;
+        case 15:
+          area(1.15);
+          heal(u, u.atk * 0.9);
+          break;
+        case 16:
+          for (let i = 0; i < 3; i++)
+            hit(
+              enemy[i % enemy.length],
+              (1.15 - i * 0.27) * (eq(15) ? 1.25 : 1),
+            );
+          break;
+        case 17:
+          v.exposed = 110;
+          hit(v, hp(v) < 0.45 ? 3.4 : 1.75);
+          break;
+        case 18: {
+          const ally = friends.find((f) => f !== u);
+          if (ally) ally.protect = u.id;
+          shield(u, 18);
+          hit(v, 1.15);
+          break;
+        }
+        case 19:
+          friends.forEach((f) => (f.haste = 62));
+          heal(low, u.atk * 1.7);
+          hit(v, 0.6);
+          break;
+        case 20:
+          hit(v, hp(v) < 0.45 || v.poison ? 3 : 1.7);
+          v.bleed = 90;
+          v.bleeder = u.id;
+          break;
+        case 21:
+          u.spirit = 120;
+          shield(low, 15);
+          hit(v, 1.35);
+          break;
+        case 22:
+          area(1.35);
+          hit(v, 0.6);
+          break;
+        case 23:
+          area(0.85);
+          enemy.forEach((e) => {
+            e.burn = 90;
+            e.burner = u.id;
+          });
+          break;
+        case 24: {
+          const dead = b.units.find((f) => f.id > 0 && !f.hp && !f.revived);
+          if (dead && !u.revived) {
+            u.revived = dead.revived = true;
+            dead.hp = Math.ceil(dead.max * 0.35);
+            u.heal += dead.hp;
+            emit(u, dead, -dead.hp, "+" + dead.hp, "返照");
+          } else {
+            friends.forEach((f) => heal(f, u.atk));
+            hit(v, 0.65);
+          }
+          break;
+        }
+        default:
+          hit(v, 1);
+      }
+    if (special && seal(5)) {
+      hit(v, 0.4, "三重");
+      hit(v, 0.4, "三重");
+    }
+    if (special && seal(3)) heal(u, u.max * 0.08, "梅花");
+    if (seal(7) && u.count % 4 === 0) heal(low, low.max * 0.1, "細流");
+    if (special && aoe && t(27) && enemy.length > 1) hit(v, 0.45, "餘震");
+    if (special && t(28) && u.casts % 2 === 0) {
+      if (u.r === 4 && hp(low) < 1) heal(low, u.atk * 0.6, "回聲");
+      else hit(v, 0.6, "回聲");
     }
     u.wait = Math.round(
-      [24, 31, 23, 29, 28, 29, 31, 35, 35, 34][u.k] *
-        (u.ring ? 0.8 : 1) *
-        (u.k === 9 && u.hp < u.max / 2 ? 0.72 : 1),
+      u.interval *
+        (u.slow ? 1.4 : 1) *
+        (u.haste ? 0.75 : 1) *
+        (t(17) && adjacent ? 0.88 : 1) *
+        (t(38) ? (b.time < 160 ? 1.3 : 0.82) : 1) *
+        (eq(17) && v.slow ? 0.7 : 1) *
+        (v.slow && u.r === 2 ? 0.9 : 1) *
+        (special && t(37) ? 1.4 : 1) *
+        (u.k === 9 && hp(u) < 0.5 ? 0.72 : 1),
     );
   }
+  if (b.time % 20 === 0)
+    for (const f of b.units) {
+      const other = b.units.find((e) => e.hp && e.id * f.id < 0);
+      if (!other || !f.hp) continue;
+      if (f.burn) hurt(b.units.find((e) => e.id === f.burner)!, f, 3, "燃燒");
+      if (f.poison) hurt(b.units.find((e) => e.id === f.toxin)!, f, 4, "毒傷");
+      if (f.bleed) hurt(b.units.find((e) => e.id === f.bleeder)!, f, 5, "流血");
+      if (f.hp && f.spirit) hurt(f, other, Math.round(f.atk * 0.42), "影僕");
+    }
   if (!b.units.some((v) => v.hp && v.id < 0)) b.end = "win";
   else if (!b.units.some((v) => v.hp && v.id > 0) || b.time >= 1800)
     b.end = "loss";
 }
 export function finish(s: Run, b: Fight) {
-  if (s.phase !== "fight" || !b.end) return false;
+  if (
+    s.phase !== "fight" ||
+    !b.end ||
+    b.rev !== s.rev ||
+    b.node !== s.node ||
+    s.seed !== b.seed
+  )
+    return false;
+  s.replay = JSON.stringify({ ...s, replay: "", summary: "", log: "" });
   const team = b.units.filter((u) => u.id > 0);
+  const leader = team.slice().sort((a, b) => b.dealt - a.dealt)[0];
+  const cause = b.history.filter((e) => e.value > 0 && e.to > 0).pop();
+  s.log =
+    (b.time / 20).toFixed(1) +
+    " 秒 · 主力 " +
+    names[leader.k] +
+    " " +
+    leader.dealt +
+    " 傷 · " +
+    team.filter((u) => u.hp).length +
+    " 人生還" +
+    (cause ? " · 末次受擊 " + cause.reason : "") +
+    " · " +
+    team.map((u) => skills[u.k].split(" ·")[0] + " ×" + u.casts).join("、");
   s.summary = team
     .map(
       (u) =>
@@ -162,7 +570,9 @@ export function finish(s: Run, b: Fight) {
     for (const u of team) {
       const h = s.party.find((h) => h.id === u.id)!;
       h.hurt = !u.hp;
-      h.xp = Math.min(520, h.xp + 3);
+      h.xp = Math.min(520, h.xp + (has(h, 15) ? 1 : 3));
+      h.scar = u.taken > 0;
+      h.borrow = false;
     }
     s.note = [
       "召喚券 +2 · 取得杉甲",
@@ -173,7 +583,16 @@ export function finish(s: Run, b: Fight) {
     ][s.node];
     if (s.node === 0) s.gear[1] = 0;
     if (s.node === 2) s.gear[2] = 0;
-    if (s.node < 4) s.tickets += 2;
+    if (s.node < 4) {
+      s.tickets += 2;
+      s.gold += 4;
+      s.note += " · 金 +4";
+      const loot = 3 + (((s.seed >>> 0) + s.node * 5 + 1) % 21);
+      if (s.gear[loot] < 0) {
+        s.gear[loot] = 0;
+        s.note += " · " + itemName(loot);
+      }
+    }
     s.phase = ++s.node === 5 ? "won" : "report";
   }
   s.rev++;

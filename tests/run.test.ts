@@ -61,7 +61,8 @@ test("locked, equipped, inherited and duplicate commands", () => {
   expect(act(s, "feed", 1, 2)).toBe(false);
   act(s, "lock", 2);
   expect(gain(h, f)).toBe(30);
-  act(s, "feed", 1, 2);
+  expect(act(s, "feed", 1, 2)).toBe(false);
+  expect(act(s, "feed", 1, 2, true)).toBe(true);
   expect(act(s, "feed", 1, 2)).toBe(false);
   expect([s.gear[0], h.xp, s.party.length]).toEqual([0, 30, 1]);
 });
@@ -89,10 +90,10 @@ test("10k hands, reshuffle, odds and thresholds", () => {
     counts[n > 21 ? 4 : n - 18]++;
     if (s.offers.length) {
       act(s, "pick");
-      act(s, "feed", 1, s.party[1].id);
+      act(s, "feed", 1, s.party[1].id, true);
       if (s.party.length > 1) {
         s.party[0].xp = 0;
-        act(s, "feed", 1, s.party[1].id);
+        act(s, "feed", 1, s.party[1].id, true);
       }
     }
     if (new Set([...s.deck, ...s.discard]).size !== 52)

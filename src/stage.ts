@@ -1,12 +1,14 @@
 import Phaser from "phaser";
 import { battle, tick, type Fight } from "./core/battle";
-import { foes, names, type Run } from "./core/run";
+import { opponents, names, type Run } from "./core/run";
 import { sound } from "./sound";
 
 type Unit = Fight["units"][number];
 const tint = [
   0xffda8a, 0xff7447, 0x71ffc5, 0x8fdcff, 0xffdd70, 0xff7866, 0xd98afa,
-  0xffde96, 0xff5533, 0xc483ff,
+  0xffde96, 0xff5533, 0xc483ff, 0xffc875, 0x7aefff, 0x96e14a, 0xdbaa73,
+  0x74ede0, 0xb2e2ff, 0xee8aff, 0x65bdff, 0xe2edff, 0xffc557, 0xdf6134,
+  0xa972ff, 0xffe8aa, 0xff6821, 0xff8adf,
 ];
 const clamp = Phaser.Math.Clamp;
 const dir = (u: Unit) => (u.id > 0 ? 1 : -1);
@@ -15,16 +17,22 @@ export function stage(s: Run, done: (b: Fight) => void) {
   // Project combat onto fixed lanes. Never write presentation spacing back to the simulation.
   const slots = s.slots.flatMap((id, i) => (id > 0 ? [i] : []));
   const rows = Array.from(new Set(slots.map((i) => i % 4))).sort();
-  const duel = slots.length <= 2 && foes[s.node].length === 1;
+  const opposition = opponents(s);
+  const duel = slots.length <= 2 && opposition.length === 1;
   function position(u: Unit, index: number) {
     const slot = s.slots.indexOf(u.id);
     if (slot < 0) {
-      const lane = foes[s.node].length === 3 ? [1, 0, 2][index] : index;
+      if (opposition.length === 6)
+        return {
+          x: index < 3 ? 410 : 317,
+          y: 360 + ([1, 0, 2][index % 3] - 1) * 146 + (index >= 3 ? 32 : 0),
+        };
+      const lane = opposition.length === 3 ? [1, 0, 2][index] : index;
       return {
         x: duel
           ? clamp(u.x * 0.47 + 159, 319, 390)
           : clamp(u.x * 0.37 + 202, 348, 413),
-        y: duel ? 406 : 382 + (lane - (foes[s.node].length - 1) / 2) * 157,
+        y: duel ? 406 : 382 + (lane - (opposition.length - 1) / 2) * 157,
       };
     }
     const lane = duel
@@ -32,10 +40,13 @@ export function stage(s: Run, done: (b: Fight) => void) {
       : rows.indexOf(slot % 4) - (rows.length - 1) / 2;
     const x = duel
       ? clamp(u.x * 0.55 + 30, 82, 161)
-      : clamp(u.x * 0.5 + (slot < 4 ? 86 : 34), 64, 216);
+      : clamp(u.x * 0.5 + (slot < 4 ? 110 : 23), 60, slot < 4 ? 224 : 108);
     return {
       x,
-      y: (duel ? 378 : 366) + lane * (duel ? 172 : 150) + (slot >= 4 ? 21 : 0),
+      y:
+        (duel ? 378 : 366) +
+        lane * (duel ? 172 : rows.length === 4 ? 112 : 150) +
+        (slot >= 4 ? 21 : 0),
     };
   }
   const foeBar = document.querySelector<HTMLElement>("#enemyhp")!;
@@ -64,6 +75,11 @@ export function stage(s: Run, done: (b: Fight) => void) {
           frameWidth: 64,
           frameHeight: 32,
         });
+        if (b.units.some((u) => u.k >= 10))
+          this.load.spritesheet("guild", "./art/guild.png", {
+            frameWidth: 144,
+            frameHeight: 128,
+          });
         this.load.spritesheet("actor", "./art/company.png", {
           frameWidth: 144,
           frameHeight: 128,
@@ -81,12 +97,22 @@ export function stage(s: Run, done: (b: Fight) => void) {
           "我方 " +
           slots.length +
           " 人　對陣　" +
-          foes[s.node].length +
+          opposition.length +
           " 名敵人";
         const figures = b.units.map((u) => {
           const i = u.id < 0 ? enemyIndex++ : 0;
           const { x, y } = position(u, i),
-            size = duel ? 3 : u.k === 9 ? 2.7 : u.k === 8 ? 2.5 : 2;
+            size = duel
+              ? 3
+              : opposition.length === 6
+                ? u.k === 9
+                  ? 2.25
+                  : 1.73
+                : u.k === 9
+                  ? 2.7
+                  : u.k === 8
+                    ? 2.5
+                    : 2;
           const bolt = sc.add
             .image(0, 0, "bolt")
             .setOrigin(0.76, 0.5)
@@ -110,7 +136,12 @@ export function stage(s: Run, done: (b: Fight) => void) {
             0.44,
           );
           const sprite = sc.add
-            .sprite(x, y, "actor", 40 * u.k)
+            .sprite(
+              x,
+              y,
+              u.k >= 10 ? "guild" : "actor",
+              40 * (u.k >= 10 ? u.k - 10 : u.k),
+            )
             .setScale(size)
             .setOrigin(0.5, 86 / 128);
           const bar = sc.add.graphics().setDepth(650);
@@ -129,6 +160,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
             hud,
             size,
             death: -1,
+            echo: undefined as Phaser.GameObjects.Sprite | undefined,
             stun: -1,
             release: -1,
             last: -1,
@@ -169,7 +201,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
         ) => {
           const f = byId.get(to)!,
             actor = byId.get(who)!,
-            k = value < 0 ? 4 : actor.u.k;
+            k = value < 0 ? 4 : actor.u.r;
           actor.release = now;
           if (value > 0) f.stun = now;
           const effect = pool[at++ % pool.length];
@@ -187,7 +219,14 @@ export function stage(s: Run, done: (b: Fight) => void) {
           effect.target = to;
           effect.lane = lane;
           effect.start = now;
-          effect.k = value > 0 && !f.u.hp ? 10 : value > 0 && k === 4 ? 3 : k;
+          effect.k =
+            value > 0 && !f.u.hp
+              ? 10
+              : actor.u.special && actor.u.k >= 10
+                ? actor.u.k + 1
+                : value > 0 && k === 4
+                  ? 3
+                  : k;
           effect.y = Math.max(
             65,
             f.y - f.size * 48 - 34 - 31 * Math.floor(lane / 2),
@@ -233,8 +272,8 @@ export function stage(s: Run, done: (b: Fight) => void) {
                 else {
                   status.textContent = names[u.k] + "　·　" + e.label;
                   if (u.k === 9) sound("danger");
-                  else if (u.k === 1 || u.k === 4) sound("invoke");
-                  else if (u.k === 2 || u.k === 7) sound("release");
+                  else if (u.r === 1 || u.r === 4) sound("invoke");
+                  else if (u.r === 2 || u.k === 7) sound("release");
                   else sound("swing");
                 }
               }
@@ -290,6 +329,13 @@ export function stage(s: Run, done: (b: Fight) => void) {
                   u.hp ? "1" : ".35";
               }
               if (u.hp) {
+                if (f.death >= 0) {
+                  f.death = -1;
+                  sprite.setVisible(true).setAlpha(1);
+                  f.contact.setVisible(true);
+                  shadow.setVisible(true).setAlpha(0.44);
+                }
+
                 const w = duel ? 104 : u.k === 9 ? 96 : 74;
                 bar
                   .fillStyle(0x161126)
@@ -317,6 +363,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
             let pose = 0;
             const hitAge = (now - f.stun) * tempo;
             if (!u.hp) {
+              f.echo?.setVisible(false);
               const age = now - f.death;
               if (age >= 610) {
                 sprite.setVisible(false);
@@ -343,7 +390,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
             else if (u.moving) pose = 8 + (Math.floor((now * tempo) / 74) % 8);
             else if (!reduce) pose = (Math.floor(now / 125) + u.k) % 8;
             if (f.frame !== pose) {
-              sprite.setFrame(u.k * 40 + pose);
+              sprite.setFrame((u.k >= 10 ? u.k - 10 : u.k) * 40 + pose);
               f.frame = pose;
             }
             const target = byId.get(u.target);
@@ -351,7 +398,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
               !reduce &&
               pose >= 19 &&
               pose <= 23 &&
-              [0, 3, 5, 8].includes(u.k) &&
+              [0, 3, 5, 8].includes(u.r) &&
               target;
             const arc =
               pose <= 20
@@ -368,6 +415,18 @@ export function stage(s: Run, done: (b: Fight) => void) {
             const hop = strike ? Math.round(12 * Math.sin(arc * Math.PI)) : 0;
             const recoil =
               pose >= 24 && pose <= 31 && !reduce ? (32 - pose) * z : 0;
+            if (u.k === 21) {
+              f.echo ??= sc.add
+                .sprite(x, y, "actor", 6 * 40)
+                .setScale(1.35)
+                .setFlipX(true)
+                .setAlpha(0.8);
+              f.echo
+                .setVisible(!!u.spirit)
+                .setFrame(240 + (Math.floor(now / 95) % 8))
+                .setDepth(footY + 1)
+                .setPosition(x + 39, y - 69);
+            }
             sprite
               .setPosition(footX - recoil, footY + hover - hop)
               .setDepth(footY);
@@ -382,6 +441,32 @@ export function stage(s: Run, done: (b: Fight) => void) {
                 13,
             );
             if (!u.hp) continue;
+            if (u.shield)
+              fx.fillStyle(0x8aecff).fillRect(
+                bar.x - 36,
+                bar.y - 5,
+                Math.min(72, (72 * u.shield) / u.max),
+                4,
+              );
+            if (u.slow || u.burn || u.poison || u.bleed || u.haste) {
+              const col = u.slow
+                ? 0x76dfff
+                : u.poison
+                  ? 0xbcef49
+                  : u.burn
+                    ? 0xff9324
+                    : u.bleed
+                      ? 0xff5358
+                      : 0x6dfbde;
+              fx.fillStyle(col).fillTriangle(
+                bar.x + 37,
+                bar.y - 4,
+                bar.x + 49,
+                bar.y - 4,
+                bar.x + 43,
+                bar.y + 8,
+              );
+            }
             if (u.block)
               fx.lineStyle(3, 0x8bdfff, 0.85).strokeEllipse(
                 x,
@@ -426,14 +511,14 @@ export function stage(s: Run, done: (b: Fight) => void) {
             }
             if (
               u.wind <= 4 &&
-              [1, 2, 4, 6, 7, 9].includes(u.k) &&
-              !(u.k === 4 && u.special)
+              [1, 2, 4, 6, 7, 9].includes(u.r) &&
+              !(u.r === 4 && u.special)
             ) {
               const a = clamp(1 - (u.wind - elapsed / 50) / 4, 0, 1);
               const sx = x + z * size * 13,
                 sy = y - size * 25,
                 dy = v.y - v.size * 22 - sy;
-              const arcHeight = [2, 7].includes(u.k) ? 18 : 42;
+              const arcHeight = [2, 7].includes(u.r) ? 18 : 42;
               const px = sx + (v.x - sx) * a,
                 py = sy + dy * a - arcHeight * Math.sin(Math.PI * a);
               const angle = Math.atan2(
@@ -441,7 +526,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
                 v.x - sx,
               );
               f.bolt
-                .setFrame(8 * u.k + (Math.floor(8 * a) % 8))
+                .setFrame(8 * u.r + (Math.floor(8 * a) % 8))
                 .setVisible(true)
                 .setPosition(Math.round(px), Math.round(py))
                 .setScale(u.special ? 1.65 : 1.25)

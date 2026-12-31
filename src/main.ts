@@ -1,3 +1,21 @@
+import { market, restore } from "./core/run";
+import { stats } from "./core/battle";
+import {
+  equipment,
+  roster,
+  branches,
+  mainSeal,
+  tags,
+  slots,
+  role,
+  thresholds,
+  worn,
+  xpParts,
+  preview,
+  inherit,
+  itemName,
+} from "./core/build";
+import { entries, seals } from "./core/traits";
 import { suit } from "./suit";
 import "./style.css";
 import {
@@ -9,7 +27,7 @@ import {
   score,
   quality,
   route,
-  foes,
+  opponents,
   items,
   skills,
   traits,
@@ -26,11 +44,10 @@ import { muted, unlock, toggle, sound } from "./sound";
 
 const main = document.querySelector("main")!;
 const key = "fatecards-act1-v1";
-let raw = localStorage.getItem(key),
+let raw: string | null = null,
   s: Run,
   view = "home",
   selected = 0,
-  material = 0,
   player: ReturnType<typeof stage>,
   busy = false;
 function error() {
@@ -44,6 +61,12 @@ function save() {
   }
   try {
     const next = JSON.stringify(s);
+    if (
+      raw &&
+      !Object.hasOwnProperty.call(JSON.parse(raw), "ledger") &&
+      !localStorage.getItem(key + "-before-g02")
+    )
+      localStorage.setItem(key + "-before-g02", raw);
     localStorage.setItem(key, next);
     raw = next;
     return true;
@@ -86,7 +109,7 @@ const hero = (id: number) => s.party.find((h) => h.id === id)!;
 const label = (h: Hero) => names[h.k] + " #" + h.id;
 const crew = () => s.slots.filter((v) => v > 0).map(hero);
 const actor = (k: number) =>
-  `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
+  `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k < 5 ? k : k - 5}"></i>`;
 const face = (k: number) => `<div class="face">${img(k)}</div>`;
 const motes = () =>
   '<div class="motes">' +
@@ -105,8 +128,8 @@ function home() {
 function choice(k: number, a: string, h?: Hero) {
   return btn(
     a,
-    face(k) +
-      `<div><b>${names[k]}</b><em>${h ? quality[h.q] : jobs[k]}</em><p>${skills[k]}</p>${h ? "<small>" + traits[h.t] + "</small>" : ""}</div><span>›</span>`,
+    (h ? '<div class="face">' + actor(k) + "</div>" : face(k)) +
+      `<div><b>${names[k]}</b><em>${h ? quality[h.q] + " · " + jobs[role(k)] : jobs[k]}</em><p>${skills[k]}</p>${h ? badges(h, 2) + "<small>" + sealName(h) + "</small>" : ""}</div><span>›</span>`,
     "choice job" + k + " q" + (h?.q ?? 0),
   );
 }
@@ -120,15 +143,20 @@ function map() {
   const n = s.node,
     c = crew(),
     type = ["普通", "普通", "精英", "營地", "首領"];
-  return `<article class="map"><div class="vista">${title("低語森林", "home")}<div class="resource"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${c.length}/6</span></div>${motes()}
+  return `<article class="map"><div class="vista">${title("低語森林", "home")}<div class="resource"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${c.length}/${slots(s)}</span></div>${motes()}
 <div class="cast">${c.map((h) => actor(h.k)).join("")}</div></div>
 <section class="camp"><div class="path">${type.map((t, i) => `<div class="${i === n ? "here" : i < n ? "past" : ""}"><span>${i < n ? "✓" : icon([0, 0, 1, 7, 8][i])}</span>${t}</div>`).join("")}</div>
 <p role="status" class="notice ${s.note.includes("承襲") ? "soul" : s.note.includes("爆牌") ? "warn" : ""}">${s.note}</p>
-<div class="encounter"><div><small>第 ${n + 1} 站　·　${type[n]}</small><h2>${route[n]}</h2>${foes[n].map((k) => names[k]).join("、") || "全員療傷，獲得兩張券"}</div>${n === 3 ? icon(7) : img(foes[n][0])}</div>
-<div class="pair">${btn("deal", icon(3) + "命牌召喚", "", !s.tickets || s.party.length >= 12)}${btn("team", icon(4) + "編隊養成")}</div>
-${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", s.party.length >= 12) : ""}
+<div class="encounter"><div><small>第 ${n + 1} 站　·　${type[n]}</small><h2>${route[n]}</h2>${
+    opponents(s)
+      .map((k) => names[k])
+      .join("、") || "全員療傷，獲得兩張券"
+  }</div>${n === 3 ? icon(7) : img(opponents(s)[0])}</div>
+<div class="pair">${btn("deal", icon(3) + "命牌召喚", "", !s.tickets || s.party.length >= slots(s) + 6)}${btn("team", icon(4) + "編隊養成")}</div>
+${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", s.party.length >= slots(s) + 6) : ""}
+${btn("shop", icon(5) + (s.node >= 3 ? "營火升級與補給" : "旅團補給") + " · " + s.gold + " 金", "market")}
 ${primary("go", icon(n === 3 ? 7 : 0) + (n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥"))}
-<small>${s.party.length >= 12 ? "名額已滿，請先承襲" : n === 4 ? "鹿王半血後加速，雷暴攻擊全隊" : s.gear[0] === 0 ? "點「編隊養成」，為英雄裝備月刃" : "戰鬥全自動，可暫停與加速"}</small>
+<small>${s.party.length >= slots(s) + 6 ? "名額已滿，請先承襲" : n === 4 ? "鹿王半血後加速，雷暴攻擊全隊" : s.gear[0] === 0 ? "點「編隊養成」，為英雄裝備月刃" : "戰鬥全自動，可暫停與加速"}</small>
 </section></article>`;
 }
 function hand() {
@@ -156,7 +184,7 @@ function hand() {
   <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
   ${n >= 18 ? '<div class="odds">' + rates[n - 18].map((v, i) => `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`).join("") + "</div>" : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"}
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
-  <small>連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
+  <small>${s.chaosReady ? "下次爆牌必得混沌英雄 · " : ""}連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
   </div></section></article>`;
 }
 function offer() {
@@ -165,45 +193,477 @@ function offer() {
     title("命魂甦醒", "home") +
     `<section class="reveal q${s.offers[0].q}">${motes()}<div class="seal">${icon(9)}</div>
 ${rule(s.note)}<div>${cards.map(textCard).join("　")}</div><p>${s.offers.length === 3 ? "同品質三選一 · 選擇旅伴" : "點選英雄加入隊伍"}</p>
-${s.offers.map((h, i) => choice(h.k, "pick:" + i, h)).join("")}</section>`
+${s.offers.map((h, i) => choice(h.k, "pick:" + i, h)).join("")}
+<details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + "</b>" + facts(h) + "</div>").join("")}</details></section>`
   );
 }
-function feed(h: Hero, f?: Hero) {
+let batch: number[] = [],
+  stamp = 0,
+  armed = false,
+  sortBy = 0,
+  filterBy = 0,
+  showGear = false,
+  showStats = false,
+  review = false;
+let ceremony:
+  | { from: number[]; to: number; level: number; old: number }
+  | undefined;
+const gem = (i: number) =>
+  '<svg aria-hidden="true" class="rune" viewBox="0 0 20 20"><path d="' +
+  [
+    "M10 1 18 9 10 19 2 9Z M10 5V14M6 9H14",
+    "M3 10 10 2 17 10H13V17H7V10Z",
+    "M2 3 9 6 17 2 14 13 9 18 4 13Z M9 6V15",
+    "M10 2 12 8 18 10 12 12 10 18 8 12 2 10 8 8Z",
+    "M11 2 4 11H9L8 18 16 8H11Z",
+  ][i] +
+  '"/></svg>';
+const sealName = (h: Hero) =>
+  seals[mainSeal(h)].split(" ·")[0] +
+  (h.mark ? " ＋ " + seals[h.mark].split(" ·")[0] : "");
+const badges = (h: Hero, limit = 3) =>
+  tags(h)
+    .slice(0, limit)
+    .map(
+      (i) =>
+        '<span class="badge">' +
+        gem(groups.indexOf(entries[i].tag)) +
+        entries[i].name +
+        "</span>",
+    )
+    .join("");
+const groups = ["素材", "成長", "戰鬥", "探索", "取捨"];
+const facts = (h: Hero) =>
+  tags(h)
+    .map(
+      (i) => "<p>" + gem(groups.indexOf(entries[i].tag)) + traits[i] + "</p>",
+    )
+    .join("") +
+  "<p>主契　" +
+  seals[mainSeal(h)] +
+  "</p>" +
+  (h.mark ? "<p>刻印　" + seals[h.mark] + "</p>" : "") +
+  (h.birth.length
+    ? "<small>出生牌 " + h.birth.map(textCard).join(" ") + "</small>"
+    : "");
+function book() {
+  return (
+    title("旅團圖鑑", "team") +
+    '<section class="book">' +
+    rule("五職 · 二十位旅伴") +
+    jobs
+      .map(
+        (job, r) =>
+          "<details " +
+          (r === role(hero(selected).k) ? "open" : "") +
+          "><summary>" +
+          icon(r === 3 ? 1 : r === 4 ? 7 : 0) +
+          job +
+          '</summary><div class="pages">' +
+          roster
+            .filter((k) => role(k) === r)
+            .map(
+              (k) =>
+                "<div>" +
+                actor(k) +
+                "<b>" +
+                names[k] +
+                "</b><small>" +
+                skills[k] +
+                "</small></div>",
+            )
+            .join("") +
+          "</div></details>",
+      )
+      .join("") +
+    rule("命契 · 每人一主契一刻印") +
+    '<details><summary>出生牌判定與優先順序</summary><div class="receipt">' +
+    [6, 5, 7, 1, 2, 3, 4, 8, 9, 10]
+      .map(
+        (i) =>
+          "<p>" +
+          [
+            "",
+            "♠ 三張",
+            "♥ 三張",
+            "♣ 三張",
+            "♦ 三張",
+            "三張同階",
+            "A ＋ 10 點牌",
+            "五張未爆",
+            "同階對子",
+            "連續牌階，A 作 1",
+            "裂隙石爆牌",
+          ][i] +
+          "　" +
+          seals[i] +
+          "</p>",
+      )
+      .join("") +
+    "</div></details>" +
+    rule("個體特性 · " + entries.length) +
+    "<small>品質影響特性數，普通 1–2、稀有 1–3、史詩與傳奇 2–3。逐次按剩餘權重抽取，不重複，同組互斥。</small>" +
+    groups
+      .map(
+        (g, j) =>
+          "<details><summary>" +
+          gem(j) +
+          g +
+          "</summary>" +
+          entries
+            .filter((e) => e.tag === g)
+            .map(
+              (e) =>
+                '<div class="receipt"><b>' +
+                e.name +
+                "</b>　權重 " +
+                e.weight +
+                (e.group ? " · 互斥組 " + e.group : "") +
+                "<p>" +
+                e.desc +
+                "</p></div>",
+            )
+            .join("") +
+          "</details>",
+      )
+      .join("") +
+    rule("承襲紀錄") +
+    s.ledger
+      .map(
+        (x) =>
+          '<div class="receipt">#' +
+          x.to +
+          " 承襲 #" +
+          x.ids.join("、#") +
+          " · +" +
+          x.amount +
+          " XP<br>折損 " +
+          x.lost +
+          " XP　退回 " +
+          (x.items.map(itemName).join("、") || "無") +
+          "</div>",
+      )
+      .join("") +
+    btn("team", "回到編隊") +
+    "</section>"
+  );
+}
+function shop() {
+  return (
+    title(s.node >= 3 ? "旅團營火" : "旅團補給") +
+    '<section class="shop">' +
+    rule("持有 " + s.gold + " 金") +
+    "<p>" +
+    s.note +
+    "</p><small>每項限購一次，探索特性由上陣英雄提供。" +
+    (s.node < 3
+      ? "營火可擴增前後排，請預留 4 金。"
+      : "營火升級延續至首領戰前，精英獎勵擇一。") +
+    "</small>" +
+    market(s)
+      .map((a) =>
+        btn(
+          "trade:" + a.id,
+          icon([4, 4, 5, 0, 9, 3, 6, 5, 8, 5, 9][a.id]) +
+            a.name +
+            "<b>" +
+            a.cost +
+            " 金</b>",
+          "",
+          s.gold < a.cost,
+        ),
+      )
+      .join("") +
+    (s.node === 4
+      ? btn(
+          "challenge",
+          icon(8) +
+            (s.guarded ? "親衛挑戰 · 改回普通" : "挑戰親衛 · 六敵可切回"),
+        )
+      : "") +
+    (!s.chaosSpent && !s.chaosReady
+      ? btn("oath", icon(8) + "裂隙石<b>2 金</b>", "", s.gold < 2)
+      : "") +
+    "<small>裂隙石 · " +
+    (s.chaosSpent ? "已用完" : s.chaosReady ? "生效中" : "購買後") +
+    "，僅下次爆牌必得普通英雄，與保底不重複。混沌傷害 +25%、生命 −15%。</small>" +
+    primary("back", "回到森林") +
+    "</section>"
+  );
+}
+function feed(h: Hero) {
+  const p = preview(s, h.id, batch, stamp);
+  let list = s.party.filter(
+    (v) =>
+      v !== h &&
+      (!filterBy ||
+        tags(v).some((i) => entries[i].tag === groups[filterBy - 1])),
+  );
+  list.sort((a, b) =>
+    sortBy === 0
+      ? gain(h, b) - gain(h, a)
+      : sortBy === 1
+        ? a.q - b.q
+        : a.t - b.t,
+  );
+  const l = level(h.xp);
+  const selectedPreview = p
+    ? '<div class="preview">' +
+      actor(h.k) +
+      "<div><b>" +
+      label(h) +
+      "</b>　Lv." +
+      l +
+      " → " +
+      level(p.xp) +
+      "<h2>+" +
+      (p.xp - h.xp) +
+      " XP</h2><small>" +
+      p.xp +
+      " / " +
+      (thresholds[level(p.xp)] || 520) +
+      " XP　溢出 " +
+      p.loss +
+      (p.charges ? " · 含魂爐 +" + 85 * p.charges : "") +
+      "</small></div></div>"
+    : rule(label(h) + " · Lv." + l + "　" + h.xp + " XP");
+  if (review && p) {
+    const before = stats(s, h),
+      after = stats(s, { ...h, xp: p.xp, mark: p.seal || h.mark });
+    return (
+      title("確認承襲", "edit") +
+      '<section class="inherit">' +
+      selectedPreview +
+      "<p>生命 " +
+      before.max +
+      " → " +
+      after.max +
+      "　攻擊 " +
+      before.atk +
+      " → " +
+      after.atk +
+      "</p><small>" +
+      skills[h.k] +
+      "<br>" +
+      ([3, 5, 8]
+        .filter((n) => l < n && n <= level(p.xp))
+        .map((n) => "解鎖 Lv." + n + " 分支")
+        .join("、") || "技能分支不變") +
+      "</small>" +
+      p.list
+        .map((v) => {
+          const x = xpParts(h, v);
+          return (
+            '<div class="receipt"><b>' +
+            label(v) +
+            "　" +
+            quality[v.q] +
+            (s.slots.includes(v.id) ? " · 上陣" : " · 候補") +
+            "</b>" +
+            facts(v) +
+            "<small>基礎 " +
+            x.base +
+            "　回收 " +
+            x.recover +
+            " · 折損 " +
+            (v.xp - x.recover) +
+            " (" +
+            x.rate +
+            "%)　配對 +" +
+            x.bonus +
+            "　合計 " +
+            x.total +
+            "</small>" +
+            (preview(s, h.id, batch, v.id)
+              ? btn(
+                  "stamp:" + v.id,
+                  stamp === v.id
+                    ? "取消傳承 " + sealName(v)
+                    : "傳承 " +
+                        seals[mainSeal(v)] +
+                        " · " +
+                        preview(s, h.id, batch, v.id)!.cost +
+                        " 金",
+                  stamp === v.id ? "active" : "",
+                )
+              : "") +
+            "</div>"
+          );
+        })
+        .join("") +
+      '<div class="receipt">返還裝備　' +
+      (p.returned.map(itemName).join("、") || "無") +
+      "<p>次級刻印　" +
+      (p.seal ? seals[p.seal] : h.mark ? seals[h.mark] : "無") +
+      " · 花費 " +
+      p.cost +
+      " / " +
+      s.gold +
+      ' 金</p></div><small>稀有以上、Lv.2 或信使可傳主契。每位受體一次，不覆蓋主契。素材的次級刻印不轉移。</small><p class="warn">以下 ' +
+      p.list.length +
+      " 人將永久消失，無法撤回</p>" +
+      (p.guard
+        ? btn(
+            "arm",
+            (armed ? "☑" : "□") + " 我確認消耗上陣或高品質英雄",
+            armed ? "active" : "",
+          )
+        : "") +
+      primary(
+        "consume",
+        "永久消耗 · 承襲",
+        p.cost > s.gold || (p.guard && !armed),
+      ) +
+      btn("edit", "返回調整") +
+      btn("team", "取消") +
+      "</section>"
+    );
+  }
   return (
     title("命魂承襲") +
-    `<section class="inherit">${rule("受體 · " + label(h))}
-${
-  f
-    ? `<div class="panel" role="group" aria-label="承襲確認"><div class="transfer">${img(f.k)}${icon(9)}${img(h.k)}</div><b>${quality[f.q]} · ${label(f)} ${s.slots.includes(f.id) ? "（已上陣）" : "（候補）"}</b><p>${traits[f.t]}</p><hr><h2>+${gain(h, f)} XP</h2>Lv.${level(h.xp)} → Lv.${level(h.xp + gain(h, f))}<p>每級提高 17% 基礎攻擊及生命</p><p class="warn">素材會永久消失，裝備退回背包。</p></div>${primary("feed:" + h.id + ":" + f.id, "確認永久消耗", !gain(h, f))}`
-    : "<p>選擇一名未鎖定的英雄作為素材</p>" +
-      s.party
-        .filter((v) => v !== h)
-        .map((v) =>
-          btn(
-            "material:" + v.id,
-            face(v.k) +
-              "<div>" +
-              label(v) +
-              " · " +
-              quality[v.q] +
-              "<br><small>" +
-              traits[v.t] +
-              "</small></div><b>" +
-              (v.locked ? "已鎖定" : "+" + gain(h, v) + " XP") +
-              "</b>",
-            "material",
-            v.locked,
-          ),
-        )
-        .join("")
+    '<section class="inherit">' +
+    selectedPreview +
+    '<div class="pair">' +
+    btn("sort", "排序 · " + ["經驗", "品質", "特性"][sortBy]) +
+    btn("filter", filterBy ? groups[filterBy - 1] : "全部特性") +
+    "</div>" +
+    (s.embers
+      ? "<small>魂爐剩 " + s.embers + " 份 · 每份另加 85 XP</small>"
+      : "") +
+    "<small>可複選，鎖定與最愛均受保護</small>" +
+    list
+      .map((v) =>
+        btn(
+          "material:" + v.id,
+          face(v.k) +
+            "<div><b>" +
+            label(v) +
+            "</b>　" +
+            quality[v.q] +
+            (s.slots.includes(v.id) ? " · 上陣" : "") +
+            "<br>" +
+            badges(v) +
+            "<small>" +
+            sealName(v) +
+            "</small></div><b>" +
+            (v.locked
+              ? "已鎖定"
+              : v.favorite
+                ? "最愛"
+                : (batch.includes(v.id) ? "✓ " : "+") + gain(h, v) + " XP") +
+            "</b>",
+          "material " + (batch.includes(v.id) ? "active" : ""),
+          v.locked || !!v.favorite,
+        ),
+      )
+      .join("") +
+    '<div class="pair dock">' +
+    btn("team", "取消") +
+    primary("review", "預覽 · " + batch.length + " 人", !p) +
+    "</div></section>"
+  );
 }
-${btn("team", "取消")}</section>`
+function powers(h: Hero) {
+  const st = stats(s, h),
+    path = h.path || [],
+    i = path.length,
+    unlock = [3, 5, 8][i],
+    can = level(h.xp) >= unlock;
+  return (
+    '<div class="powers"><div class="pair">' +
+    btn("inspect", showStats ? "收合履歷" : "能力與命契") +
+    btn(
+      "bag",
+      showGear
+        ? "收合背包"
+        : "比較裝備 · " + s.gear.filter((x) => x >= 0).length,
+    ) +
+    "</div>" +
+    (showStats
+      ? '<div class="receipt">' +
+        facts(h) +
+        "<hr>生命 " +
+        st.max +
+        "　攻擊 " +
+        st.atk +
+        "　護甲 " +
+        st.armor +
+        "　抗性 " +
+        st.resist +
+        "<p>暴擊 " +
+        st.crit +
+        "%　待機 " +
+        (st.interval / 20).toFixed(2) +
+        " 秒 · 每三擊施技</p>" +
+        path.map((v, i) => "<p>" + branches[i][v - 1] + "</p>").join("") +
+        (h.borrow ? "<p>借光 · 下戰護盾 +35</p>" : "") +
+        "</div>"
+      : "") +
+    (can
+      ? rule("Lv." + unlock + (i === 2 ? " 覺醒" : " 技能分支") + " · 二選一") +
+        '<div class="pair">' +
+        branches[i]
+          .map((v, j) => btn("branch:" + h.id + ":" + (j + 1), v))
+          .join("") +
+        "</div>"
+      : showStats
+        ? "<small>" +
+          (unlock ? "Lv." + unlock + " 解鎖下個技能分支" : "覺醒完成") +
+          "</small>"
+        : "") +
+    (showGear
+      ? '<div class="bag">' +
+        equipment
+          .map((name, i) => {
+            const owner = s.gear[i],
+              old = worn(s, h.id).find((v) => v % 3 === i % 3);
+            if (owner < 0) return "";
+            const next = stats(
+              {
+                ...s,
+                gear: s.gear.map((v, j) =>
+                  j === i ? (owner === h.id ? 0 : h.id) : old === j ? 0 : v,
+                ),
+              },
+              h,
+            );
+            const delta = (v: number) => (v > 0 ? "+" + v : String(v));
+            return btn(
+              "gear:" + h.id + ":" + i,
+              icon(i % 3) +
+                "<div><b>" +
+                name +
+                "</b><br><small>" +
+                ["武器", "防具", "飾品"][i % 3] +
+                " · " +
+                quality[Math.floor(i / 6)] +
+                " · " +
+                (owner === h.id
+                  ? "已穿戴"
+                  : old === undefined
+                    ? "空格"
+                    : "替換 " + itemName(old)) +
+                "<br>生命 " +
+                delta(next.max - st.max) +
+                "　攻擊 " +
+                delta(next.atk - st.atk) +
+                "　暴擊 " +
+                delta(next.crit - st.crit) +
+                "%</small></div><b>" +
+                (owner === h.id ? "卸下" : owner ? "取自 #" + owner : "裝備") +
+                "</b>",
+              owner === h.id ? "active" : "",
+            );
+          })
+          .join("") +
+        "<small>初始月刃、戰利品或營火鍛造。每類限一件，換下的裝備回到背包。</small></div>"
+      : "") +
+    "</div>"
   );
 }
 function team() {
-  const h = hero(selected) || s.party[0],
-    f = hero(material);
-  if (view === "feed") return feed(h, f);
+  const h = hero(selected) || s.party[0];
+  if (view === "feed") return feed(h);
   const reserve = s.party.filter((v) => !s.slots.includes(v.id));
   const cell = (id: number, i: number) =>
     id < 0
@@ -219,23 +679,25 @@ function team() {
         );
   return (
     title("編隊養成") +
-    `<section class="team"><div class="formation"><div class="lineup"><b>出戰陣容</b><span>${crew().length} / 6</span></div><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
+    `<section class="team"><div class="formation"><div class="lineup"><b>出戰陣容</b><span>${crew().length} / ${slots(s)}</span></div><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
  <div class="grid"><span>前排</span>${s.slots.slice(0, 4).map(cell).join("")}<span>後排</span>${s.slots
    .slice(4)
    .map((id, i) => cell(id, i + 4))
    .join("")}</div></div>
  ${reserve.length ? '<div class="reserve">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v))).join("") + "</div>" : ""}
- <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]}</em>
- <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="520" value="${h.xp}"></meter>
- <p>${skills[h.k]}</p><small>${traits[h.t]}</small></div>
- ${h.birth.length ? "<small>出生牌　" + h.birth.map(textCard).join(" ") + "</small>" : ""}</div>
+ <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]} · ${jobs[role(h.k)]}</em>
+ <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
+ <p>${skills[h.k]}</p>${badges(h)}<small>${sealName(h)}</small></div>
+</div>${powers(h)}
  <div class="gear">${items
+   .map((_, i) => equipment[worn(s, h.id).find((j) => j % 3 === i % 3) ?? i])
    .map((item, i) => {
+     i = equipment.indexOf(item);
      const id = s.gear[i],
        [name, stat] = item.split(" · ");
      return btn(
        "gear:" + h.id + ":" + i,
-       icon(i) +
+       icon(i % 3) +
          "<b>" +
          name +
          "</b><br>" +
@@ -254,8 +716,8 @@ function team() {
      );
    })
    .join("")}</div>
- <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
- ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2)}</section>`
+ <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("favorite:" + h.id, h.favorite ? "★ 最愛" : "☆ 最愛", h.favorite ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
+ ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑 · 特性與承襲紀錄")}</section>`
   );
 }
 function report() {
@@ -277,14 +739,16 @@ ${rule(s.note)}<small>召喚 ${s.hits} / ${s.draws}　·　承襲 ${s.fed} 次</
         `<div><span>${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
     )
     .join("")}</div>
+${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
+${s.replay ? btn("replay", "重播戰鬥") : ""}
 ${s.phase === "report" ? primary("next", "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}</section></article>`;
 }
 function arena() {
   return `<article class="battle"><div class="scene"><header><div id="clock">0 s</div><h2>${route[s.node]}</h2>${mute()}</header>
-<div class="enemy"><span>${names[foes[s.node][0]]}</span><div class="health"><i id="enemyhp"></i></div><span id="foepercent"></span></div>
+<div class="enemy"><span>${names[opponents(s)[0]]}</span><div class="health"><i id="enemyhp"></i></div><span id="foepercent"></span></div>
 <div id="arena"></div></div>
 <section><div id="status" aria-live="off">自動戰鬥　·　接敵中</div>
-<div class="squad ${crew().length <= 2 ? "compact" : ""}">${crew()
+<div class="squad ${crew().length > 6 ? "full" : ""} ${crew().length <= 2 ? "compact" : ""}">${crew()
     .map(
       (h) =>
         `<div>${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
@@ -293,18 +757,54 @@ function arena() {
 <div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div><small>自動戰鬥　·　90 秒內擊倒所有敵人</small></section></article>`;
 }
 
+let replaying = false;
 function render() {
   const top = main.scrollTop;
   main.scrollTop = 0;
   if (view === "home") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
-  else if (s.phase === "fight") {
+  else if (view === "book") main.innerHTML = book();
+  else if (view === "shop") main.innerHTML = shop();
+  else if (ceremony) {
+    main.innerHTML =
+      title("命魂承襲", "close") +
+      '<section class="ascend">' +
+      rule(s.note) +
+      '<div class="ritual">' +
+      ceremony.from.map((k) => img(k)).join("") +
+      actor(ceremony.to) +
+      "</div><h2>" +
+      names[ceremony.to] +
+      "　Lv." +
+      ceremony.level +
+      "</h2><p>" +
+      (ceremony.level > ceremony.old ? "等級提升" : "命魂融入") +
+      "</p><p>已返還　" +
+      (s.ledger[s.ledger.length - 1]?.items.map(itemName).join("、") ||
+        "無裝備") +
+      "</p>" +
+      primary("close", "查看英雄") +
+      btn("forest", "回到森林") +
+      "</section>";
+  } else if (s.phase === "fight") {
     main.innerHTML = arena();
     player = stage(s, (b) => {
-      if (finish(s, b) && save()) {
-        sound(s.phase === "lost" ? "lost" : "won");
+      if (replaying) {
+        replaying = false;
+        s = restore(raw!);
         render();
+        return;
       }
+      void exclusive(() => {
+        if (localStorage.getItem(key) !== raw) {
+          location.reload();
+          return;
+        }
+        if (finish(s, b) && save()) {
+          sound(s.phase === "lost" ? "lost" : "won");
+          render();
+        }
+      }).catch(error);
     });
   } else
     main.innerHTML =
@@ -317,9 +817,36 @@ function render() {
             : view === "team" || view === "feed"
               ? team()
               : map();
-  if (view === "team" && moving) main.scrollTop = top;
+  if (
+    (view === "team" && moving) ||
+    (view === "shop" && main.dataset.last === "shop")
+  )
+    main.scrollTop = top;
+  main.dataset.last = view;
 }
-let moving = false;
+// Serialize read/compare/write across tabs, including Safari without Web Locks.
+async function exclusive(fn: () => void) {
+  if (navigator.locks) return navigator.locks.request(key, fn);
+  return new Promise<void>((resolve, reject) => {
+    const db = indexedDB.open(key + "-mutex", 1);
+    db.onupgradeneeded = () => db.result.createObjectStore("mutex");
+    db.onerror = () => reject(db.error);
+    db.onsuccess = () => {
+      const tx = db.result.transaction("mutex", "readwrite");
+      tx.objectStore("mutex").get(0).onsuccess = () => fn();
+      tx.oncomplete = () => {
+        db.result.close();
+        resolve();
+      };
+      tx.onabort = () => {
+        db.result.close();
+        reject(tx.error);
+      };
+    };
+  });
+}
+let moving = false,
+  lastBranch = -1000;
 main.onclick = async (e) => {
   const el = (e.target as HTMLElement).closest("button");
   if (!el || el.disabled || busy) return;
@@ -341,10 +868,62 @@ main.onclick = async (e) => {
     el.textContent = "▶　" + player.faster() + "×";
     return;
   }
+  if (a === "branch") {
+    if (performance.now() - lastBranch < 500) return;
+    lastBranch = performance.now();
+  }
   let cmd = a,
     X = x,
     Y = y;
   switch (a) {
+    case "replay":
+      s = restore(s.replay);
+      replaying = true;
+      view = "play";
+      break;
+    case "book":
+      view = "book";
+      break;
+    case "shop":
+      view = "shop";
+      break;
+    case "arm":
+      armed = !armed;
+      break;
+    case "review":
+      review = true;
+      armed = false;
+      break;
+    case "edit":
+      review = false;
+      armed = false;
+      stamp = 0;
+      break;
+    case "stamp":
+      stamp = stamp === x ? 0 : x;
+      armed = false;
+      break;
+    case "filter":
+      filterBy = (filterBy + 1) % (groups.length + 1);
+      break;
+    case "sort":
+      sortBy = (sortBy + 1) % 3;
+      break;
+    case "inspect":
+      showStats = !showStats;
+      break;
+    case "bag":
+      showGear = !showGear;
+      break;
+    case "forest":
+      ceremony = undefined;
+      view = "play";
+      break;
+    case "close":
+      ceremony = undefined;
+      view = "team";
+      showStats = true;
+      break;
     case "home":
       view = "home";
       break;
@@ -356,6 +935,7 @@ main.onclick = async (e) => {
       view = "play";
       break;
     case "back":
+      moving = false;
       view =
         view === "choose"
           ? "home"
@@ -367,16 +947,23 @@ main.onclick = async (e) => {
       break;
     case "team":
       view = "team";
-      material = 0;
+      batch = [];
+      review = armed = false;
+      filterBy = stamp = 0;
+      showStats = showGear = false;
       moving = false;
       selected = hero(selected)?.id || s.party[0].id;
       break;
     case "inherit":
+      moving = false;
       view = "feed";
-      material = 0;
+      batch = [];
+      review = armed = false;
+      filterBy = stamp = 0;
+      showStats = showGear = false;
       break;
     case "material":
-      material = x;
+      batch = batch.includes(x) ? batch.filter((i) => i !== x) : [...batch, x];
       break;
     case "select":
       selected = x;
@@ -408,9 +995,33 @@ main.onclick = async (e) => {
             x,
           );
           selected = 1;
+        } else if (cmd === "consume") {
+          const h = hero(selected),
+            old = level(h.xp),
+            from = batch.map((i) => hero(i).k);
+          if (!review || !inherit(s, selected, batch, stamp, armed, s.rev))
+            return;
+          ceremony = { from, to: h.k, old, level: level(h.xp) };
+          review = armed = moving = false;
+          batch = [];
+          stamp = 0;
         } else if (!act(s, cmd, X, Y)) return;
+        if (["bench"].includes(cmd)) moving = false;
         if (!save()) return;
-        if (!["gear", "move", "bench", "lock"].includes(cmd)) view = "play";
+        if (
+          ![
+            "gear",
+            "move",
+            "bench",
+            "lock",
+            "branch",
+            "favorite",
+            "trade",
+            "challenge",
+            "oath",
+          ].includes(cmd)
+        )
+          view = "play";
         sound(
           s.phase === "offer"
             ? s.offers[0]?.q >= 2
@@ -425,8 +1036,9 @@ main.onclick = async (e) => {
         render();
       };
       try {
-        if (navigator.locks) await navigator.locks.request(key, transact);
-        else transact();
+        await exclusive(transact);
+      } catch {
+        error();
       } finally {
         busy = false;
       }
@@ -437,14 +1049,9 @@ main.onclick = async (e) => {
   render();
 };
 try {
+  raw = localStorage.getItem(key);
   if (raw) {
-    s = JSON.parse(raw);
-    if (
-      s.version !== 1 ||
-      !s.party.length ||
-      s.deck.length + s.hand.length + s.discard.length !== 52
-    )
-      throw Error();
+    s = restore(raw);
   }
   render();
 } catch {

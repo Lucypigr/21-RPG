@@ -32,7 +32,7 @@ const combined = html
     () =>
       '<script type="module">const offlineUnits=' +
       JSON.stringify(
-        Array.from({ length: 10 }, (_, i) => data("art/unit" + i + ".png")),
+        Array.from({ length: 25 }, (_, i) => data("art/unit" + i + ".png")),
       ) +
       ";" +
       code +

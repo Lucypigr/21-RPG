@@ -33,3 +33,17 @@
 從 feat/fatecards-act1 的 ca9e710 接續，正式站原為 3ef0351。使用者已授權推送此分支和發布 gh-pages，維持 main 不變。第一幕止於低語森林，六個可上陣位置，兩格仍保留。Phaser 3.90、數值、技能與 fatecards-act1-v1 不變。舊版 AI 圖禁止復用或加工。後續先看 AGENTS.md、docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md，正常建置使用 git 內的成品即可。重製動物需另外取得原始包。角色、場景和戰鬥修改在 tools/atlas.mjs、tools/effects.mjs、src/stage.ts，介面在 src/main.ts 及 src/style.css。正式站試玩請直接用同一 Safari 網站來源，沿用原檔。保留 iPhone 實機橫直向、長時間幀率和密集命中可讀性待核對。
 
 0.4 已於 https://lucypigr.github.io/21-RPG/ 發布，version.txt 指向 b619d57，部署 9ad2d1c，Actions 52955617747 成功。兩個瀏覽器均完成通關再開，Chromium 另驗敗北重試。正式入口用 node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 核對成功，見 docs/DEVLOG.md。此後的檢查工具提交不改版。下一個實機驗收重點是六人鹿王戰、快轉及背景切回，勿清除原存檔，未進入 Goal 2。
+
+## G02–G05 永久品質規範（優先於舊版交接及候選清單）
+
+每一階段都必須在完成玩法時，同步完善相關角色和場景美術、介面、動態、操作與音畫回饋，也要處理當時最影響玩家體驗的既有視覺缺陷。G04 及後段繼續全局精修，不將其他階段的美術工作全部延後，也不以未達商業成品品質作為阻擋合理開發的理由。保留玩家對風格和操作的主觀驗收。
+
+禁止生成式 AI 圖像及所有衍生圖，包括生成補幀、重繪、濾鏡加工與歷史圖片。使用來源可追溯、條款允許公開專案與網頁發行的人類創作素材和一般程式繪圖。先實作能玩的代表場景，驗證動畫原點、互動與授權，再批次套用與回歸。未驗證的來源不得進入正式版。持續維護 ASSET_CREDITS.md、docs/ART.md 與同場景實測證據。
+
+## 0.5 · Goal 2 養成與小隊（2026-12-31 台灣）
+
+優先讀本節。上一版程式 b619d57、分支文件 2c7392b、Pages 9ad2d1c。保留 feat/fatecards-act1 及 gh-pages 分工，main 不寫入。遊戲仍為 Phaser 3.90 的低語森林，未進入 G03。命契、英雄、裝備與特性定義見 src/core/{traits,build,run}.ts，戰鬥於 battle.ts，顯示於 stage.ts 與 main.ts。新圖集、來源和重製方式見 docs/ART.md、ASSET_CREDITS.md。
+
+- 手機入口為「編隊養成」內的能力與命契、比較裝備、命魂承襲、旅團圖鑑。每三擊施放技能，滿 3／5／8 級按順序選擇分支。營火補給買擴位後，第七、第八名可由候補點入格子。在迎戰鹿王前還能切換六敵親衛挑戰。一般首領仍為三敵。
+- 進度鍵 fatecards-act1-v1。舊檔先在記憶體補欄位及裝備格，第一次成功修改前把原文另存 fatecards-act1-v1-before-g02。不可清除使用者存檔。新版本原子消耗以 rev、素材 ID、鎖定、最愛、二次確認、Web Locks／IndexedDB 及單次進度寫入保護。進行中戰鬥重載從戰前重播，戰報重播不再給獎。舊戰報無快照時不顯示重播。
+- 執行方式見 docs/ACCEPTANCE.md。tests/saves/goal2-eight.json 為 seed 3 實際操作存檔，勿覆寫舊版 map0、map4 樣本。tools/profile.mjs before 只測三組歷史樣本，after 另含八人一般和親衛戰。先建置再分開效能與錄影。注意首領戰支援偏強、三人單核心風險較高。沒有 iPhone 真機證據，仍需觀察發熱、方向切換、長時間快轉和密集技能辨識。玩家主觀美術驗收保留。

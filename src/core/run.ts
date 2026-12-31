@@ -1,3 +1,16 @@
+import { rollTraits, entries } from "./traits";
+import {
+  level,
+  inherit,
+  roster,
+  role,
+  equipment,
+  hasTeam,
+  slots,
+  tags,
+} from "./build";
+export { level, gain } from "./build";
+export { traits } from "./traits";
 import { points, outcome, type Rank } from "./hand";
 export const names = [
   "燼刃",
@@ -10,6 +23,21 @@ export const names = [
   "枯骨弩手",
   "赤角屠夫",
   "幽冕鹿王",
+  "誓盾破鋒",
+  "霜刻賢者",
+  "荊毒弩使",
+  "磐石壁壘",
+  "泉靈醫者",
+  "月潮劍客",
+  "雷紋行者",
+  "巡夜斥候",
+  "銀誓衛士",
+  "旅燈牧者",
+  "荒原斬者",
+  "幽影召魂者",
+  "星矢射手",
+  "熔甲護衛",
+  "餘暉祈者",
 ];
 export const jobs = ["劍士", "魔法師", "遊俠", "守衛", "祭司"];
 export const skills = [
@@ -23,14 +51,22 @@ export const skills = [
   "骨箭",
   "裂地",
   "幽冕雷暴",
-];
-export const traits = [
-  "餘火 · 素材基礎經驗 +50%",
-  "蓄魂 · 回收率 75%",
-  "勤修 · 承襲 +10%",
-  "先鋒 · 加速接敵",
-  "追獵 · 鎖定傷者",
-  "鏡守 · 首擊減半",
+
+  "盾反 · 反擊並自護",
+  "寒潮 · 全體緩速",
+  "荊棘 · 劇毒追傷",
+  "石牢 · 群體嘲諷與重盾",
+  "清泉 · 雙療淨化",
+  "月浪 · 橫掃吸血",
+  "引雷 · 三段跳電",
+  "夜襲 · 破甲追殺",
+  "銀誓 · 庇護傷者",
+  "引路 · 提速全隊兼治療",
+  "裂創 · 流血斬殺",
+  "影僕 · 召喚六秒守護靈",
+  "星落 · 全隊列穿射",
+  "熔爐 · 火盾反燒",
+  "返照 · 首次復甦或群療",
 ];
 export const quality = ["普通", "稀有", "史詩", "傳奇"];
 export const rates = [
@@ -54,12 +90,42 @@ export type Hero = {
   q: number;
   xp: number;
   t: number;
+  extra?: number[];
+  favorite?: boolean;
+  mark?: number;
+  chaos?: boolean;
+  borrow?: boolean;
+  scar?: boolean;
+  path?: number[];
   locked: boolean;
   hurt: boolean;
   birth: number[];
 };
+function extension(seed: number) {
+  return {
+    gold: 4,
+    flags: [] as string[],
+    embers: 0,
+    guarded: false,
+    supply: 3 + ((seed >>> 0) % 21),
+    chaosReady: false,
+    chaosSpent: false,
+    ledger: [] as {
+      cmd: string;
+      to: number;
+      ids: number[];
+      amount: number;
+      lost: number;
+      items: number[];
+      seal: number;
+    }[],
+    log: "",
+    replay: "",
+  };
+}
 export function start(seed: number, k: number) {
   const s = {
+    ...extension(seed),
     version: 1,
     seed,
     streams: { deck: seed ^ 38745, recruit: seed ^ 76539, trait: seed ^ 955 },
@@ -75,7 +141,7 @@ export function start(seed: number, k: number) {
     offers: [] as Hero[],
     party: [] as Hero[],
     slots: [0, 0, 0, -1, 0, 0, 0, -1],
-    gear: [0, -1, -1],
+    gear: [0, ...Array(equipment.length - 1).fill(-1)] as number[],
     phase: "map" as
       | "map"
       | "hand"
@@ -106,11 +172,13 @@ function shuffle(s: Run) {
   }
 }
 function create(s: Run, k: number, q: number): Hero {
+  const [t, ...extra] = rollTraits(q, (n) => roll(s, "trait", n));
   return {
     id: ++s.serial,
     k,
     q,
-    t: roll(s, "trait", traits.length),
+    t,
+    extra,
     xp: 0,
     hurt: false,
     locked: false,
@@ -119,25 +187,13 @@ function create(s: Run, k: number, q: number): Hero {
 }
 function join(s: Run, h: Hero) {
   s.party.push(h);
-  let i = [0, 3].includes(h.k) ? 0 : 4;
+  let i = [0, 3].includes(role(h.k)) ? 0 : 4;
   i = s.slots.indexOf(0, i);
   if (i < 0) i = s.slots.indexOf(0);
   if (i >= 0) s.slots[i] = h.id;
 }
 export const rank = (id: number) => ((id % 13) + 1) as Rank;
 export const score = (s: Run) => points(s.hand.map(rank));
-export const level = (xp: number) =>
-  [0, 25, 60, 110, 180, 270, 380, 520].filter((x) => xp >= x).length;
-export function gain(to: Hero, from: Hero) {
-  const base = [10, 18, 30, 50][from.q] * (from.t === 0 ? 1.5 : 1);
-  return Math.min(
-    520 - to.xp,
-    Math.floor(
-      (base + Math.floor(from.xp * (from.t === 1 ? 0.75 : 0.6))) *
-        (to.t === 2 ? 1.1 : 1),
-    ),
-  );
-}
 function draw(s: Run) {
   if (!s.deck.length) {
     s.deck = s.discard;
@@ -162,22 +218,36 @@ function settle(s: Run) {
         : ok
           ? "召喚成功"
           : "未能召喚");
-  if (ok || pity) {
+  const chaos = result === "bust" && s.chaosReady;
+  if (chaos) {
+    s.chaosReady = false;
+    s.chaosSpent = true;
+    s.note += " · 混沌契";
+  }
+  if (ok || pity || chaos) {
     s.fails = 0;
     s.hits++;
     if (pity) s.note += " · 保底";
     let r = roll(s, "recruit", 1000);
-    const q = pity ? 0 : rates[score(s) - 18].findIndex((w) => (r -= w) < 0);
-    const pool = [0, 1, 2, 3, 4];
+    const q =
+      pity || chaos ? 0 : rates[score(s) - 18].findIndex((w) => (r -= w) < 0);
+    const pool = roster.slice();
     s.offers = Array.from({ length: result === "choice" ? 3 : 1 }, () =>
       create(s, pool.splice(roll(s, "recruit", pool.length), 1)[0], q),
     );
+    if (chaos) s.offers[0].chaos = true;
   }
   s.discard.push(...s.hand);
   s.hand = [];
   s.phase = s.offers.length ? "offer" : "map";
 }
-export function act(s: Run, a: string, x = 0, y = 0): boolean {
+export function act(
+  s: Run,
+  a: string,
+  x = 0,
+  y = 0,
+  approved = false,
+): boolean {
   if (s.phase === "hand") {
     if (a === "draw") draw(s);
     else if (a !== "stand") return false;
@@ -196,10 +266,10 @@ export function act(s: Run, a: string, x = 0, y = 0): boolean {
     s.phase = "map";
   } else if (s.phase === "map") {
     const h = s.party.find((v) => v.id === x);
-    const f = s.party.find((v) => v.id === y);
+
     switch (a) {
       case "deal":
-        if (!s.tickets || s.party.length >= 12) return false;
+        if (!s.tickets || s.party.length >= slots(s) + 6) return false;
         s.tickets--;
         s.draws++;
         s.phase = "hand";
@@ -208,19 +278,86 @@ export function act(s: Run, a: string, x = 0, y = 0): boolean {
         if (score(s) === 21) settle(s);
         break;
       case "redeem":
-        if (s.shards < 3 || s.party.length >= 12) return false;
+        if (s.shards < 3 || s.party.length >= slots(s) + 6) return false;
         s.shards -= 3;
-        s.offers = [create(s, roll(s, "recruit", 5), 0)];
+        s.offers = [create(s, roster[roll(s, "recruit", roster.length)], 0)];
         s.note = "碎片兌換";
         s.phase = "offer";
         break;
+      case "favorite":
+        if (!h) return false;
+        h.favorite = !h.favorite;
+        break;
+      case "branch": {
+        if (!h || ![1, 2].includes(y)) return false;
+        const step = h.path?.length || 0;
+        if (step >= 3 || level(h.xp) < [3, 5, 8][step]) return false;
+        h.path = [...(h.path || []), y];
+        break;
+      }
+      case "oath":
+        if (s.chaosSpent || s.chaosReady || s.gold < 2) return false;
+        s.gold -= 2;
+        s.chaosReady = true;
+        s.note = "裂隙石已啟動 · 下次爆牌轉混沌，限一次";
+        break;
+      case "challenge":
+        if (s.node !== 4) return false;
+        s.guarded = !s.guarded;
+        s.note = s.guarded ? "親衛挑戰 · 六敵圍攻" : "恢復普通鹿王戰";
+        break;
+      case "trade": {
+        const a = market(s).find((v) => v.id === x);
+        if (!a || s.gold < a.cost) return false;
+        s.gold -= a.cost;
+        s.flags.push(a.key);
+        s.note = a.name;
+        switch (x) {
+          case 0:
+          case 1:
+            s.slots[x ? 7 : 3] = 0;
+            break;
+          case 2:
+            s.tickets += 3;
+            break;
+          case 3:
+            s.gear[s.supply] = 0;
+            break;
+          case 4:
+            s.supply = 3 + ((s.supply - 3 + 10) % 21);
+            break;
+          case 5: {
+            const i = s.deck.findIndex((c) => rank(c) === 1);
+            if (i >= 0) s.deck.push(...s.deck.splice(i, 1));
+            break;
+          }
+          case 6:
+            s.gold += 2;
+            break;
+          case 7:
+            s.tickets++;
+            break;
+          case 8:
+            break;
+          case 10:
+            s.embers = 4;
+            break;
+          case 9:
+            s.tickets += 5;
+            break;
+        }
+        break;
+      }
       case "lock":
         if (!h) return false;
         h.locked = !h.locked;
         break;
       case "gear":
         if (!h || !(s.gear[y] >= 0)) return false;
-        s.gear[y] = s.gear[y] === x ? 0 : x;
+        const off = s.gear[y] === x;
+        s.gear = s.gear.map((v, i) =>
+          i === y ? (off ? 0 : x) : i % 3 === y % 3 && v === x ? 0 : v,
+        );
         break;
       case "move": {
         if (!h || !(s.slots[y] >= 0)) return false;
@@ -239,18 +376,10 @@ export function act(s: Run, a: string, x = 0, y = 0): boolean {
         s.slots[s.slots.indexOf(x)] = 0;
         break;
       case "feed":
-        if (!h || !f || h === f || f.locked || !gain(h, f)) return false;
-        s.note = names[h.k] + " 承襲 +" + gain(h, f) + " XP";
-        h.xp += gain(h, f);
-        s.fed++;
-        s.gear = s.gear.map((v) => (v === y ? 0 : v));
-        s.slots = s.slots.map((v) =>
-          v === y ? (s.slots.includes(x) ? 0 : x) : v,
-        );
-        s.party = s.party.filter((v) => v !== f);
-        break;
+        return inherit(s, x, [y], 0, approved, s.rev);
       case "go":
         if (s.node === 3) {
+          if (hasTeam(s, 30)) s.flags.push("醫護");
           s.node++;
           s.party.forEach((v) => (v.hurt = false));
           s.tickets += 2;
@@ -264,3 +393,117 @@ export function act(s: Run, a: string, x = 0, y = 0): boolean {
   s.rev++;
   return true;
 }
+
+export function market(s: Run) {
+  const offers: { id: number; key: string; name: string; cost: number }[] = [];
+  const add = (id: number, key: string, name: string, cost: number) => {
+    if (!s.flags.includes(key)) offers.push({ id, key, name, cost });
+  };
+  if (s.node === 3 || s.node === 4) {
+    if (s.slots[3] < 0) add(0, "前帳", "前排擴至四人", 2);
+    else if (s.slots[7] < 0) add(1, "後帳", "後排擴至四人", 2);
+    if (!s.flags.includes("裝備")) {
+      add(3, "裝備", "鍛造 " + equipment[s.supply], hasTeam(s, 31) ? 1 : 3);
+      add(4, "刷新", "重選鍛造圖紙", hasTeam(s, 34) ? 1 : 2);
+    }
+    if (s.deck.some((c) => rank(c) === 1))
+      add(5, "巧手", "將牌庫一張 A 換至頂端", hasTeam(s, 33) ? 1 : 2);
+    if (hasTeam(s, 32)) add(8, "藏書", "解讀石碑 · 對鹿王 +8%", 0);
+    if (!s.flags.includes("精英")) {
+      add(7, "精英", "精英遺物 · 券 +1", 0);
+      if (hasTeam(s, 29)) add(6, "精英", "尋蹤 · 改領 2 金", 0);
+    }
+    add(10, "魂爐", "魂爐 · 下四份素材各 +85 XP", 5);
+    add(9, "儲備", "遠征儲備 · 召喚券 +5", 4);
+  }
+  if (s.node < 5) add(2, "募兵" + s.node, "本站募兵 · 召喚券 +3", 3);
+  return offers;
+}
+export function restore(raw: string): Run {
+  const old = JSON.parse(raw);
+  const s: Run = { ...extension(old.seed), ...old };
+  const valid = (x: number) => Number.isSafeInteger(x) && x >= 0;
+  const ids = new Set(s.party.map((h) => h.id));
+  const cards = [...s.deck, ...s.hand, ...s.discard];
+  const occupied = s.slots.filter((v) => v > 0);
+  if (
+    s.version !== 1 ||
+    !["map", "fight", "report", "won", "lost", "hand", "offer"].includes(
+      s.phase,
+    ) ||
+    !s.party.length ||
+    s.slots.some((i) => i < 0 && i !== -1) ||
+    !valid(s.embers) ||
+    s.embers > 4 ||
+    !valid(s.supply) ||
+    s.supply < 3 ||
+    s.supply >= equipment.length ||
+    !valid(s.hits) ||
+    !valid(s.draws) ||
+    !valid(s.fed) ||
+    !valid(s.fails) ||
+    s.fails > 3 ||
+    !Array.isArray(s.ledger) ||
+    !Array.isArray(s.flags) ||
+    !Number.isInteger(s.seed) ||
+    ![s.streams.deck, s.streams.recruit, s.streams.trait].every(
+      Number.isInteger,
+    ) ||
+    [s.note, s.log, s.summary].some(
+      (v) => typeof v !== "string" || v.includes("<"),
+    ) ||
+    s.ledger.some(
+      (row) =>
+        ![row.to, row.amount, row.lost, ...row.ids, ...row.items].every(valid),
+    ) ||
+    s.gear.some(
+      (id, i) =>
+        id > 0 && s.gear.some((v, j) => j < i && j % 3 === i % 3 && v === id),
+    ) ||
+    (s.node === 5) !== (s.phase === "won") ||
+    (s.phase === "fight" && s.node === 3) ||
+    (s.phase === "hand") !== s.hand.length >= 2 ||
+    (s.phase === "offer") !== s.offers.length > 0 ||
+    new Set(s.offers.map((h) => h.id)).size !== s.offers.length ||
+    ids.size !== s.party.length ||
+    s.slots.length !== 8 ||
+    !occupied.length ||
+    occupied.length !== new Set(occupied).size ||
+    occupied.some((i) => !ids.has(i)) ||
+    ![s.gold, s.shards, s.tickets, s.rev, s.serial, s.node].every(valid) ||
+    s.node > 5 ||
+    cards.length !== 52 ||
+    new Set(cards).size !== 52 ||
+    cards.some((c) => !valid(c) || c >= 52) ||
+    ![3, equipment.length].includes(s.gear.length) ||
+    s.gear.some((i) => i !== 0 && i !== -1 && !ids.has(i)) ||
+    [...s.party, ...s.offers].some(
+      (h) =>
+        !valid(h.id) ||
+        !h.id ||
+        h.id > s.serial ||
+        !roster.includes(h.k) ||
+        !valid(h.xp) ||
+        h.xp > 520 ||
+        !valid(h.q) ||
+        h.q > 3 ||
+        !Array.isArray(h.birth) ||
+        h.birth.some((c) => !valid(c) || c >= 52) ||
+        !valid(h.mark ?? 0) ||
+        (h.mark ?? 0) > 10 ||
+        (h.path?.length ?? 0) > 3 ||
+        h.path?.some(
+          (v, i) => ![1, 2].includes(v) || level(h.xp) < [3, 5, 8][i],
+        ) ||
+        tags(h).some((t) => !valid(t) || !entries[t]),
+    ) ||
+    (s.phase === "offer" && !s.offers.length) ||
+    s.offers.some((h) => ids.has(h.id))
+  )
+    throw Error("Invalid journey");
+  while (s.gear.length < equipment.length) s.gear.push(-1);
+  return s;
+}
+
+export const opponents = (s: Run) =>
+  s.guarded && s.node === 4 ? [9, 6, 7, 5, 8, 5] : foes[s.node];

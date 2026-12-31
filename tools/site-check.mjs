@@ -55,7 +55,7 @@ try {
       seen.add(path);
     }
   });
-  const tap = (a) => p.locator('[data-act="' + a + '"]').tap();
+  const tap = (a) => p.locator('[data-act="' + a + '"]').first().tap();
   await p.goto(url);
   assert.equal(
     await p.locator("script[type=module]").getAttribute("src"),
@@ -64,6 +64,9 @@ try {
   await p.screenshot({ path: "evidence/live-home.png" });
   await tap("new");
   await tap("start:0");
+  await tap("team");
+  await tap("book");
+  assert.equal(await p.locator(".pages .wanderer").count(), 20);
   await tap("team");
   await tap("back");
   await tap("go");
@@ -91,14 +94,42 @@ try {
   const manifest = readFileSync("assets/PUBLISHED.sha256", "utf8")
     .trim()
     .split("\n");
-  for (const key of blobs) {
-    const hash = await p.evaluate((k) => window.spriteHashes.get(k), key);
-    const source = manifest
-      .find((line) => line.startsWith(hash + " "))
-      ?.split(/ +/)[1];
-    assert(source && seen.has(source), "Unknown decoded image " + hash);
-    console.log("Decoded image verified", source, hash);
+  async function verifyImages() {
+    for (const key of blobs) {
+      const hash = await p.evaluate((k) => window.spriteHashes.get(k), key);
+      const source = manifest
+        .find((line) => line.startsWith(hash + " "))
+        ?.split(/ +/)[1];
+      assert(source && seen.has(source), "Unknown decoded image " + hash);
+      console.log("Decoded image verified", source, hash);
+    }
+
+    blobs.clear();
   }
+  await verifyImages();
+  // The isolated Playwright context never touches an existing player's save.
+  await p.evaluate(
+    (save) => localStorage.setItem("fatecards-act1-v1", save),
+    readFileSync("tests/saves/goal2-eight.json", "utf8"),
+  );
+  await p.reload();
+  await tap("continue");
+  await tap("shop");
+  await tap("challenge");
+  await p.waitForFunction(
+    () => JSON.parse(localStorage.getItem("fatecards-act1-v1")).guarded,
+  );
+  await tap("back");
+  await tap("go");
+  await p.waitForFunction(
+    () => parseFloat(document.querySelector("#clock")?.textContent) > 3,
+  );
+  await tap("pause");
+  assert.equal(await p.locator(".squad .vital").count(), 8);
+  await p.screenshot({ path: "evidence/live-eight.png" });
+  assert(seen.has("art/guild.png"));
+  await verifyImages();
+  console.log("8 vs 6", await p.locator("main").innerText());
   assert.deepEqual(errors, []);
   console.log("PASS");
 } finally {

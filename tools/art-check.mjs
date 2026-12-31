@@ -34,21 +34,23 @@ for (const path of files.filter((f) => /\.(js|css|html)$/.test(f))) {
     path,
   );
 }
-const sheet = await loadImage("dist/art/company.png"),
+const guild = await loadImage("dist/art/guild.png"),
+  sheet = await loadImage("dist/art/company.png"),
   c = createCanvas(144, 128).getContext("2d");
 assert.equal(sheet.width, 2880);
 assert.equal(sheet.height, 2560);
-for (let k = 0; k < 10; k++) {
+for (let k = 0; k < 25; k++) {
   const counts = [];
   for (let m = 0; m < 5; m++) {
     const distinct = new Set();
     for (let i = 0; i < 8; i++) {
-      const n = k * 40 + m * 8 + i;
+      const cols = k < 10 ? 20 : 25,
+        n = (k < 10 ? k : k - 10) * 40 + m * 8 + i;
       c.clearRect(0, 0, 144, 128);
       c.drawImage(
-        sheet,
-        (n % 20) * 144,
-        Math.floor(n / 20) * 128,
+        k < 10 ? sheet : guild,
+        (n % cols) * 144,
+        Math.floor(n / cols) * 128,
         144,
         128,
         0,
@@ -79,5 +81,5 @@ for (let k = 0; k < 10; k++) {
 }
 console.log(
   images.length,
-  "reviewed PNGs, 400 nonempty frames, 50 animated sequences",
+  "reviewed PNGs, 1000 nonempty frames, 125 animated sequences",
 );

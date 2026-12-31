@@ -27,3 +27,16 @@ Forest Animals 的作者明示「The renderer's code was written with AI assista
 - src/sound.ts 使用 Web Audio 振盪器與噪音合成，無外部音樂或錄音。
 - Phaser 3.90.0 與 EventEmitter3 使用 MIT，授權隨 [THIRD_PARTY.txt](public/THIRD_PARTY.txt) 發布。建置端 @napi-rs/canvas 0.1.80、Vite 6.4.3、Vitest 3.2.6 採 MIT，TypeScript 5.7.3、Playwright 1.56.1 採 Apache-2.0。
 - 本版正式圖像清單和雜湊在 [PUBLISHED.sha256](assets/PUBLISHED.sha256)。舊版僅保留在 Git 歷史與改版前驗收紀錄。不從歷史圖集還原或製作新素材。
+
+## 0.5 新增來源（2026-12-31 台灣）
+
+LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以及允許個人及商業使用的 CC0。採用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)，可重製、修改、公開原始檔及 GitHub Pages 發行，不以署名為條件。公開專案只取實際使用的五種動作。每個下載版以 [原始 ZIP 雜湊](assets/SOURCES.sha256) 識別，當次作者聲明是來源依據。沒有使用生成圖像工具。
+
+|來源與作者|檔名|使用位置及修改|
+|---|---|---|
+|LuizMelo [Hero Knight 2](https://luizmelo.itch.io/hero-knight-2)|hero-knight-2.zip|assets/studio/knight，誓盾破鋒、銀誓衛士，改色及不同形狀的盾牌|
+|LuizMelo [Huntress](https://luizmelo.itch.io/huntress)|huntress.zip|assets/studio/spear，荊毒弩使、星矢射手，Attack3，重組箭袋與遠程投射物|
+|LuizMelo [Medieval Warrior Pack](https://luizmelo.itch.io/medieval-warrior-pack)|medieval-warrior-pack.zip|assets/studio/war，磐石壁壘、荒原斬者，Attack2，加入盾飾與飄帶|
+|LuizMelo [Evil Wizard 2](https://luizmelo.itch.io/evil-wizard-2)|evil-wizard-2.zip|assets/studio/shadow，霜刻賢者、旅燈牧者，調色、冰晶及燈具|
+
+月潮劍客、熔甲護衛、巡夜斥候、泉靈醫者、雷紋行者、幽影召魂者、餘暉祈者沿用上列 0.4 的 Hero Knight、Fantasy Warrior、Huntress 2、Evil Wizard 及 Wizard Pack 骨架畫格。影僕沿用翼魔逐格動作。新增裝備與輪廓由 tools/atlas.mjs 用一般繪圖程式組合，沒有新增第三方生成服務。動作母版重用，並非每位英雄都獨立重新繪製。tools/effects.mjs 為 15 名新英雄繪製八幀技能效果。介面分類符記由 src/main.ts 繪製，音效由 src/sound.ts 合成。沿用已核對的 UI、動物及 Ansimuz 素材與原限制。正式 PNG 版本見 assets/PUBLISHED.sha256。

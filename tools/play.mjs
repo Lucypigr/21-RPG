@@ -29,7 +29,10 @@ try {
   const state = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem("fatecards-act1-v1")));
   const tap = async (a) => {
-    const writes = /^(deal|stand|draw|pick|feed|go|gear|next)(:|$)/.test(a);
+    const writes =
+      /^(deal|stand|draw|pick|feed|go|gear|next|consume|branch|trade|favorite)(:|$)/.test(
+        a,
+      );
     const prior = writes ? (await state()).rev : null;
     await p
       .locator('[data-act="' + a + '"]')
@@ -67,7 +70,10 @@ try {
     fed = false;
   for (let n = 0; n < 5; n++) {
     if (!lose) {
-      while ((await state()).tickets && (await state()).party.length < 6) {
+      while (
+        (await state()).tickets &&
+        (await state()).party.length < (n === 4 ? 8 : 6)
+      ) {
         await tap("deal");
         if (first && (await state()).phase === "hand") {
           first = false;
@@ -122,13 +128,50 @@ try {
       }
       for (let i = 0; i < 3; i++) if (r.gear[i] === 0) await tap("gear:1:" + i);
       if (!fed && r.party.length >= 3) {
+        await tap("bag");
+        await shot("compare");
+        await tap("bag");
+        const slot = r.slots.indexOf(2);
+        await tap("cell:" + slot);
+        await tap("gear:2:0");
+        assert.equal((await state()).gear[0], 2);
+        await tap("cell:" + slot);
+        await tap("cell:" + r.slots.indexOf(1));
         await tap("inherit");
         await tap("material:2");
+        await tap("review");
         await shot("inherit");
-        await tap("feed:1:2");
+        assert(await p.locator("[data-act=consume]").isDisabled());
+        await tap("edit");
+        await tap("review");
+        await tap("arm");
+        await tap("consume");
+        assert.equal((await state()).gear[0], 0);
+        await p.waitForTimeout(700);
+        await shot("ascend");
+        await tap("close");
+        await tap("gear:1:0");
+        await tap("back");
         fed = true;
         assert.equal((await state()).fed, 1);
       } else await tap("back");
+    }
+    if (n === 3 && !lose) {
+      await tap("shop");
+      await tap("trade:0");
+      await tap("trade:1");
+      await tap("trade:9");
+      await tap("trade:7");
+      await shot("upgrade");
+      await tap("back");
+      assert(!(await state()).slots.includes(-1));
+    }
+    if (n === 4 && !lose) {
+      const snapshot = await state();
+      console.log("boss roster", snapshot.slots);
+      assert.equal(snapshot.slots.filter((i) => i > 0).length, 8);
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(dir + "/boss.json", JSON.stringify(snapshot));
     }
     await tap("go");
     if (n === 3) continue;
@@ -170,6 +213,15 @@ try {
           ];
         }),
       );
+    if (n === 0 && !lose) {
+      const saved = await state();
+      await tap("replay");
+      await p.waitForSelector("canvas");
+      await tap("speed");
+      await tap("speed");
+      await p.waitForSelector(".stats", { timeout: 60000 });
+      assert.deepEqual(await state(), saved);
+    }
     if ((await state()).phase !== "report") break;
     await tap("next");
   }

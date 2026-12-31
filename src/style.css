@@ -1520,7 +1520,8 @@ main,
 .wanderer {
   display: block;
   aspect-ratio: 72/64;
-  background: url(/art/party.png) left calc(var(--job) * 25%) / 800% 500%;
+  background: url(/art/party.png) left calc(var(--job) * 5.26315789%) / 800%
+    2000%;
   image-rendering: pixelated;
   animation: march 1s steps(8) infinite;
 }
@@ -1762,5 +1763,322 @@ main,
   }
   .report section {
     padding-top: 3px;
+  }
+}
+/* The roster remains a two-row grid. Longer mechanics use expandable panels. */
+.team {
+  gap: 9px;
+  padding-top: 6px;
+}
+.team .detail {
+  --light: #38506b;
+  padding: 5px 0;
+  margin: 0;
+  min-height: 112px;
+}
+.team .detail b,
+.reveal .choice b {
+  font-size: 17px;
+}
+.team .detail small,
+.reveal .choice small,
+.material small {
+  display: block;
+  color: #ffdb98;
+  margin: 3px 0;
+}
+.team em,
+.choice em {
+  font-size: 13px;
+}
+.team .cell small {
+  font-size: clamp(10px, 3vw, 13px);
+  white-space: nowrap;
+}
+.team .cell {
+  padding: 2px 0;
+}
+.team .gear button {
+  font-size: 13px;
+  min-width: 0;
+}
+.powers,
+.bag,
+.receipt {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.powers button,
+.shop button,
+.receipt button,
+.dock button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.receipt,
+.preview {
+  padding: 12px;
+  background: linear-gradient(120deg, #1d3249, #111a30);
+  text-align: left;
+  border-radius: 7px;
+  box-shadow: inset 3px 0 #59cabb;
+  line-height: 1.52;
+  font-size: 14px;
+}
+.preview,
+.shop button:not(.primary),
+.bag button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.shop button b,
+.bag button > b,
+.material > b {
+  margin-left: auto;
+  color: #ffdb98;
+  flex-shrink: 0;
+}
+.preview i {
+  width: 28%;
+}
+.shop .ico,
+.bag .ico {
+  --size: 30px;
+  flex-shrink: 0;
+}
+.preview h2,
+.receipt b {
+  color: #75f1d0;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  background: #1b3145;
+  padding: 1px 4px;
+  font-size: 12px;
+  margin: 3px 3px 1px 0;
+  border-radius: 3px;
+}
+.rune {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  fill: #245368;
+  stroke: #84e6df;
+  stroke-width: 1.5;
+  margin-right: 3px;
+}
+.market {
+  background: #18273d;
+  color: #ffda86;
+  min-height: 44px;
+}
+.reveal .choice {
+  position: relative;
+  min-height: 106px;
+  animation: unseal 0.42s ease-out backwards;
+  border-left: 3px solid var(--q);
+  gap: 4px;
+}
+.reveal .choice:nth-of-type(2) {
+  animation-delay: 0.1s;
+}
+.reveal .choice:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+.reveal .choice .face {
+  width: 25%;
+  align-content: center;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--q) 28%, transparent),
+    transparent
+  );
+}
+.reveal .choice .wanderer {
+  width: 100%;
+}
+@keyframes unseal {
+  from {
+    transform: perspective(450px) rotateY(-68deg);
+    opacity: 0.2;
+    filter: brightness(2);
+  }
+}
+.material {
+  min-height: 90px;
+  gap: 6px;
+  font-size: 14px;
+}
+.material .face {
+  width: 20%;
+}
+.inherit button.active,
+.bag button.active {
+  background: #1a4149;
+  box-shadow: inset 0 0 0 2px #63e2c6;
+}
+.dock {
+  position: sticky;
+  bottom: 0;
+  background: #0b1224;
+  padding: 8px 0;
+  z-index: 2;
+}
+.ritual {
+  min-height: 220px;
+  background: url(/art/trail.png) center/cover;
+  image-rendering: pixelated;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  position: relative;
+}
+.ritual img {
+  width: min(15%, 54px);
+  animation: consume 0.85s ease-in both;
+}
+.ritual i {
+  position: absolute;
+  width: 160px;
+  bottom: 30px;
+  animation:
+    march 1s steps(8) infinite,
+    ascend 0.86s ease-out both;
+}
+@keyframes consume {
+  to {
+    opacity: 0;
+    transform: translateY(-56px) scale(0.15);
+    filter: brightness(4);
+  }
+}
+@keyframes ascend {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  72% {
+    filter: brightness(3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.squad.full {
+  gap: 3px;
+}
+.squad.full > div {
+  width: 11.6%;
+  min-width: 0;
+  font-size: 11px;
+}
+.squad.full .vital span {
+  font-size: 11px;
+}
+.report details {
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.6;
+}
+.report summary {
+  color: #7de5d6;
+  padding: 11px;
+  cursor: pointer;
+}
+.report section {
+  gap: 6px;
+}
+.report .vista {
+  height: clamp(158px, 27svh, 240px);
+}
+.report .survivors {
+  min-height: 60px;
+}
+.report .stats span {
+  font-size: 13px;
+}
+@media (max-height: 700px) {
+  .report .vista {
+    height: 150px;
+  }
+  .report .survivors .wanderer {
+    max-width: 62px;
+  }
+  .reveal .choice {
+    min-height: 92px;
+  }
+  .team .cell img {
+    width: 43px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual img {
+    display: none;
+  }
+  .ritual i,
+  .reveal .choice {
+    animation: none;
+  }
+}
+.book details,
+.reveal details {
+  width: 100%;
+  color: #cedbf0;
+  text-align: left;
+}
+.book summary,
+.reveal summary {
+  display: list-item;
+  background: #1c2c46;
+  padding: 11px 14px;
+  color: #bdf9ed;
+  min-height: 44px;
+  cursor: pointer;
+}
+.book summary .ico {
+  --size: 23px;
+}
+.pages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 6px;
+}
+.pages > div {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 1px 10px;
+  background:
+    linear-gradient(#101d3155, #15263e),
+    url(/art/trail.png) center/cover;
+}
+.pages .wanderer {
+  width: 90px;
+}
+.book .receipt,
+.reveal .receipt {
+  margin: 5px auto;
+}
+@media (max-width: 360px) {
+  .reveal .choice {
+    padding: 6px 2px;
+  }
+  .reveal .choice b {
+    font-size: 15px;
+  }
+  .choice em {
+    font-size: 12px;
+  }
+  .squad.full .vital span {
+    font-size: 10px;
   }
 }
