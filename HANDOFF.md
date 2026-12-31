@@ -23,3 +23,7 @@
 ## 0.3 · 第二次視覺修訂（2026-12-31 台灣）
 
 開發基準 88608da，仍在 feat/fatecards-act1，沿用第一幕 v1 存檔與 20 Hz 自動戰鬥。先讀 docs/ART.md 末段。選角、命牌決策、編隊與戰報已分層，首戰依人數拉近，滿編依原站位分排，敵方摘要會切換到下一個存活敵人。三種戰鬥取樣用 node tools/profile.mjs，原速片段用 node tools/duel.mjs，詳細驗收見 docs/ACCEPTANCE.md。實機 Safari 工具列、長時間溫控仍待實測。維持現有六格與兩個保留位，沒有授權開始下一 Goal。
+
+### 0.3 正式版（2026-12-31 台灣）
+
+目前[公開入口](https://lucypigr.github.io/21-RPG/) 已驗證為 3ef0351，gh-pages 25c4917，[部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/52867565111)。其後日誌提交不更新遊戲。WebKit 六人 1× 複核 35.5 FPS、P95 32 ms，低於 0.2 的 44.4 FPS。後續優先檢查真機滿編幀時間、密集浮字與掌溫。

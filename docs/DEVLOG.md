@@ -23,3 +23,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ## 2026-12-31（台灣）· 0.3 第一幕第二次視覺修訂
 
 沿用 Phaser 3.90 與既有角色及場景。召喚決策改用點數環、扇形牌和分欄機率，編隊以選中英雄和裝備狀態為主，取消重複金框。戰場依實際人數分鏡，重整血量與控制區、接地、蓄力、命中、音效和投射物。規則與存檔不變，沒有新增支出。詳見 docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md 及 HANDOFF.md。未指定 Notion 專案日誌頁，此節可回填。
+
+### 0.3 發布核對（2026-12-31 台灣）
+
+[程式 3ef0351](https://github.com/Lucypigr/21-RPG/commit/3ef035170457389de65e979d10b71fa68bd2b690) 已推送至 feat/fatecards-act1，[發布 25c4917](https://github.com/Lucypigr/21-RPG/commit/25c4917e18d613737d1971c1116bc4ab49f7cb36) 位於 gh-pages。[GitHub Pages](https://github.com/Lucypigr/21-RPG/actions/runs/52867565111) 建置及部署成功，託管環境 actions/upload-artifact@v4 使用 Node 24 的相容警告未阻擋部署。main 仍為 574b060。[正式站](https://lucypigr.github.io/21-RPG/) 29 個公開檔案（含舊快取相依資源）逐位元組核對一致，version.txt 指向 3ef0351。WebKit 390×844 使用正式網址選燼刃、進入林間小徑和暫停成功，見英雄 155/155 及夜狼 100%。其餘完整流程驗收在本機建置執行，iPhone 真機待實測。
