@@ -78,3 +78,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 新增[單挑](https://lucypigr.github.io/21-RPG/?trial=solo)與[八對六](https://lucypigr.github.io/21-RPG/?trial=eight)試玩。保留自動戰鬥、自由佈陣、暫停和變速。試玩資料及音效偏好僅暫存在記憶體，回到首頁可繼續原存檔。八人使用含幽影召魂者的測試副本。戰中顯示平均 FPS，結算列出 P95，不回傳裝置資料。
 - src/main.ts、trial.ts、stage.ts、sound.ts 與 style.css 整合試玩。未改戰鬥判定或素材。型別、建置、43 項測試、圖集核對通過。詳見 docs/ACCEPTANCE.md。主觀美術與 iPhone 實機驗收待確認。Notion 專案頁未定位。
 - [程式 422fbd9](https://github.com/Lucypigr/21-RPG/commit/422fbd9) 推送至 feat/fatecards-act1，[gh-pages 0212c4a](https://github.com/Lucypigr/21-RPG/commit/0212c4a)，main 仍是 574b060。[Pages 53002425712](https://github.com/Lucypigr/21-RPG/actions/runs/53002425712) 成功。44 個檔案及載入圖集核對完成。正常入口第一幕通關與重開成功。公開站 WebKit 首輪八人暫停恢復後測試頁關閉，重跑通過，原因仍待確認。重跑八人平均 13.1 FPS、P95 145 ms，非 iPhone 實測。試玩後可繼續原存檔。
+
+### 2027-01-01 · G02 斬擊可讀性 0.5.6
+
+- 守衛、劍士與赤角屠夫等出手改為命中時展開刀光。保留亮邊，減少遮住前後排的實色區域。延用已登記授權的人工作品，沒有新增費用、AI 圖像或玩法更動。
+- tools/atlas.mjs 重製圖集，tools/sweep-frames.mjs 可重現前後畫格。建置、型別、43 項測試、1,200 格圖集及 9 名角色的出手時機檢查通過。仍有角色共用動作、群攻交錯與 WebKit 長幀。iPhone 及使用者主觀驗收待確認。未定位 Notion 專案日誌頁。

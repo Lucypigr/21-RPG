@@ -165,6 +165,23 @@ for (const [index, [x, y, w, total, left, top, height]] of rects.entries()) {
   );
   const from = orig.getImageData(0, 0, W, H).data,
     to = actual.getImageData(0, 0, W, H).data;
+  // The renderer's sixth strike slot is the first frame of contact.
+  // Ensure solid body ink survives and the translucent wake isn't shown early.
+  if (
+    [0, 3, 8, 10, 13, 15, 18, 20, 23].includes(k) &&
+    (skill || (pose >= 16 && pose < 24))
+  ) {
+    const phase = pose % 8;
+    let solid = 0,
+      wake = 0;
+    for (let j = 3; j < from.length; j += 4) {
+      if (from[j] === 255) solid++;
+      if (from[j] === 68) wake++;
+    }
+    assert(solid > 120, "missing body " + name);
+    if (phase < 5) assert(wake < 16, "premature arc " + name);
+    if (phase === 5) assert(wake > 64, "missing contact trail " + name);
+  }
   for (let i = 3; i < from.length; i += 4) {
     if (
       from[i] === 255 &&

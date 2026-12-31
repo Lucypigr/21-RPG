@@ -214,6 +214,75 @@ function dress(c, k, m, i) {
   }
   c.restore();
 }
+// Preserve the painter's swing contour, with a narrow bright edge and a
+// translucent wake. Restrict the mask to connected swathes of effect ink.
+// Small highlights on armour and steel must stay opaque.
+function cutTrail(data, w, h, source, k) {
+  const key = {
+    warden: 255,
+    horn: 255,
+    war: 255,
+    knight: 252,
+    spear: 240,
+    dawn: 255,
+  }[source];
+  if (!key && source !== "blade") return;
+  const mask = new Uint8Array(w * h);
+  for (let i = 0; i < mask.length; i++) {
+    const j = i * 4,
+      r = data[j],
+      g = data[j + 1],
+      b = data[j + 2];
+    if (
+      data[j + 3] > 154 &&
+      (source === "blade"
+        ? (r === 45 && g === 255 && b === 243) ||
+          (r >= 250 && b === 255 && g === 255)
+        : r === key && g === key && b === key)
+    )
+      mask[i] = 1;
+  }
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] !== 1) continue;
+    const cluster = [i];
+    mask[i] = 2;
+    for (let t = 0; t < cluster.length; t++) {
+      const p = cluster[t];
+      for (const q of [p - 1, p + 1, p - w, p + w]) {
+        if (mask[q] === 1) {
+          mask[q] = 2;
+          cluster.push(q);
+        }
+      }
+    }
+    if (cluster.length < 64) continue;
+    for (const p of cluster) mask[p] = 3;
+  }
+  const color =
+    k === 8
+      ? [255, 127, 61]
+      : k === 0
+        ? [255, 87, 116]
+        : k === 3
+          ? [94, 218, 255]
+          : k >= 10
+            ? [0, 2, 4].map((o) =>
+                parseInt(palette[k - 10].slice(o, o + 2), 16),
+              )
+            : [123, 255, 212];
+  for (let p = 0; p < mask.length; p++) {
+    if (mask[p] !== 3) continue;
+    const edge = mask[p - w] !== 3 || mask[p - 1] !== 3;
+    const inside = mask[p + w] !== 3 || mask[p + 1] !== 3;
+    const band = mask[p - 2 * w] !== 3 || mask[p - 2] !== 3;
+    const light = edge ? 0.76 : inside ? 0.32 : 0;
+    for (let ch = 0; ch < 3; ch++)
+      data[p * 4 + ch] = color[ch] * (1 - light) + 255 * light;
+    data[p * 4 + 3] = edge ? 242 : band ? 196 : inside ? 149 : 68;
+  }
+  return mask;
+}
+
 const skull = await loadImage(root + "bone/idle.png");
 const ground = await loadImage(root + "road.png");
 const ridge = await loadImage(root + "ridge.png");
@@ -265,10 +334,25 @@ if (animals) {
       const count = src.width / w;
       if (!Number.isInteger(count) || count < 2) throw Error(folder + action);
       const loop = m < 2;
+      // Stage displays slots 0–4 during wind-up, slot 5 on contact.
+      const attackFrames = {
+        warden: [0, 0, 1, 1, 2, 3, 4, 6],
+        knight: [0, 1, 2, 2, 3, 4, 4, 5],
+        war: [0, 0, 1, 1, 1, 2, 2, 3],
+        horn: [0, 1, 2, 4, 5, 6, 7, 7],
+        blade:
+          file === "skill"
+            ? [0, 0, 1, 1, 1, 2, 3, 6]
+            : [0, 1, 2, 2, 3, 4, 5, 6],
+        spear: file === "skill" ? [0, 0, 1, 1, 2, 3, 3, 4] : null,
+      };
+      const timing = m === 2 || m === 5 ? attackFrames[source] : null;
       for (let i = 0; i < 8; i++) {
-        const frame = loop
-          ? Math.floor((i * count) / 8)
-          : Math.round((i * (count - 1)) / 7);
+        const frame = timing
+          ? timing[i]
+          : loop
+            ? Math.floor((i * count) / 8)
+            : Math.round((i * (count - 1)) / 7);
         const g = canvas(W, H);
         g.translate(ox, oy - (k === 6 && m !== 4 ? 7 : 0));
         const fit = scale;
@@ -291,7 +375,10 @@ if (animals) {
         }
         const im = g.getImageData(0, 0, W, H),
           a = im.data;
+        const swing = m === 2 || m === 5;
+        const trail = swing ? cutTrail(a, W, H, source, k) : undefined;
         for (let j = 0; j < a.length; j += 4) {
+          if (trail?.[j / 4] === 3) continue;
           if (a[j + 3] < 155) {
             a[j + 3] = 0;
             continue;
@@ -326,7 +413,12 @@ if (animals) {
         }
         // Outline only exterior neighbours. Preserve the artist's internal forms.
         const ink = canvas(W, H);
-        ink.putImageData(im, 0, 0);
+        // Keep a dark silhouette around the character, not behind the sweep.
+        const solid = g.createImageData(W, H);
+        solid.data.set(a);
+        for (let j = 3; j < a.length; j += 4)
+          if (a[j] !== 255) solid.data[j] = 0;
+        ink.putImageData(solid, 0, 0);
         const cel = canvas(W, H);
         for (const [x, y] of [
           [0, 1],
@@ -339,6 +431,7 @@ if (animals) {
         cel.fillStyle = "#120f22";
         cel.fillRect(0, 0, W, H);
         cel.globalCompositeOperation = "source-over";
+        ink.putImageData(im, 0, 0);
         cel.drawImage(ink.canvas, 0, 0);
         // Flame-side rim on upper contours. Preserve internal shading.
         const rim = cel.getImageData(0, 0, W, H),
@@ -347,7 +440,7 @@ if (animals) {
           for (let x = 1; x < W - 1; x++) {
             const j = (y * W + x) * 4;
             if (
-              !a[j + 3] ||
+              a[j + 3] !== 255 ||
               a[j + 3 - 4 * W] ||
               a[j + 3 + 4 * (k >= 5 && k <= 9 ? -1 : 1)]
             )

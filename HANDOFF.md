@@ -87,3 +87,7 @@
 工作分支 feat/fatecards-act1。從 1419cdb 的交接、7254000 的遊戲接續。新增 ?trial=solo 與 ?trial=eight，從戰前拖曳或點選調整，再按「開始戰鬥」。未帶試玩參數為正式遊戲。src/trial.ts 僅接受兩種場景，試玩使用頁面內 Map。src/main.ts、sound.ts 一併使用該儲存介面。不把外部存檔傳入網址，重整後回到試玩預設站位。使用者不必覆蓋冒險檔即可驗收。仍須驗證實體 iPhone 與主觀美術品質。維持 G02，未授權更動 main。
 
 0.5.5 正式程式 422fbd9、gh-pages 0212c4a、Pages 53002425712。正式站 https://lucypigr.github.io/21-RPG/?trial=eight 可直接接受主觀驗收。先查看 docs/ACCEPTANCE.md 的首次恢復暫停測試頁關閉紀錄。後續待實機表現與玩家評語，未宣告達標。
+
+## G02 0.5.6 斬擊可讀性
+
+從 a0d22c6 接續，維持 ?trial=solo 與 ?trial=eight 試玩連結及正常入口。重製方法見 docs/ART.md，測試限制見 docs/ACCEPTANCE.md。後續請保留影僕同步、刀光出手和試玩隔離測試。不要將控制時鐘畫格當成實機幀率。等待玩家對實際畫面、影片與 iPhone 操作的判斷，未開始 G03。

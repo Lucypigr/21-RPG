@@ -60,3 +60,7 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 ## 0.5.4 召喚守護靈
 
 [Luis Zuno／Ansimuz 作品 Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection)，封包 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。Gothicvania/Characters/Ghost-Files/Spritesheets/ghost-{Appear,Idle,Chase,Shriek,Vanish}.png 共五張，原檔存於 assets/studio。tools/effects.mjs 裁切透明邊緣，保留作者動畫，調整輪廓與色彩，打包在 public/art/impacts.png 第 32 至 36 列（從 0 起算）。用於幽影召魂者的影僕。無強制署名，保留作者及來源供查核。
+
+## 0.5.6 逐格出手修訂
+
+沿用上列 LuizMelo 等已核對作者及原始授權，不增加外部素材或生成圖像。tools/atlas.mjs 按原圖顏色及相連區域分離刀光、保留武器高光，重排起手、接觸與回復幀。輸出 company、guild、skills，再打包為 troupe。原始檔未覆寫，發布雜湊記於 assets/PUBLISHED.sha256。
