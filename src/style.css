@@ -37,7 +37,7 @@ main {
   scrollbar-width: none;
   background:
     linear-gradient(#0c0d2599, #100d20cc 48%, #0a0c1ef5),
-    url(/art/dusk.webp) center/cover;
+    url(/art/summit.png) center/cover;
   box-shadow: 0 0 65px #0008;
 }
 article {
@@ -270,7 +270,7 @@ aside .ico {
   isolation: isolate;
   background:
     linear-gradient(transparent 68%, #090a1b60 80%, #08091aed),
-    url(/art/dusk.webp) center/100% 100%;
+    url(/art/summit.png) center/100% 100%;
   min-height: max(100%, 540px);
   text-align: center;
 }
@@ -349,7 +349,7 @@ footer .rule {
   height: clamp(236px, 42svh, 386px);
   background:
     linear-gradient(transparent 78%, #0e0d22),
-    url(/forest.webp) center/cover;
+    url(/art/trail.png) center/cover;
 }
 .resource,
 .cast,
@@ -539,7 +539,7 @@ footer .rule {
   background:
     radial-gradient(ellipse at 50% 37%, #21676480, transparent 54%),
     linear-gradient(#07172970, #08222a99 37%, #091221 70%),
-    url(/forest.webp) center/cover;
+    url(/art/trail.png) center/cover;
 }
 .table section {
   padding-top: 0;
@@ -880,7 +880,7 @@ meter::-webkit-meter-optimum-value {
   isolation: isolate;
   background:
     linear-gradient(#0a0b1fee, transparent 25%, transparent 84%, #0a1020),
-    url(/art/court.webp) center/cover;
+    url(/art/causeway.png) center/cover;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1141,7 +1141,7 @@ meter::-webkit-meter-optimum-value {
 main {
   background:
     linear-gradient(#0b142592, #0b1327e0 44%, #090f20 88%),
-    url(/forest.webp) center top/auto 100%;
+    url(/art/trail.png) center top/auto 100%;
 }
 .home aside button {
   background: #08132c88;
@@ -1364,7 +1364,7 @@ main {
 .report .vista {
   background:
     linear-gradient(#12102320, #130e2680, #0d1426),
-    url(/forest.webp) center/cover;
+    url(/art/trail.png) center/cover;
 }
 .report section {
   background: linear-gradient(#0d1426, #0a0f22);
@@ -1494,5 +1494,273 @@ main {
   }
   .table .cards .card + .card {
     margin-left: calc(var(--step) - 91px);
+  }
+}
+/* Pixel scenery stays independent of text rendering. */
+main,
+.home,
+.vista,
+.scene,
+.table,
+.report .vista {
+  image-rendering: pixelated;
+}
+.home {
+  background:
+    linear-gradient(#0f0b2355, transparent 45%, #12101e11 72%, #080d1dfc 92%),
+    url(/art/summit.png) center/100% 100%;
+}
+.home .logo {
+  top: 7%;
+  text-shadow: 0 3px 4px #17112a;
+}
+.logo h1 {
+  font-size: clamp(65px, 10svh, 99px);
+}
+.wanderer {
+  display: block;
+  aspect-ratio: 72/64;
+  background: url(/art/party.png) left calc(var(--job) * 25%) / 800% 500%;
+  image-rendering: pixelated;
+  animation: march 1s steps(8) infinite;
+}
+@keyframes march {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 114.285714%;
+  }
+}
+.vanguard {
+  position: absolute;
+  inset: auto 1% 27%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  filter: drop-shadow(0 4px 1px #110e23aa);
+}
+.vanguard i {
+  width: 34%;
+  max-width: 19svh;
+}
+.vanguard i:nth-child(2) {
+  width: 39%;
+  max-width: 21svh;
+  margin: 0 -6% -3%;
+  z-index: 1;
+  animation-delay: -0.4s;
+}
+.vanguard i:last-child {
+  transform: scaleX(-1);
+}
+.home footer {
+  width: 75%;
+  padding-bottom: calc(2.4svh + env(safe-area-inset-bottom));
+}
+.home .logo {
+  top: 6%;
+}
+.cast {
+  bottom: 6%;
+}
+.cast i {
+  width: 38%;
+  min-width: 0;
+  filter: drop-shadow(0 4px 1px #081027b0);
+}
+.cast i:nth-child(even) {
+  animation-delay: -0.4s;
+}
+.portrait .wanderer {
+  width: 100%;
+}
+.scene {
+  background:
+    linear-gradient(#090e19b5, transparent 22%, transparent 79%, #0a1020 100%),
+    radial-gradient(ellipse at 48% 42%, transparent 30%, #07142da1 84%),
+    url(/art/causeway.png) center/100% 100%;
+}
+.face img {
+  width: 140%;
+  left: -20%;
+  top: -7%;
+}
+.card .royal {
+  display: grid;
+  place-items: center;
+  font-size: clamp(30px, 9vw, 42px);
+  line-height: 1.1;
+}
+.card .royal svg {
+  font-size: 0.68em;
+}
+.lineup {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: -2px;
+}
+.lineup b {
+  letter-spacing: 3px;
+  font-size: 18px;
+}
+.lineup span {
+  color: var(--teal);
+  font-weight: bold;
+}
+.formation > small {
+  text-align: left;
+}
+.grid {
+  gap: 6px;
+}
+.team {
+  justify-content: space-evenly;
+  gap: 9px;
+}
+.team .detail {
+  grid-template-columns: 37% 1fr;
+}
+.detail .portrait {
+  background: radial-gradient(ellipse at 50% 88%, #130e2890, transparent 50%);
+}
+.formation .cell img {
+  width: clamp(45px, 7.7svh, 73px);
+}
+.gear button {
+  padding: 7px 0;
+}
+.resource {
+  font-size: 15px;
+}
+.table {
+  background:
+    linear-gradient(#09172a59, #08303280 26%, #0b1527 66%),
+    url(/art/trail.png) center top/auto 75% no-repeat,
+    #091524;
+}
+.decision {
+  background: linear-gradient(transparent, #0b1729 18%);
+  gap: clamp(7px, 1.7svh, 16px);
+}
+@media (max-height: 720px) {
+  .team {
+    gap: 6px;
+  }
+  .decision {
+    gap: 6px;
+  }
+  .team .detail {
+    margin: 0;
+    padding: 8px 0;
+  }
+  .formation {
+    gap: 5px;
+  }
+  .vanguard {
+    bottom: 28%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wanderer {
+    animation: none;
+  }
+}
+.map .path {
+  margin-top: -18px;
+  z-index: 1;
+}
+.map .notice {
+  color: #baf5e3;
+}
+.map .warn {
+  color: #ffb09d;
+}
+.map .encounter {
+  border-block: 1px solid #a3baea22;
+  background: linear-gradient(106deg, #152133, #26324d66, transparent);
+  padding: 9px 10px;
+}
+.encounter h2 {
+  color: #ffe7b4;
+}
+.camp {
+  justify-content: space-evenly;
+  background: linear-gradient(#0e0d22, #111d29);
+}
+.camp .pair button {
+  background: linear-gradient(180deg, #26414a, #132c3b);
+  box-shadow:
+    inset 0 2px #74b0ae75,
+    0 3px #07121d;
+}
+.stats span:nth-child(2) {
+  color: #ffda8f;
+}
+.stats span:nth-child(4) {
+  color: #87f4de;
+}
+@media (max-height: 640px) {
+  .home footer {
+    gap: 5px;
+  }
+  .home footer button {
+    min-height: 44px;
+  }
+  .home .logo {
+    top: 8%;
+  }
+}
+.report .vista {
+  height: clamp(190px, 38svh, 340px);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  padding-bottom: 12px;
+  gap: 4px;
+  background:
+    linear-gradient(#060a16a8, transparent 64%, #0d142657 87%, #0d1426),
+    url(/art/trail.png) center 85% / cover;
+}
+.survivors {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-height: 12svh;
+}
+.survivors .wanderer {
+  width: clamp(60px, 29vw, 135px);
+  min-width: 0;
+  filter: drop-shadow(0 4px 1px #070b19a9);
+}
+.survivors .wanderer:nth-child(even) {
+  animation-delay: -0.4s;
+}
+.report.defeat .vista {
+  align-content: center;
+  filter: saturate(0.55);
+}
+.report section {
+  justify-content: space-evenly;
+}
+@media (max-height: 690px) {
+  .report .vista {
+    height: 169px;
+    padding: 6px 0;
+    gap: 1px;
+  }
+  .report h1 {
+    font-size: 30px;
+  }
+  .survivors {
+    min-height: 54px;
+  }
+  .survivors .wanderer {
+    max-width: 77px;
+  }
+  .report section {
+    padding-top: 3px;
   }
 }

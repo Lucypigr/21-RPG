@@ -1,26 +1,29 @@
-# 素材及套件紀錄
+# 《命牌：無盡征途》第一幕 0.4 素材清單
 
-本地第一幕候選版。全部遊戲圖像為本次原創製作，無外取遊戲圖庫、音樂、付費 API 或專用 GPU 服務。生成素材依使用者帳戶適用的 [OpenAI 使用條款](https://openai.com/policies/terms-of-use/) 處理，未另行取得獨占性或商標保證。
+2026-12-31（台灣）核對。正式圖像只接受可追溯的人類創作、合法素材加工與一般程式繪製。下列來源均從創作者的免費下載項目取得，未使用付費擴充。美術來源依據作者聲明、隨附授權與原始逐格檔案。這些證據無法獨立重建作者的完整創作過程。
 
-|項目|來源、製作及用途|
-|---|---|
-|assets/forest.png|本次內建 ImageGen 原創，月牙、暮色古城、森林石庭及燈籠。原檔 exec-0405d19a-1b1a-4e83-a0e3-3930209a817b.png。WebP 92 用於首頁、地圖、召喚、戰場。|
-|assets/cast.png|本次內建 ImageGen 原創雙排角色圖集 exec-e8d4a6d8-248e-4ad1-a1e8-fc250beb8b3c.png。以 ImageMagick 執行 bash tools/import.sh，分格、色鍵、底部對齊，148×148。0–4 燼刃、火漆術師、青羽獵手、鐵杉守望、晨禱者。5–9 夜狼、翼魔、枯骨弩手、赤角屠夫、幽冕鹿王。|
-|牌面和介面|專案原創 SVG 花色、HTML 牌階與花點、CSS 邊框。J、Q、K 使用本作角色。採裝置字體，未散布字型。|
-|動態與聲音|src/stage.ts 原創 Phaser 程式演出、技能光效、血條。src/sound.ts 原創 Web Audio 音效，振盪器包絡、濾波及噪音，無取樣或樂曲。|
-|引擎|[Phaser Studio / Richard Davey](https://github.com/phaserjs/phaser/tree/v3.90.0) Phaser 3.90.0 MIT，及 [EventEmitter3](https://github.com/primus/eventemitter3) MIT，未修改。完整授權隨 public/THIRD_PARTY.txt 散布。|
-|開發工具|[Vite](https://github.com/vitejs/vite) 6.4.3 MIT、[TypeScript](https://github.com/microsoft/TypeScript) 5.7.3 Apache-2.0、[Vitest](https://github.com/vitest-dev/vitest) 3.2.6 MIT、[Playwright](https://github.com/microsoft/playwright) 1.56.1 Apache-2.0，僅用於建置或驗證。|
+## 角色與場景
 
-技術選型參考 GDD 第 18 章 R01–03、R08、R28、R31、R35、R37 及 [官方範本的 Phaser 3 版本](https://github.com/phaserjs/template-vite-ts/tree/919be730b40018199a202a8a1c92f6ba3687047b)。未引入範本的遙測、外部作品的程式或受保護音樂。
+LuizMelo 下列七個作品頁均標示「No generative AI was used」並在授權欄或作者說明明列 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。允許改色、剪裁、重組、商用和公開再散布，包括原始碼庫及 GitHub Pages。保留實際採用的 PNG 於 assets/studio。檔名與原始下載 SHA-256 對照見 [SOURCES.sha256](assets/SOURCES.sha256)。
 
-## 0.2 視覺修訂 · 2026-12-31
+|用途|作者與取得頁|itch 上傳 ID|遊戲內改動|
+|---|---|---|---|
+|燼刃|LuizMelo [Fantasy Warrior](https://luizmelo.itch.io/fantasy-warrior)|3118592|暗紅披風，保留持刀攻擊與刀光|
+|火漆術師|LuizMelo [Evil Wizard](https://luizmelo.itch.io/evil-wizard)|2134057|採用紅袍、火焰施法與移動序列|
+|青羽獵手|LuizMelo [Huntress 2](https://luizmelo.itch.io/huntress-2)|3326265|持弓攻擊與命中時序配合|
+|鐵杉守望|LuizMelo [Hero Knight](https://luizmelo.itch.io/hero-knight)|2015843|藍鋼鎧甲，揮劍與鐵壁護盾|
+|晨禱者|LuizMelo [Wizard Pack](https://luizmelo.itch.io/wizard-pack)|15005753|法杖與書本，青色衣袍，施法配合實際治療事件|
+|翼魔|LuizMelo [Monsters Creatures Fantasy 2](https://luizmelo.itch.io/monsters-creatures-fantasy-2)|17365709|Bat 飛行、俯衝、受擊及倒下，反向與改色|
+|枯骨弩手、赤角屠夫|LuizMelo [Monsters Creatures Fantasy](https://luizmelo.itch.io/monsters-creatures-fantasy)|1948590|骷髏頭部與 Huntress 2 弓手動作合成，骨色調，受傷與死亡用 Skeleton。屠夫採 Goblin 改紅、放大並反向|
+|森林、山景、戰場、技能|Luis Zuno / Ansimuz [Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection)|17896595|免費版，作者標示未使用生成式 AI。隨附 [public-license.pdf](assets/studio/Ansimuz-license.pdf) 明列 CC0，可修改與再散布。使用 Gothicvania 的 forest-road-background、Mountain Dusk A、Explosions and Magic 的 Hit、Ground Explosion、EnemyDeath。山林重構為縱向畫面，林道草地結合程式繪製的透視鋪石|
+|夜狼、幽冕鹿王|[mmorwynn Forest Animals](https://mmorwynn.itch.io/forest-animals)，模型為 [Quaternius](https://quaternius.com/) CC0|forest-animals.zip|採用 large/wolf 與 large/stag 朝西的原始動畫，分別改成月藍及紫色。反應使用回望動作配合受擊色與後退，非作者獨立受擊序列。鹿王是四足鹿造型。|
 
-- UI by GrimPixel Empire，Cnpaym，[GPE Dark Fantasy UI Starter Kit Free](https://cnpaym.itch.io/gpe-dark-fantasy-ui-starter-kit-free)，原始下載 GPE_Dark_Fantasy_UI_Starter.zip，itch upload 20695482，SHA-256 367d05af7d7937a5428088576b98182b97c1f48201c1f7f02937b1380dcefb4b。作者頁與包內 ReadMe 均標 CC0 / MIT，採 CC0，允許改作及商用。assets/gpe 保存採用的三張素材及作者說明。改色、透明內框、金角與九宮格輸出見 tools/ornaments.mjs。未採用或將 tiopalada 圖像送入模型。
-- public/art/dusk.webp、court.webp 由本次內建 ImageGen 原創，來源分別為 exec-29602002-42a0-4416-a33b-c723f7d7da0b.png、exec-2fb8bfa4-f7ca-4fd9-bd22-79cd0416f350.png。用於首頁、選角等背景及戰鬥，轉為 WebP。適用前述 OpenAI 條款，未額外購買素材或算力。
-- 原創角色延用 0.1 母圖。actors.png、effects.png、icons.png 為本專案動作合成、特效與像素圖示。牌面、翼章、血條、音效包絡為專案原創。新增箭、火、盾、碎片、高品質召喚聲，未新增音樂。
-- [@napi-rs/canvas 0.1.80](https://github.com/Brooooooklyn/canvas) MIT，開發期編譯工具，未隨靜態遊戲散布。評估 [Sprite Fusion Pixel Snapper](https://github.com/Hugo-Dz/spritefusion-pixel-snapper) MIT，未找到 GitHub 最新 release 且環境缺 Rust。Pixelorama v1.2.5 有 Linux 版，此次固定格輸出可重建，未引入手動編輯相依。RexUI 不另建立第二個 UI 事件層。Shattered Pixel Dungeon 僅參考分層概念，未移植程式。
-- 比對過 [0x72](https://0x72.itch.io/dungeontileset-ii) 和 [LuizMelo](https://luizmelo.itch.io/fantasy-warrior) 的 CC0 角色候選。尺寸、角色範圍及本作既有造型不同，未取用。沒有混入其他遊戲的資產。
+Forest Animals 的作者明示「The renderer's code was written with AI assistance. No AI image model drew any of the art」。AI 輔助範圍是渲染器程式碼，動物是已綁定且有動畫的人工作品經一般渲染。包內 README 允許任何商業與非商業專案，禁止把檔案本身作為素材包出售或再散布。因此公開遊戲及其專案只含重新取樣、配色並合併的遊戲圖集與遊戲用頭像，沒有放入原始動物包或發布獨立素材庫。不可將本專案整包美術視為 CC0。
 
-## 0.3 戰場與決策介面 · 2026-12-31
+## 介面、音效與執行環境
 
-沿用 0.2 的原創母圖、森林、城堡與庭院，不新增第三方資產或模型生成。GPE（CC0）衍生的 gold.png 用於主要操作，舊 frame.png 和 select.png 保留供重建。tools/atlas.mjs 調整全套角色邊光與關節。tools/effects.mjs 生成原創 bolts.png 飛行序列並修改 effects.png 斬擊。src/stage.ts 繪製蓄力與血條，src/sound.ts 使用 Web Audio 合成揮擊、施咒與弓弦聲。無新增音樂或授權費用。
+- UI by GrimPixel Empire / Cnpaym，[GPE Dark Fantasy UI Starter Kit Free](https://cnpaym.itch.io/gpe-dark-fantasy-ui-starter-kit-free)，20695482。頁面明示未使用生成式 AI，隨附 [ReadMe](assets/gpe/ReadMe.txt) 為 CC0 / MIT，採 CC0。原始 GPE_Dark_Fantasy_UI_Starter.zip SHA-256 為 367d05af7d7937a5428088576b98182b97c1f48201c1f7f02937b1380dcefb4b。主要按鈕使用改色 gold.png，另兩款保留供相容建置。
+- tools/ornaments.mjs 的 14 個圖示、src/suit.ts 花色、標誌、CSS 點數環、血條和 tools/effects.mjs 的箭、光弧、治療、雷擊均為一般圖形程式，無生成模型或舊插畫取樣。牌階 J/Q/K 已改用文字與花色。系統字型不隨附。
+- src/sound.ts 使用 Web Audio 振盪器與噪音合成，無外部音樂或錄音。
+- Phaser 3.90.0 與 EventEmitter3 使用 MIT，授權隨 [THIRD_PARTY.txt](public/THIRD_PARTY.txt) 發布。建置端 @napi-rs/canvas 0.1.80、Vite 6.4.3、Vitest 3.2.6 採 MIT，TypeScript 5.7.3、Playwright 1.56.1 採 Apache-2.0。
+- 本版正式圖像清單和雜湊在 [PUBLISHED.sha256](assets/PUBLISHED.sha256)。舊版僅保留在 Git 歷史與改版前驗收紀錄。不從歷史圖集還原或製作新素材。

@@ -1,187 +1,283 @@
-// Pixel atlas baker. Coordinates refer to the trimmed 148px working images.
-// Each row has a different articulation mask and pivot. Foot registration (48,84).
+// All artwork comes from named source sheets. No interpolation between poses.
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { writeFileSync } from "node:fs";
-const sheet = createCanvas(96 * 20, 96 * 10),
-  out = sheet.getContext("2d");
-const joints = [
-  // right blade, staff, bow, shield, scepter
-  [
-    83,
-    96,
-    -39,
-    53,
-    [64, 94, 78, 76, 144, 21, 148, 28, 148, 115, 100, 115, 94, 102, 69, 111],
-  ],
-  [99, 94, -26, 40, [77, 120, 97, 76, 120, 36, 148, 30, 148, 148, 84, 148]],
-  [
-    107,
-    91,
-    -10,
-    11,
-    [95, 84, 107, 66, 116, 13, 148, 7, 148, 140, 108, 132, 102, 103, 96, 101],
-  ],
-  [94, 91, 15, -20, [87, 62, 122, 45, 148, 50, 148, 148, 89, 148, 75, 120]],
-  [104, 91, -19, 31, [92, 79, 102, 53, 88, 0, 148, 0, 148, 148, 98, 148]],
-  // wolf jaw, imp wings, crossbow, axe, stag head
-  [48, 90, 20, -15, [0, 89, 22, 81, 55, 91, 37, 121, 0, 120]],
-  [77, 68, -23, 25, [64, 62, 80, 0, 148, 0, 148, 110, 128, 90, 97, 81]],
-  [69, 91, 10, -15, [0, 72, 44, 64, 58, 79, 92, 86, 75, 96, 0, 99]],
-  [53, 94, 44, -45, [0, 36, 29, 60, 38, 82, 76, 93, 70, 109, 0, 119]],
-  [59, 72, 16, -22, [0, 0, 103, 0, 77, 48, 63, 69, 44, 81, 0, 82]],
+import { writeFileSync, existsSync } from "node:fs";
+const root = "assets/studio/",
+  out = "public/art/";
+const animals = process.env.FOREST_ANIMALS;
+const canvas = (w, h) => {
+  const c = createCanvas(w, h).getContext("2d");
+  c.imageSmoothingEnabled = false;
+  return c;
+};
+const save = (c, n) =>
+  writeFileSync(out + n + ".png", c.canvas.toBuffer("image/png"));
+const specs = [
+  // Folder, frame width, planted X/Y, scale, facing
+  ["blade", 162, 81, 101, 1, 1],
+  ["ember", 150, 72, 100, 0.88, 1],
+  ["ranger", 100, 46, 67, 1.25, 1],
+  ["warden", 180, 90, 114, 0.96, 1],
+  ["dawn", 231, 111, 141, 0.56, 1],
+  ["wolf", 41, 19, 24, 1.85, 1],
+  ["wing", 87, 44, 62, 1.16, -1],
+  ["bone", 150, 75, 101, 0.9, -1],
+  ["horn", 150, 75, 101, 1.29, -1],
+  ["stag", 62, 29, 38, 1.55, 1],
 ];
-const poses = [
-  // breath, stride, windup, release, stagger, collapse
-  [0, 0, 0],
-  [1, -2, 0],
-  [0, -4, 0],
-  [-1, -2, 0],
-  [0, -3, 9],
-  [2, -6, 0],
-  [0, -2, -9],
-  [-2, 0, 0],
-  [-3, 1, 0],
-  [-7, 4, 0],
-  [-10, 7, 0],
-  [9, -2, 0],
-  [12, 2, 0],
-  [6, 1, 0],
-  [-9, -3, 0],
-  [-6, 0, 0],
-  [-2, 1, 0],
-  [-4, 10, 0],
-  [-8, 23, 0],
-  [-12, 39, 0],
-];
-for (let k = 0; k < 10; k++) {
-  const img = await loadImage("public/" + k + ".png");
-  const [px, py, prep, fire, poly] = joints[k],
-    d = k < 5 ? 1 : -1;
-  const parts = [0, 1, 2, 3, 4].map((i) => {
-    const ctx = createCanvas(148, 148).getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    ctx.globalCompositeOperation =
-      i === 4 ? "destination-in" : "destination-out";
-    ctx.beginPath();
-    for (let j = 0; j < poly.length; j += 2) ctx.lineTo(poly[j], poly[j + 1]);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-    const cut = [53, 62, 64, 66, 62, 81, 68, 71, 61, 69][k];
-    if (i === 0) ctx.clearRect(0, cut, 148, 148);
-    if (i === 1) {
-      ctx.clearRect(0, 0, 148, cut - 5);
-      ctx.clearRect(0, 119, 148, 29);
-    }
-    if (i === 2 || i === 3) {
-      ctx.clearRect(0, 0, 148, 115);
-      ctx.clearRect(i === 2 ? 74 : 0, 115, 74, 33);
-    }
-    return ctx.canvas;
-  });
-  for (const [f, [x, y, stride]] of poses.entries()) {
-    const ctx = createCanvas(288, 288).getContext("2d");
-    ctx.translate(70, 104);
-    const turn = [
-      0,
-      1,
-      3,
-      1,
-      3,
-      5,
-      -4,
-      -2,
-      0.4 * prep,
-      0.75 * prep,
-      prep,
-      0.4 * fire,
-      fire,
-      0.5 * fire,
-      -10,
-      -6,
-      0,
-      10,
-      26,
-      50,
-    ][f];
-    const lift = k === 6 ? y * 2 : y,
-      dx = x * d;
-    function bone(i, X, Y, rot, ox, oy) {
-      ctx.save();
-      ctx.translate(X + ox, Y + oy);
-      ctx.rotate((rot * Math.PI) / 180);
-      ctx.drawImage(parts[i], -X, -Y);
-      ctx.restore();
-    }
-    if (f >= 17) {
-      ctx.translate(74, 135);
-      ctx.rotate(-d * (f - 16) * 0.34);
-      ctx.translate(-74, -135);
-    }
-    // Joint seams use an opaque dark underlayer, never interpolated on screen.
-    ctx.fillStyle = "#21152b";
-    ctx.beginPath();
-    ctx.ellipse(74 + dx * 0.6, 85 + lift * 0.6, 20, 35, 0, 0, 7);
-    ctx.fill();
-    for (let leg = 0; leg < 2; leg++) {
-      const side = leg ? 1 : -1;
-      bone(
-        2 + leg,
-        74 + side * 18,
-        115,
-        side * stride,
-        dx * 0.22 + stride * side * 0.55,
-        Math.min(0, side * stride * 0.6),
+const skull = await loadImage(root + "bone/idle.png");
+const ground = await loadImage(root + "road.png");
+const ridge = await loadImage(root + "ridge.png");
+
+const W = 144,
+  H = 128,
+  ox = 72,
+  oy = 86;
+const sheet = canvas(20 * W, 20 * H),
+  idle = canvas(8 * 72, 5 * 64);
+const poses = ["idle", "run", "attack", "hit", "death"];
+if (animals) {
+  for (const [k, [folder, width, pivot, floor, zoom, dir]] of specs.entries()) {
+    const animal = k === 5 || k === 9;
+    for (const [m, action] of poses.entries()) {
+      const bow = k === 7 && m < 3;
+      const [source, w, px, py, scale] = bow
+        ? ["ranger", 100, 46, 67, 1.25]
+        : [folder, width, pivot, floor, zoom];
+      const anim = animal && action === "hit" ? "look" : action;
+      const src = await loadImage(
+        animal
+          ? animals +
+              "/large/" +
+              folder +
+              "/" +
+              anim +
+              "/" +
+              folder +
+              "_" +
+              anim +
+              "_w.png"
+          : root + source + "/" + action + ".png",
       );
-    }
-    bone(1, 74, 112, x * 0.4 * d, dx * 0.65, lift * 0.52);
-    bone(0, 74, 67, x * 0.52 * d, dx, lift);
-    if ([1, 2, 4, 7, 8].includes(k)) {
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(76 + dx, 90 + lift);
-      ctx.lineTo(px + dx + (f === 12 || f === 11 ? d * 6 : 0), py + lift * 0.8);
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = "#19132a";
-      ctx.stroke();
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = [
-        "",
-        "#945489",
-        "#237576",
-        "",
-        "#fff2ce",
-        "",
-        "",
-        "#b79668",
-        "#994135",
-      ][k];
-      ctx.stroke();
-    }
-    bone(4, px, py, turn, dx + (f === 12 || f === 11 ? d * 6 : 0), lift * 0.8);
-    const tile = createCanvas(96, 96).getContext("2d");
-    tile.imageSmoothingQuality = "high";
-    tile.drawImage(ctx.canvas, 0, 0, 96, 96);
-    const im = tile.getImageData(0, 0, 96, 96),
-      a = im.data;
-    for (let i = 0; i < a.length; i += 4) {
-      if (a[i + 3] < 116) {
-        a[i + 3] = 0;
-        continue;
+      const count = src.width / w;
+      if (!Number.isInteger(count) || count < 2) throw Error(folder + action);
+      const loop = m < 2;
+      for (let i = 0; i < 8; i++) {
+        const frame = loop
+          ? Math.floor((i * count) / 8)
+          : Math.round((i * (count - 1)) / 7);
+        const g = canvas(W, H);
+        g.translate(ox, oy - (k === 6 && m !== 4 ? 7 : 0));
+        g.scale(dir * scale, scale);
+        g.drawImage(src, w * frame, 0, w, src.height, -px, -py, w, src.height);
+        if (bow) {
+          g.clearRect(-16, -50, 11, 29);
+          const bob = m === 1 ? [0, -2, -1, 0, 0, -2, -1, 0][i] : 0;
+          g.drawImage(
+            skull,
+            81,
+            50,
+            9,
+            11,
+            -5,
+            (m === 2 ? -39 : -37) + bob,
+            10,
+            12,
+          );
+        }
+        const im = g.getImageData(0, 0, W, H),
+          a = im.data;
+        for (let j = 0; j < a.length; j += 4) {
+          if (a[j + 3] < 155) {
+            a[j + 3] = 0;
+            continue;
+          }
+          const r = a[j],
+            b = a[j + 2],
+            v = a[j + 1],
+            l = 0.27 * r + 0.57 * v + 0.16 * b;
+          let rgb = [r, v, b];
+          if (k === 0 && v > r * 1.18) rgb = [v * 1.65, r * 0.8, b * 0.72];
+          if (k === 3 && Math.abs(b - r) < 65)
+            rgb = [l * 0.69, l * 0.97, l * 1.32];
+          if (k === 4 && b > r * 1.07) rgb = [l * 0.84, l * 1.55, l * 1.62];
+          if (animal && m === 3 && i < 3)
+            rgb = [l * 1.5 + 82, l * 1.1 + 26, l * 1.1 + 21];
+          else if (k === 5) rgb = [l * 0.87 + 6, l * 1.06 + 5, l * 1.36 + 10];
+          if (k === 6) rgb = [r * 1.35 + 19, v + 7, b * 1.6 + 15];
+          if (k === 7) rgb = [l * 1.28, l * 1.12, l * 0.91];
+          if (k === 8 && v > r * 1.04) rgb = [v * 1.52, r * 0.72, b * 0.7];
+          else if (k === 9) rgb = [l * 1.3 + 9, l * 0.86 + 4, l * 1.64 + 17];
+          for (let ch = 0; ch < 3; ch++)
+            a[j + ch] = rgb[ch] * 1.06 + [3, 3, 8][ch];
+          a[j + 3] = 255;
+        }
+        // Outline only exterior neighbours. Preserve the artist's internal forms.
+        const ink = canvas(W, H);
+        ink.putImageData(im, 0, 0);
+        const cel = canvas(W, H);
+        for (const [x, y] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ])
+          cel.drawImage(ink.canvas, x, y);
+        cel.globalCompositeOperation = "source-in";
+        cel.fillStyle = "#120f22";
+        cel.fillRect(0, 0, W, H);
+        cel.globalCompositeOperation = "source-over";
+        cel.drawImage(ink.canvas, 0, 0);
+        const n = k * 40 + m * 8 + i;
+        sheet.drawImage(cel.canvas, (n % 20) * W, Math.floor(n / 20) * H);
+        if (k < 5 && !m)
+          idle.drawImage(
+            cel.canvas,
+            ox - 36,
+            oy - 60,
+            72,
+            64,
+            i * 72,
+            k * 64,
+            72,
+            64,
+          );
+        if (!i && !m) {
+          const portrait = canvas(58, 58);
+          portrait.drawImage(
+            cel.canvas,
+            ox - 29,
+            oy - 54,
+            58,
+            58,
+            0,
+            0,
+            58,
+            58,
+          );
+          save(portrait, "unit" + k);
+        }
       }
-      const low = a[i + 3] < 211;
-      a[i + 3] = 255;
-      for (let c = 0; c < 3; c++) {
-        let v = low ? [25, 17, 40][c] : a[i + c];
-        // Warm upper edges and violet reflected light tie all ten rows to the courtyard.
-        const top = !a[i - 384 + 3] && !low;
-        if (top) v = v * 0.77 + [62, 42, 29][c];
-        else if (v < 100) v = v * 0.91 + [6, 4, 14][c];
-        if (f === 14) v = v * 0.46 + [139, 88, 75][c];
-        a[i + c] = Math.round(v / 17) * 17;
-      }
     }
-    out.putImageData(im, f * 96, k * 96);
+  }
+  save(sheet, "company");
+  save(idle, "party");
+} else if (!existsSync(out + "company.png"))
+  throw Error("Set FOREST_ANIMALS to the extracted forest-animals directory");
+else
+  console.log(
+    "Reusing packaged game sprites. Set FOREST_ANIMALS for source rebuild.",
+  );
+// Pixel stage. Use authored forest edges and terrain samples around a mossy stone causeway.
+const court = canvas(192, 300);
+court.drawImage(ground, 0, 0, 240, 224, 0, -64, 192, 179);
+let seed = 192;
+const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// Assemble a perspective floor from the road's grass and earth, interspersed with worn paving.
+for (let y = 110; y < 300; y += 4) {
+  for (let x = -12; x < 192; x += 19) {
+    const edge = Math.abs(x - 87) / (66 + (y - 110) * 0.25);
+    const grass = rng() < Math.pow(edge, 3) * 0.63;
+    court.drawImage(
+      ground,
+      grass ? 95 + Math.floor(15 * rng()) : 42 + Math.floor(28 * rng()),
+      204 + Math.floor(15 * rng()),
+      22,
+      5,
+      x,
+      y,
+      24,
+      5,
+    );
   }
 }
-writeFileSync("public/art/actors.png", sheet.toBuffer("image/png"));
+for (let y = 117; y < 277; ) {
+  const h = 4 + Math.round((y - 110) / 20),
+    w = 4 * h;
+  for (let x = -Math.floor(rng() * w); x < 192; ) {
+    const a = Math.round((0.72 + rng() * 0.55) * w);
+    const d = Math.abs(x + a * 0.5 - 96) / (78 + (y - 110) * 0.18);
+    if (rng() > 0.12 + 0.43 * d * d) {
+      const v = Math.round(14 * rng());
+      const dy = y + Math.floor(rng() * 3);
+      for (let j = 0; j < h - 1; j++) {
+        const offset = Math.floor(2 * rng()) + (j < 2 || j > h - 4 ? 2 : 0);
+        court.fillStyle =
+          j === 0
+            ? "#68707599"
+            : j === h - 2
+              ? "#141b28cb"
+              : "rgba(" + (48 + v) + "," + (50 + v) + "," + (60 + v) + ",.92)";
+        court.fillRect(x + offset, dy + j, a - 2 * offset, 1);
+      }
+      for (let k = 0; k < 10; k++) {
+        court.fillStyle = k % 3 ? "#191e3335" : "#968d822a";
+        court.fillRect(
+          x + Math.floor(rng() * a),
+          dy + Math.floor(rng() * h),
+          1 + Math.floor(rng() * 6),
+          1,
+        );
+      }
+    }
+    x += a;
+  }
+  y += h;
+}
+court.drawImage(ground, 0, 189, 240, 35, 0, 91, 192, 24);
+for (let i = 0; i < 180; i++) {
+  const y = 108 + Math.floor(173 * rng()),
+    x = Math.floor(32 * rng() * rng());
+  const left = i % 2 === 1;
+  court.drawImage(
+    ground,
+    94 + Math.floor(rng() * 18),
+    198 + Math.floor(rng() * 19),
+    19,
+    7,
+    left ? x - 16 : 190 - x,
+    y,
+    19,
+    7,
+  );
+}
+const light = court.createLinearGradient(0, 0, 170, 90);
+for (const [t, color] of [
+  [0, "#0b172d44"],
+  [0.23, "#fbe49720"],
+  [0.245, "#fce4a72c"],
+  [0.33, "#fceaab09"],
+  [0.38, "#fff5b518"],
+  [0.44, "#fffbc408"],
+  [0.46, "#0f233111"],
+  [0.7, "#0c0c281a"],
+  [1, "#13172900"],
+])
+  light.addColorStop(t, color);
+court.fillStyle = light;
+court.fillRect(0, 0, 192, 300);
+save(court, "causeway");
+const cover = canvas(192, 368);
+cover.drawImage(ridge, 87, 0, 201, 240, 0, 88, 192, 230);
+cover.fillStyle = "#3e2e53";
+cover.fillRect(0, 0, 192, 88);
+for (let i = 0; i < 75; i++) {
+  cover.fillStyle = i % 4 ? "#fff6c455" : "#fff4de";
+  cover.fillRect(Math.floor(192 * rng()), Math.floor(91 * rng()), 1, 1);
+}
+for (let j = 0; j < 40; j++) {
+  cover.globalAlpha = j / 40;
+  cover.drawImage(ground, 0, 147 + j, 240, 1, 0, 202 + j, 192, 1);
+}
+cover.globalAlpha = 1;
+cover.drawImage(ground, 0, 187, 240, 37, 0, 242, 192, 44);
+cover.drawImage(ground, 0, 219, 240, 5, 0, 286, 192, 82);
+for (let j = 0; j < 45; j++) {
+  cover.fillStyle = "rgba(11,13,30," + j / 44 + ")";
+  cover.fillRect(0, 261 + j, 192, 1);
+}
+cover.fillStyle = "#0b0d1e";
+cover.fillRect(0, 306, 192, 62);
+save(cover, "summit");
+const forest = canvas(240, 224);
+forest.drawImage(ground, 0, 0);
+save(forest, "trail");

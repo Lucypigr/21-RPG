@@ -64,11 +64,11 @@ export function stage(s: Run, done: (b: Fight) => void) {
           frameWidth: 64,
           frameHeight: 32,
         });
-        this.load.spritesheet("actor", "./art/actors.png", {
-          frameWidth: 96,
-          frameHeight: 96,
+        this.load.spritesheet("actor", "./art/company.png", {
+          frameWidth: 144,
+          frameHeight: 128,
         });
-        this.load.spritesheet("hit", "./art/effects.png", {
+        this.load.spritesheet("hit", "./art/impacts.png", {
           frameWidth: 64,
           frameHeight: 64,
         });
@@ -86,7 +86,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
         const figures = b.units.map((u) => {
           const i = u.id < 0 ? enemyIndex++ : 0;
           const { x, y } = position(u, i),
-            size = duel ? 3 : u.k === 9 || u.k === 8 ? 2.6 : 2;
+            size = duel ? 3 : u.k === 9 ? 2.7 : u.k === 8 ? 2.5 : 2;
           const bolt = sc.add
             .image(0, 0, "bolt")
             .setOrigin(0.76, 0.5)
@@ -110,9 +110,9 @@ export function stage(s: Run, done: (b: Fight) => void) {
             0.44,
           );
           const sprite = sc.add
-            .sprite(x, y, "actor", 20 * u.k)
+            .sprite(x, y, "actor", 40 * u.k)
             .setScale(size)
-            .setOrigin(0.5, 84 / 96);
+            .setOrigin(0.5, 86 / 128);
           const bar = sc.add.graphics().setDepth(650);
           const hud = document.getElementById("hp" + u.id);
           return {
@@ -187,7 +187,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
           effect.target = to;
           effect.lane = lane;
           effect.start = now;
-          effect.k = k;
+          effect.k = value > 0 && !f.u.hp ? 10 : value > 0 && k === 4 ? 3 : k;
           effect.y = Math.max(
             65,
             f.y - f.size * 48 - 34 - 31 * Math.floor(lane / 2),
@@ -313,40 +313,49 @@ export function stage(s: Run, done: (b: Fight) => void) {
               y = Math.round(f.y),
               z = dir(u);
             const recovery = (now - f.release) * tempo;
+            // Each source action occupies eight chronological cells. Contact is tied to the simulation event.
             let pose = 0;
+            const hitAge = (now - f.stun) * tempo;
             if (!u.hp) {
               const age = now - f.death;
-              if (age >= 550) {
+              if (age >= 610) {
                 sprite.setVisible(false);
                 shadow.setVisible(false);
                 f.contact.setVisible(false);
                 continue;
               }
-              pose = 17 + Math.min(2, Math.floor(age / 110));
-              sprite.setAlpha(clamp((550 - age) / 250, 0, 1));
-              shadow.setAlpha(sprite.alpha);
-            } else if (f.release >= 0 && recovery < 180)
-              pose = recovery < 95 ? 12 : 13;
-            else if (u.wind)
-              pose = u.wind <= 2 ? 11 : u.wind <= 5 ? 10 : u.wind <= 8 ? 9 : 8;
-            else if (f.stun >= 0 && (now - f.stun) * tempo < 145)
-              pose = 14 + Math.floor(((now - f.stun) * tempo) / 50);
-            else if (u.moving) pose = 4 + (Math.floor(b.time / 2) % 4);
-            else if (!reduce) pose = (Math.floor(b.time / 5) + u.k) % 4;
+              pose = 32 + Math.min(7, Math.floor(age / 68));
+              sprite.setAlpha(clamp((610 - age) / 174, 0, 1));
+              shadow.setAlpha(sprite.alpha * 0.44);
+            } else if (f.release >= 0 && recovery < 213)
+              pose = 21 + Math.floor(recovery / 71);
+            else if (u.wind) {
+              const duration = u.special ? (u.k === 9 ? 27 : 13) : 7;
+              pose =
+                16 +
+                clamp(
+                  Math.floor(5 * (1 - (u.wind - elapsed / 50) / duration)),
+                  0,
+                  4,
+                );
+            } else if (f.stun >= 0 && hitAge < 210)
+              pose = 24 + Math.floor(hitAge / 27);
+            else if (u.moving) pose = 8 + (Math.floor((now * tempo) / 74) % 8);
+            else if (!reduce) pose = (Math.floor(now / 125) + u.k) % 8;
             if (f.frame !== pose) {
-              sprite.setFrame(u.k * 20 + pose);
+              sprite.setFrame(u.k * 40 + pose);
               f.frame = pose;
             }
             const target = byId.get(u.target);
             const strike =
               !reduce &&
-              pose >= 11 &&
-              pose <= 13 &&
+              pose >= 19 &&
+              pose <= 23 &&
               [0, 3, 5, 8].includes(u.k) &&
               target;
             const arc =
-              pose === 11
-                ? 0.6 * clamp((2 - u.wind + elapsed / 50) / 2, 0, 1)
+              pose <= 20
+                ? 0.8 * clamp((3 - u.wind + elapsed / 50) / 3, 0, 1)
                 : clamp(1 - Math.max(0, recovery - 62) / 118, 0, 1);
             const leap = strike
               ? clamp((strike.x - x - z * size * 35) * arc, -115, 115)
@@ -358,7 +367,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
               footY = Math.round(y + sway);
             const hop = strike ? Math.round(12 * Math.sin(arc * Math.PI)) : 0;
             const recoil =
-              pose >= 14 && pose <= 16 && !reduce ? (17 - pose) * 3 * z : 0;
+              pose >= 24 && pose <= 31 && !reduce ? (32 - pose) * z : 0;
             sprite
               .setPosition(footX - recoil, footY + hover - hop)
               .setDepth(footY);
@@ -366,7 +375,12 @@ export function stage(s: Run, done: (b: Fight) => void) {
               .setPosition(footX, footY)
               .setAlpha((u.k === 6 ? 0.24 : 0.65) * sprite.alpha);
             shadow.setPosition(x + leap, y + 1 + sway);
-            bar.setPosition(x, y - Math.round(size * 48) - 13);
+            bar.setPosition(
+              x,
+              y -
+                Math.round(size * (u.k === 5 ? 33 : u.k === 9 ? 50 : 48)) -
+                13,
+            );
             if (!u.hp) continue;
             if (u.block)
               fx.lineStyle(3, 0x8bdfff, 0.85).strokeEllipse(
@@ -411,11 +425,11 @@ export function stage(s: Run, done: (b: Fight) => void) {
                 }
             }
             if (
-              u.wind <= 7 &&
+              u.wind <= 4 &&
               [1, 2, 4, 6, 7, 9].includes(u.k) &&
               !(u.k === 4 && u.special)
             ) {
-              const a = clamp(1 - (u.wind - elapsed / 50) / 7, 0, 1);
+              const a = clamp(1 - (u.wind - elapsed / 50) / 4, 0, 1);
               const sx = x + z * size * 13,
                 sy = y - size * 25,
                 dy = v.y - v.size * 22 - sy;

@@ -7,7 +7,19 @@ try {
     hasTouch: true,
     isMobile: true,
   });
-  const tap = (a) => page.locator('[data-act="' + a + '"]').tap();
+  const tap = async (a) => {
+    const writes = /^(lock|gear|bench|cell|draw|deal|pick|stand)(:|$)/.test(a);
+    const rev = writes ? (await state()).rev : null;
+    await page.locator('[data-act="' + a + '"]').tap();
+    if (writes)
+      await page.waitForFunction(
+        (prev) =>
+          JSON.parse(localStorage.getItem("fatecards-act1-v1")).rev > prev,
+        rev,
+        { timeout: 5000 },
+      );
+    else if (a.startsWith("start:")) await page.locator(".map").waitFor();
+  };
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("fatecards-act1-v1")));
   await page.goto("http://127.0.0.1:4173/?seed=2");

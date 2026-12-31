@@ -1,6 +1,6 @@
-import { createCanvas } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { writeFileSync } from "node:fs";
-const c = createCanvas(64 * 8, 64 * 10).getContext("2d");
+const c = createCanvas(64 * 8, 64 * 11).getContext("2d");
 const palettes = [
   "#ff9d41",
   "#ff492d",
@@ -146,7 +146,21 @@ for (let k = 0; k < 10; k++)
     }
     c.restore();
   }
-writeFileSync("public/art/effects.png", c.canvas.toBuffer("image/png"));
+// Hand-animated accents by Ansimuz. Sample at the fixed impact cadence.
+for (const [file, row, w, h, count] of [
+  ["strike", 0, 31, 32, 3],
+  ["blast", 8, 112, 128, 9],
+  ["vanish", 10, 48, 48, 8],
+]) {
+  const source = await loadImage("assets/studio/" + file + ".png");
+  for (let f = 0; f < 8; f++) {
+    const x = Math.floor((f * count) / 8) * w;
+    c.imageSmoothingEnabled = false;
+    if (row === 8) c.clearRect(f * 64, 8 * 64, 64, 64);
+    c.drawImage(source, x, 0, w, h, f * 64, row * 64, 64, 64);
+  }
+}
+writeFileSync("public/art/impacts.png", c.canvas.toBuffer("image/png"));
 
 // Eight phases per physical arrow / magic bolt. The bright tip sits at (49,16).
 const bolts = createCanvas(512, 320).getContext("2d");

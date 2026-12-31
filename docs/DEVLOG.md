@@ -27,3 +27,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ### 0.3 發布核對（2026-12-31 台灣）
 
 [程式 3ef0351](https://github.com/Lucypigr/21-RPG/commit/3ef035170457389de65e979d10b71fa68bd2b690) 已推送至 feat/fatecards-act1，[發布 25c4917](https://github.com/Lucypigr/21-RPG/commit/25c4917e18d613737d1971c1116bc4ab49f7cb36) 位於 gh-pages。[GitHub Pages](https://github.com/Lucypigr/21-RPG/actions/runs/52867565111) 建置及部署成功，託管環境 actions/upload-artifact@v4 使用 Node 24 的相容警告未阻擋部署。main 仍為 574b060。[正式站](https://lucypigr.github.io/21-RPG/) 29 個公開檔案（含舊快取相依資源）逐位元組核對一致，version.txt 指向 3ef0351。WebKit 390×844 使用正式網址選燼刃、進入林間小徑和暫停成功，見英雄 155/155 及夜狼 100%。其餘完整流程驗收在本機建置執行，iPhone 真機待實測。
+
+## 2026-12-31（台灣）· 0.4 第一幕人工作畫與動畫
+
+用 LuizMelo、Ansimuz、mmorwynn／Quaternius 及既有合法 UI 素材重整首頁、探索、召喚、編隊、裝備、承襲、戰場與戰報。英雄及敵人共用腳底基準與五組逐格動作。保留原自動戰鬥與存檔。移除舊生成圖及其匯入腳本，在 AGENTS.md 和 docs/ART.md 固定後續禁用規範。素材授權、動物渲染與受擊動作限制見 ASSET_CREDITS.md。支出 NT$0。驗收方法與測試時序問題見 docs/ACCEPTANCE.md。未指定 Notion 專案日誌頁，本節供回填。

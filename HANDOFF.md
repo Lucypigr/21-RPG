@@ -27,3 +27,7 @@
 ### 0.3 正式版（2026-12-31 台灣）
 
 目前[公開入口](https://lucypigr.github.io/21-RPG/) 已驗證為 3ef0351，gh-pages 25c4917，[部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/52867565111)。其後日誌提交不更新遊戲。WebKit 六人 1× 複核 35.5 FPS、P95 32 ms，低於 0.2 的 44.4 FPS。後續優先檢查真機滿編幀時間、密集浮字與掌溫。
+
+## 0.4 第一幕（2026-12-31 台灣）
+
+從 feat/fatecards-act1 的 ca9e710 接續，正式站原為 3ef0351。使用者已授權推送此分支和發布 gh-pages，維持 main 不變。第一幕止於低語森林，六個可上陣位置，兩格仍保留。Phaser 3.90、數值、技能與 fatecards-act1-v1 不變。舊版 AI 圖禁止復用或加工。後續先看 AGENTS.md、docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md，正常建置使用 git 內的成品即可。重製動物需另外取得原始包。角色、場景和戰鬥修改在 tools/atlas.mjs、tools/effects.mjs、src/stage.ts，介面在 src/main.ts 及 src/style.css。正式站試玩請直接用同一 Safari 網站來源，沿用原檔。保留 iPhone 實機橫直向、長時間幀率和密集命中可讀性待核對。

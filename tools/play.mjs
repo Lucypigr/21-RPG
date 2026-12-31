@@ -29,11 +29,22 @@ try {
   const state = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem("fatecards-act1-v1")));
   const tap = async (a) => {
+    const writes = /^(deal|stand|draw|pick|feed|go|gear|next)(:|$)/.test(a);
+    const prior = writes ? (await state()).rev : null;
     await p
       .locator('[data-act="' + a + '"]')
       .first()
       .tap();
-    await p.waitForTimeout(100);
+    if (writes) {
+      await p.waitForFunction(
+        (rev) =>
+          JSON.parse(localStorage.getItem("fatecards-act1-v1")).rev > rev,
+        prior,
+        { timeout: 8000 },
+      );
+    } else if (a.startsWith("start:")) {
+      await p.locator(".map").waitFor();
+    } else await p.waitForTimeout(100);
   };
   const shot = async (a) => {
     await p.waitForTimeout(480);
@@ -83,11 +94,30 @@ try {
       if (n === 0) {
         const original = r.slots.indexOf(1),
           empty = r.slots.indexOf(0);
+        // navigator.locks may resolve after the touch has returned. Do not replay the tap.
+        const waitForMove = async (index) => {
+          const started = Date.now();
+          await p.waitForFunction(
+            (i) =>
+              JSON.parse(localStorage.getItem("fatecards-act1-v1")).slots[i] ===
+              1,
+            index,
+            { timeout: 3500 },
+          );
+          console.log(
+            "move confirmed",
+            index,
+            Date.now() - started,
+            "ms after tap helper",
+          );
+        };
         await tap("cell:" + original);
         await tap("cell:" + empty);
+        await waitForMove(empty);
         assert.equal((await state()).slots[empty], 1);
         await tap("cell:" + empty);
         await tap("cell:" + original);
+        await waitForMove(original);
         assert.deepEqual((await state()).slots, r.slots);
       }
       for (let i = 0; i < 3; i++) if (r.gear[i] === 0) await tap("gear:1:" + i);

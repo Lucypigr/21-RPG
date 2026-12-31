@@ -12,12 +12,15 @@ const css = read(html.match(/href="([^"]+css)"/)[1]).replace(
 );
 const code = read(html.match(/src="([^"]+js)"/)[1])
   .replaceAll(/"\.\/(art\/\w+\.png)"/g, (_, path) => JSON.stringify(data(path)))
-  .replace(/src="\.\/\$\{([\w$]+)\}\.png"/, 'src="${offlineUnits[$1]}"')
+  .replace(
+    /src="\.\/art\/unit\$\{([\w$]+)\}\.png"/,
+    'src="${offlineUnits[$1]}"',
+  )
   .replaceAll("</script", "<\\/script");
 if (
   !code.includes("offlineUnits[") ||
   code.includes("./art/") ||
-  !css.includes("data:image/webp") ||
+  !css.includes("data:image/png") ||
   css.includes("url(../")
 )
   throw Error("Unexpected build format");
@@ -28,7 +31,9 @@ const combined = html
     "</body>",
     () =>
       '<script type="module">const offlineUnits=' +
-      JSON.stringify(Array.from({ length: 10 }, (_, i) => data(i + ".png"))) +
+      JSON.stringify(
+        Array.from({ length: 10 }, (_, i) => data("art/unit" + i + ".png")),
+      ) +
       ";" +
       code +
       "</script><!--" +

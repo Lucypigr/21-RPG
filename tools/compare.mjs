@@ -49,7 +49,7 @@ const html = Object.entries(views)
       .map(
         (v, i) =>
           "<figure><figcaption>" +
-          (i ? "v0.3" : "v0.2") +
+          (i ? "v0.4" : "v0.3") +
           '</figcaption><img src="' +
           data(
             "evidence/" +
@@ -65,7 +65,7 @@ const html = Object.entries(views)
   })
   .join("");
 writeFileSync(
-  "../Fatecards-v03-compare.html",
+  "../Fatecards-v04-compare.html",
   '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>命牌 ‧ 第一幕畫面對照</title><style>body{background:#0e1021;color:#fff1d5;font:16px/1.6 sans-serif;text-align:center;margin:12px auto;max-width:820px}section{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}h2{width:100%;margin:28px 0 0;color:#ffdb93}figure{margin:0;width:48%}img{width:100%;max-width:390px}figcaption{padding:8px}</style><h1>命牌 ‧ 第一幕</h1><p>Chromium 390 × 844　·　種子 3<br>單人戰使用同種子新局，雙人及首領依相同舊存檔在約 2.7 秒取樣</p>' +
     html +
     "</html>",

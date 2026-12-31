@@ -55,7 +55,7 @@ function save() {
 window.addEventListener("storage", (e) => {
   if (e.key === key) location.reload();
 });
-const img = (k: number) => `<img src="./${k}.png" alt="${names[k]}">`;
+const img = (k: number) => `<img src="./art/unit${k}.png" alt="${names[k]}">`;
 const btn = (a: string, label: string, c = "", disabled = false) =>
   `<button data-act="${a}" class="${c}" ${disabled ? "disabled" : ""}>${label}</button>`;
 const primary = (a: string, label: string, d = false) =>
@@ -69,7 +69,7 @@ function card(id: number, index: number) {
     r = rank(id),
     corner = textCard(id).slice(1) + "<br>" + sym;
   const offset = index - (s.hand.length - 1) / 2;
-  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? img([0, 4, 3][r - 11]) : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
+  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
 }
 const icon = (i: number) =>
   `<i class="ico" style="--i:${i}" aria-hidden="true"></i>`;
@@ -85,6 +85,8 @@ const rule = (t: string) => `<div class="rule">${t}</div>`;
 const hero = (id: number) => s.party.find((h) => h.id === id)!;
 const label = (h: Hero) => names[h.k] + " #" + h.id;
 const crew = () => s.slots.filter((v) => v > 0).map(hero);
+const actor = (k: number) =>
+  `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
 const face = (k: number) => `<div class="face">${img(k)}</div>`;
 const motes = () =>
   '<div class="motes">' +
@@ -98,7 +100,7 @@ const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs>
 function home() {
   return `<article class="home">${motes()}<aside>${mute()}</aside>
 <div class="logo">${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<footer>${raw ? primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
 }
 function choice(k: number, a: string, h?: Hero) {
   return btn(
@@ -111,7 +113,7 @@ function choice(k: number, a: string, h?: Hero) {
 function choose() {
   return (
     title("選擇旅伴") +
-    `<section class="choose">${rule("誰將陪你踏上旅途？")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選擇一位，其他旅伴可透過命牌召喚。</small></section>`
+    `<section class="choose">${rule("選擇一位初始英雄")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選擇一位，其他旅伴可透過命牌召喚。</small></section>`
   );
 }
 function map() {
@@ -119,10 +121,10 @@ function map() {
     c = crew(),
     type = ["普通", "普通", "精英", "營地", "首領"];
   return `<article class="map"><div class="vista">${title("低語森林", "home")}<div class="resource"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${c.length}/6</span></div>${motes()}
-<div class="cast">${c.map((h) => img(h.k)).join("")}</div></div>
+<div class="cast">${c.map((h) => actor(h.k)).join("")}</div></div>
 <section class="camp"><div class="path">${type.map((t, i) => `<div class="${i === n ? "here" : i < n ? "past" : ""}"><span>${i < n ? "✓" : icon([0, 0, 1, 7, 8][i])}</span>${t}</div>`).join("")}</div>
 <p role="status" class="notice ${s.note.includes("承襲") ? "soul" : s.note.includes("爆牌") ? "warn" : ""}">${s.note}</p>
-<div class="panel encounter"><div><small>第 ${n + 1} 站　·　${type[n]}</small><h2>${route[n]}</h2>${foes[n].map((k) => names[k]).join("、") || "全員療傷，獲得兩張券"}</div>${n === 3 ? icon(7) : img(foes[n][0])}</div>
+<div class="encounter"><div><small>第 ${n + 1} 站　·　${type[n]}</small><h2>${route[n]}</h2>${foes[n].map((k) => names[k]).join("、") || "全員療傷，獲得兩張券"}</div>${n === 3 ? icon(7) : img(foes[n][0])}</div>
 <div class="pair">${btn("deal", icon(3) + "命牌召喚", "", !s.tickets || s.party.length >= 12)}${btn("team", icon(4) + "編隊養成")}</div>
 ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", s.party.length >= 12) : ""}
 ${primary("go", icon(n === 3 ? 7 : 0) + (n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥"))}
@@ -217,13 +219,13 @@ function team() {
         );
   return (
     title("編隊養成") +
-    `<section class="team"><div class="formation"><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
+    `<section class="team"><div class="formation"><div class="lineup"><b>出戰陣容</b><span>${crew().length} / 6</span></div><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
  <div class="grid"><span>前排</span>${s.slots.slice(0, 4).map(cell).join("")}<span>後排</span>${s.slots
    .slice(4)
    .map((id, i) => cell(id, i + 4))
    .join("")}</div></div>
  ${reserve.length ? '<div class="reserve">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v))).join("") + "</div>" : ""}
- <div class="detail job${h.k} q${h.q}"><div class="portrait">${img(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]}</em>
+ <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="520" value="${h.xp}"></meter>
  <p>${skills[h.k]}</p><small>${traits[h.t]}</small></div>
  ${h.birth.length ? "<small>出生牌　" + h.birth.map(textCard).join(" ") + "</small>" : ""}</div>
@@ -258,7 +260,16 @@ function team() {
 }
 function report() {
   const rows = s.summary.split("\n");
-  return `<article class="report"><div class="vista">${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? "破曉之誓" : "戰鬥勝利"}</h1></div><section>
+  return `<article class="report ${s.phase === "lost" ? "defeat" : ""}"><div class="vista">${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? "破曉之誓" : "戰鬥勝利"}</h1>${
+    s.phase === "lost"
+      ? ""
+      : '<div class="survivors">' +
+        crew()
+          .filter((h) => !h.hurt)
+          .map((h) => actor(h.k))
+          .join("") +
+        "</div>"
+  }</div><section>
 ${rule(s.note)}<small>召喚 ${s.hits} / ${s.draws}　·　承襲 ${s.fed} 次</small>
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
     .map(
