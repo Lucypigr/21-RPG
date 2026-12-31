@@ -84,3 +84,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 守衛、劍士與赤角屠夫等出手改為命中時展開刀光。保留亮邊，減少遮住前後排的實色區域。延用已登記授權的人工作品，沒有新增費用、AI 圖像或玩法更動。
 - tools/atlas.mjs 重製圖集，tools/sweep-frames.mjs 可重現前後畫格。建置、型別、43 項測試、1,200 格圖集及 9 名角色的出手時機檢查通過。仍有角色共用動作、群攻交錯與 WebKit 長幀。iPhone 及使用者主觀驗收待確認。未定位 Notion 專案日誌頁。
 - [程式 c789a00](https://github.com/Lucypigr/21-RPG/commit/c789a00) 已推送 feat/fatecards-act1。[gh-pages edd7d42](https://github.com/Lucypigr/21-RPG/commit/edd7d42) [部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53004159773)，44 個線上檔案比對一致。[八對六試玩](https://lucypigr.github.io/21-RPG/?trial=eight) 與單人流程通過，回首頁可繼續原存檔。正式站 Linux WebKit 390×844 單人 16.1 FPS、八對六 14.2 FPS，P95 分別為 176、131 ms。仍待 iPhone 實測與美術驗收。
+
+### 2027-01-01 · G02 小隊行進 0.5.7
+
+- 依玩家回饋取消人數縮放與單挑站位鎖定。1～3 名英雄沿原陣形朝怪物走近，再由原有 AI 接手。首領保留原體型。調整特效比例，單挑受傷後可見血條。
+- src/stage.ts 僅調整演出，保留 20 Hz 戰鬥、存檔和既有授權素材。tools/march.mjs 驗證實際繪圖比例、八格步行、前進方向、暫停及倍速切換。iPhone 實機與美術感受仍待玩家確認。

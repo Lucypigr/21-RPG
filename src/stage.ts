@@ -44,7 +44,6 @@ export function stage(
     life = document.getElementById("enemyhp")!;
   const b = battle(s),
     n = b.units.length,
-    duel = n <= 3,
     reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let paused = false,
     speed = 1,
@@ -62,7 +61,7 @@ export function stage(
   const actors = b.units.map((u) => {
     const x = (u.x + 20) / 1.5,
       y = u.y;
-    const scale = duel ? 4 : u.k === 9 ? 2.7 : n <= 7 ? 2.5 : 2;
+    const scale = u.k === 9 ? 2.7 : 2;
     return {
       u,
       x,
@@ -104,18 +103,13 @@ export function stage(
   const count = n - foes.length;
   status.textContent =
     "我方 " + count + " 人　對陣　" + foes.length + " 名敵人";
-  // Presentation has a shorter depth axis than the formation editor. Preserve
-  // left/right and depth ordering, with a closer lens for a duel.
+  // Use the same world scale and formation projection for every party.
   function block() {
     const active = actors.filter((a) => a.u.hp);
     for (const a of active) {
       const u = a.u;
       a.dx = clamp((u.x + 20) / 1.5, 56, 424);
-      a.dy = duel
-        ? 397 + (u.y - 330) * 0.16
-        : clamp(239 + (u.y - 128) * 0.69, 239, 533);
-      if (duel && u.id > 0) a.dx = Math.min(a.dx, 173);
-      if (duel && u.id < 0) a.dx = Math.max(a.dx, 307);
+      a.dy = clamp(239 + (u.y - 128) * 0.69, 239, 533);
     }
     // Inverse mass is lower for a standing combatant than a runner.
     for (let p = 0; p < 6; p++)
@@ -143,8 +137,17 @@ export function stage(
       }
   }
   block();
+  // Walk in as a formation, then start the unchanged deterministic encounter.
+  // Allow the rear guard to enter from the edge without hiding the whole party.
+  const allies = actors.filter((a) => a.u.id > 0);
+  const approach =
+    count <= 3 && !reduce
+      ? clamp(Math.min(...allies.map((a) => a.dx)) - 36, 48, 128)
+      : 0;
+  const stride = 0.08;
+  let marching = approach / stride;
   for (const a of actors) {
-    a.x = a.dx;
+    a.x = a.dx - (a.u.id > 0 ? approach : 0);
     a.y = a.dy;
   }
   function contact(e: Fight["events"][number]) {
@@ -241,7 +244,7 @@ export function stage(
           : a.u.id < 0
             ? "#fff1bf"
             : "#ffac8c",
-      scale: dot ? 0.65 : special ? (n > 7 ? 1.1 : 2.05) : n > 7 ? 0.95 : 1.32,
+      scale: dot ? 0.65 : special ? 1.1 : 0.95,
       dir: source.z,
       crit,
       x,
@@ -285,7 +288,7 @@ export function stage(
       dx = a.dx - a.x,
       dy = a.dy - a.y,
       d = Math.hypot(dx, dy);
-    const step = Math.min(dt * 0.17, d);
+    const step = Math.min(dt * (b.time === 0 ? stride : 0.17), d);
     if (u.hp && d > 0.05) {
       a.x += (dx * step) / d;
       a.y += (dy * step) / d;
@@ -310,8 +313,8 @@ export function stage(
           ? 16 + Math.min(4, Math.floor(wind * 5))
           : age < 205
             ? 24 + Math.floor(age / 26)
-            : u.moving || d > 4
-              ? 8 + (Math.floor(a.step / (scale * 2.2)) % 8)
+            : u.moving || d > 4 || (marching > 0 && u.id > 0)
+              ? 8 + (Math.floor(a.step / (scale * 3.2)) % 8)
               : reduce
                 ? 0
                 : Math.floor(now / 124 + u.k) % 8;
@@ -410,7 +413,7 @@ export function stage(
       if (!u.hp) return;
       const x = px - 23,
         y = py - round(scale * (u.k === 5 ? 30 : 45)) - 10;
-      if (!duel && u.hp < u.max) {
+      if (u.hp < u.max) {
         g.fillStyle = "#150f22";
         g.fillRect(x - 1, y - 1, 48, 6);
         g.fillStyle = u.id > 0 ? "#77f8ce" : "#ff7863";
@@ -509,7 +512,7 @@ export function stage(
                   : [33, (now % 870) / 870];
           g.save();
           g.translate(round(x), round(y));
-          const zoom = n > 7 ? 1.5 : 2;
+          const zoom = 1.5;
           g.scale(-facing * zoom, zoom);
           g.drawImage(
             hitsheet,
@@ -677,7 +680,9 @@ export function stage(
         if (!b.end) measure?.(elapsed);
         now += dt * speed;
         if (!b.end) {
-          rest += dt * speed;
+          const travel = Math.min(marching, dt * speed);
+          marching -= travel;
+          rest += dt * speed - travel;
           while (rest >= 50 && !b.end) {
             rest -= 50;
             advance();
@@ -686,7 +691,8 @@ export function stage(
         for (const a of actors) update(a, dt * speed);
         if (shown !== Math.floor(b.time / 2)) {
           shown = Math.floor(b.time / 2);
-          clock.textContent = (shown / 10).toFixed(1) + " s";
+          clock.textContent =
+            marching > 0 ? "行進中" : (shown / 10).toFixed(1) + " s";
           const foe = foes.find((a) => a.u.hp)?.u,
             ratio = foe ? foe.hp / foe.max : 0;
           if (foe && enemy.textContent !== names[foe.k])

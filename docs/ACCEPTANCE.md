@@ -303,3 +303,10 @@ WebKit 比較使用相同靜態伺服器設定，先新後舊。執行期間另�
 | 正式站 Linux WebKit 390×844 | 16.1 / 176 ms | 14.2 / 131 ms |
 
 WebKit 仍明顯掉幀，未驗證 iPhone。0.5.5 與 0.5.6 同場景每 50 ms 擷取戰場畫布，可比較刀光遮擋與命中時機，不能據此評估實際 FPS。相較 Steam 預告，角色招式差異、群戰辨識和動作流暢度仍需改善。主觀驗收待玩家確認。
+
+### 2027-01-01 · 0.5.7
+
+npm run check、npm run build、npm test（5 套 43 項）、node tools/art-check.mjs（1,200 格）、node tools/march.mjs 通過。使用 tools/sweep-frames.mjs 比對舊版與新版單人開場，逐段檢視起步、接近、攻擊與受擊。以固定時鐘擷取 20 Hz 戰場畫布，不能推論裝置 FPS。
+- 以 map4.json 的副本調整名單，從「繼續」確認二人、三人顯示行進中並進入自動戰鬥，四人直接計時，開啟減少動態效果時單人亦直接計時。
+- 本機 Chromium 390×844 錄影試玩，單人 57.7 FPS、八人 41.3 FPS，P95 17、50 ms。WebKit 320×568 單人 28.9 FPS、八人 17.8 FPS，P95 74、133 ms。測試含 1× 切換至 4×，部分時段與其他驗證並行。WebKit 仍有長幀，非 iPhone 實測。
+- Chromium 390×844 和 WebKit 320×568 的兩場試玩與存檔隔離測試均通過。普通入口另跑 tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts、tools/play.mjs chromium 3 390。通過拖曳與換位、技能與旋轉、影僕同步、第一幕通關及重開。
