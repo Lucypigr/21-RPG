@@ -116,7 +116,7 @@ const hero = (id: number) => s.party.find((h) => h.id === id)!;
 const label = (h: Hero) => names[h.k] + " #" + h.id;
 const crew = () => s.slots.filter((v) => v > 0).map(hero);
 const actor = (k: number) =>
-  `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k < 5 ? k : k - 5}"></i>`;
+  `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
 const face = (k: number) => `<div class="face">${img(k)}</div>`;
 const motes = () =>
   '<div class="motes">' +
@@ -156,7 +156,7 @@ function field() {
  <div class="scout">${moving && active ? "左側後方　·　右側前線　｜　點選或拖曳" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
  <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
- ${foes.map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${img(k)}</div>`).join("")}
+ ${foes.map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${actor(k)}</div>`).join("")}
  ${crew()
    .map(
      (h) =>

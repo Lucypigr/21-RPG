@@ -40,3 +40,11 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 |LuizMelo [Evil Wizard 2](https://luizmelo.itch.io/evil-wizard-2)|evil-wizard-2.zip|assets/studio/shadow，霜刻賢者、旅燈牧者，調色、冰晶及燈具|
 
 月潮劍客、熔甲護衛、巡夜斥候、泉靈醫者、雷紋行者、幽影召魂者、餘暉祈者沿用上列 0.4 的 Hero Knight、Fantasy Warrior、Huntress 2、Evil Wizard 及 Wizard Pack 骨架畫格。影僕沿用翼魔逐格動作。新增裝備與輪廓由 tools/atlas.mjs 用一般繪圖程式組合，沒有新增第三方生成服務。動作母版重用，並非每位英雄都獨立重新繪製。tools/effects.mjs 為 15 名新英雄繪製八幀技能效果。介面分類符記由 src/main.ts 繪製，音效由 src/sound.ts 合成。沿用已核對的 UI、動物及 Ansimuz 素材與原限制。正式 PNG 版本見 assets/PUBLISHED.sha256。
+
+## 0.5.2 · 低語森林戰鬥
+
+沿用上表 [Luis Zuno（Ansimuz）Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 17896595 免費包，原檔雜湊見 assets/SOURCES.sha256，2026-12-31 再次核對相同封包。[CC0 授權](assets/studio/Ansimuz-license.pdf) 允許改作、商用與散布。以下檔案皆在該包 Legacy Collection/Assets 下，非生成式圖片。
+
+- TinyRPG/Environments/Top-Down-Forest/PNG/top-down-forest-tileset.png 存為 meadow.png。擷取松樹、植被及石塊，搭配原林道與程式繪製的草地明暗，組成 causeway.png。
+- Explosions and Magic/Grotto-escape-2-FX/spritesheets 下 slash-horizontal、slash-upward、electro-shock、energy-smack、fire-ball 五張 PNG 保留原名。Warped shooting fx/hits/Hits-2/spritesheet.png 存為 spark.png。以最近鄰取樣、重新調色，與保留的 Ground Explosion、EnemyDeath 及英雄技能符記組成 impacts.png 和 bolts.png。
+- 戰士沿用 LuizMelo 來源，野獸沿用 mmorwynn 授權的遊戲內圖集。調整亮度、調色階、盾牌和待機圖集，不公開動物原始包。Slotbound 僅供檢視構圖和動畫節奏，沒有使用其圖片、音樂或程式。

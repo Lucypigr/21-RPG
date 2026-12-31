@@ -59,3 +59,7 @@
 - 核心見 src/core/field.ts、battle.ts、run.ts，顯示見 main.ts、stage.ts、style.css。測試見 tests/field.test.ts、tools/field.mjs 與 docs/ACCEPTANCE.md。保留 NT$0、禁生成式圖片、每階段同步美術及工程自主權。未開始 G03。
 
 0.5.1 正式站 https://lucypigr.github.io/21-RPG/ 已核對。程式 ca82155、gh-pages 1252e67、Pages run 52976207378 成功。文件回填不改部署內容。後續優先檢查 iPhone 滿編幀時間，WebKit 模擬的短測有退步，數據詳見 docs/ACCEPTANCE.md。
+
+## G02 戰鬥修訂 0.5.2（最新接續）
+
+基準 a652952，原正式版 ca82155。沿用 0.5.1 的存檔、養成、20 Hz 判定與自由站位。從遊戲續玩，至首領前營火補給開啟親衛挑戰，返回後開戰；或直接開始新局測試單人戰鬥。程式在 src/stage.ts、main.ts、style.css，素材重製與驗收看 docs/ART.md、docs/ACCEPTANCE.md。不得將舊版 20 列待機圖混入新版。每個里程碑持續檢查配件與快動作對位、多人命中重疊及 iPhone 效能。沒有開啟 G03。

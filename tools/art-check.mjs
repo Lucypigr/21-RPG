@@ -83,3 +83,29 @@ console.log(
   images.length,
   "reviewed PNGs, 1000 nonempty frames, 125 animated sequences",
 );
+// Catch a shifted party row or missing phases before the first tap on a phone.
+for (const [name, w, h, rows] of [
+  ["party", 72, 64, Array.from({ length: 25 }, (_, i) => i)],
+  ["impacts", 64, 64, Array.from({ length: 26 }, (_, i) => i)],
+  ["bolts", 64, 32, [1, 2, 4, 6, 7, 9]],
+]) {
+  const im = await loadImage("dist/art/" + name + ".png");
+  assert.equal(im.width, w * 8);
+  assert.equal(im.height, h * (rows.at(-1) + 1));
+  const g = createCanvas(w, h).getContext("2d");
+  for (const row of rows) {
+    const poses = new Set();
+    for (let i = 0; i < 8; i++) {
+      g.clearRect(0, 0, w, h);
+      g.drawImage(im, i * w, row * h, w, h, 0, 0, w, h);
+      const data = g.getImageData(0, 0, w, h).data;
+      assert(
+        data.some((v, j) => j % 4 === 3 && v),
+        name + " empty " + row + " frame " + i,
+      );
+      poses.add(createHash("sha256").update(data).digest("hex"));
+    }
+    assert(poses.size > 1, name + " static " + row);
+  }
+  console.log(name, rows.length, "animated rows");
+}

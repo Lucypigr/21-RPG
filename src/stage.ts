@@ -14,12 +14,6 @@ const clamp = Phaser.Math.Clamp;
 const dir = (u: Unit) => (u.id > 0 ? 1 : -1);
 export function stage(s: Run, done: (b: Fight) => void) {
   const b = battle(s);
-  const offsets = Array.from({ length: 45 * 16 }, (_, i) => {
-    const j = i % 16,
-      r = (Math.floor(i / 16) + 1) * 12;
-    const angle = ((j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI) / 8;
-    return { x: -Math.cos(angle) * r, y: Math.sin(angle) * r };
-  });
   const slots = s.slots.filter((id) => id > 0),
     opposition = opponents(s);
   const duel = slots.length <= 2 && opposition.length === 1;
@@ -80,15 +74,13 @@ export function stage(s: Run, done: (b: Fight) => void) {
           const i = u.id < 0 ? enemyIndex++ : 0;
           const { x, y } = position(u),
             size = duel
-              ? 2.35
-              : opposition.length === 6
-                ? u.k === 9
-                  ? 2.25
-                  : 1.73
-                : u.k === 9
-                  ? 2.7
-                  : u.k === 8
-                    ? 2.5
+              ? 3
+              : u.k === 9
+                ? 2.55
+                : opposition.length === 6
+                  ? 1.86
+                  : b.units.length <= 6
+                    ? 2.35
                     : 2;
           const bolt = sc.add
             .image(0, 0, "bolt")
@@ -138,6 +130,9 @@ export function stage(s: Run, done: (b: Fight) => void) {
             hud,
             size,
             death: -1,
+            stride: 0,
+            running: false,
+            facing: dir(u),
             echo: undefined as Phaser.GameObjects.Sprite | undefined,
             stun: -1,
             release: -1,
@@ -176,12 +171,15 @@ export function stage(s: Run, done: (b: Fight) => void) {
           to: number,
           value: number,
           label: string,
+          reason: string,
         ) => {
           const f = byId.get(to)!,
             actor = byId.get(who)!,
-            k = value < 0 ? 4 : actor.u.r;
-          actor.release = now;
-          if (value > 0) f.stun = now;
+            lingering = ["燃燒", "流血", "毒傷"].includes(reason),
+            special = actor.u.special && actor.release === now && !lingering,
+            k = reason === "護盾抵擋" ? 3 : value < 0 ? 4 : actor.u.r;
+
+          if (value > 0 && !lingering) f.stun = now;
           const effect = pool[at++ % pool.length];
           const lane =
             [0, 1, 2, 3].find(
@@ -200,25 +198,29 @@ export function stage(s: Run, done: (b: Fight) => void) {
           effect.k =
             value > 0 && !f.u.hp
               ? 10
-              : actor.u.special && actor.u.k >= 10
-                ? actor.u.k + 1
-                : value > 0 && k === 4
-                  ? 3
-                  : k;
+              : lingering
+                ? 2
+                : special && actor.u.k >= 10
+                  ? actor.u.k + 1
+                  : value > 0 && k === 4
+                    ? 3
+                    : k;
           effect.y = Math.max(
             65,
             f.y - f.size * 48 - 34 - 31 * Math.floor(lane / 2),
           );
           effect.burst
             .setPosition(f.x, f.y - f.size * 21)
-            .setScale(f.size * (actor.u.special ? 1.02 : 0.72))
+            .setFlipX(actor.x > f.x)
+            .setAlpha(lingering ? 0.6 : 0.92)
+            .setScale(f.size * (lingering ? 0.36 : special ? 0.87 : 0.61))
             .setVisible(true);
           effect.label
             .setText(label)
             .setColor(value < 0 ? "#85ffb9" : to < 0 ? "#fff0bb" : "#ffa592")
             .setPosition(f.x + (lane % 2 ? 27 : -24), effect.y)
             .setVisible(true);
-          if (now - lastSfx > 52) {
+          if (!lingering && now - lastSfx >= 45) {
             sound(
               value < 0
                 ? "heal"
@@ -232,7 +234,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
             );
             lastSfx = now;
           }
-          if (!reduce && actor.u.special && (k >= 8 || k === 0 || k === 1))
+          if (!reduce && special && (k >= 8 || k === 0 || k === 1))
             sc.cameras.main.shake(105, k >= 8 ? 0.006 : 0.003);
         };
         let layoutTick = -1;
@@ -244,10 +246,22 @@ export function stage(s: Run, done: (b: Fight) => void) {
             elapsed += Math.min(100, dt) * speed;
             while (elapsed >= 50 && !b.end) {
               elapsed -= 50;
+              // Resolve the release once per swing, including misses and area attacks.
+              for (const f of figures)
+                if (f.u.hp && f.u.wind === 1) f.release = now;
+                else if (
+                  f.u.hp &&
+                  f.u.wind === 4 &&
+                  !f.u.special &&
+                  [2, 7].includes(f.u.r)
+                )
+                  sound("release");
               tick(b);
               for (const e of b.events) {
                 const u = byId.get(e.who)!.u;
-                if (e.value) impact(e.who, e.to, e.value, e.label);
+                if (e.value) impact(e.who, e.to, e.value, e.label, e.reason);
+                else if (e.reason === "護盾抵擋")
+                  impact(e.who, e.to, 0, "擋", e.reason);
                 else {
                   status.textContent = names[u.k] + "　·　" + e.label;
                   if (u.k === 9) sound("danger");
@@ -266,46 +280,50 @@ export function stage(s: Run, done: (b: Fight) => void) {
           // The simulation can move actors only once per tick.
           if (layoutTick !== b.time) {
             layoutTick = b.time;
-            const order = figures
-              .filter((f) => f.u.hp)
-              .sort((a, b) => b.u.x - a.u.x);
-            // Local spacing in the presentation layer only.
-            const placed: { x: number; y: number }[] = [];
-            for (const f of order) {
-              const dest = position(f.u);
-              const gap = duel ? 123 : 95;
-              const free = (x: number, y: number) =>
-                placed.every(
-                  (p) => (p.x - x) ** 2 + (p.y - y) ** 2 >= gap * gap,
-                );
-              if (!free(dest.x, dest.y)) {
-                // Find the closest clear silhouette, including at the edges.
-                for (const offset of offsets) {
-                  const x = dest.x + offset.x,
-                    y = dest.y + offset.y;
-                  if (
-                    x >= 50 &&
-                    x <= 430 &&
-                    y >= 120 &&
-                    y <= 553 &&
-                    free(x, y)
-                  ) {
-                    dest.x = x;
-                    dest.y = y;
-                    break;
-                  }
+            // Relax pairs together. A target change must never reorder the whole formation.
+            const active = figures.filter((f) => f.u.hp);
+            for (const f of active) {
+              const p = position(f.u);
+              f.dest.x += (p.x - f.dest.x) * 0.19;
+              f.dest.y += (p.y - f.dest.y) * 0.19;
+            }
+            for (let pass = 0; pass < 5; pass++) {
+              for (let j = 0; j < active.length; j++) {
+                const a = active[j];
+                for (let h = 0; h < j; h++) {
+                  const b = active[h];
+                  const gap = duel
+                    ? 142
+                    : Math.min(102, 24 * (a.size + b.size));
+                  const dx = a.dest.x - b.dest.x || 0.01,
+                    dy = a.dest.y - b.dest.y;
+                  const distance = Math.sqrt(dx * dx + dy * dy);
+                  if (distance >= gap) continue;
+                  const push = ((gap - distance) / distance) * 0.5;
+                  a.dest.x += dx * push;
+                  a.dest.y += dy * push;
+                  b.dest.x -= dx * push;
+                  b.dest.y -= dy * push;
                 }
               }
-              placed.push(dest);
-              f.dest = dest;
+              for (const { dest } of active) {
+                dest.x = clamp(dest.x, 52, 428);
+                dest.y = clamp(dest.y, 122, 550);
+              }
             }
           }
-          const blend = clamp((dt * speed) / 52, 0, 1);
           for (const f of figures) {
             if (!f.u.hp) continue;
-            const dest = f.dest;
-            f.x += (dest.x - f.x) * blend;
-            f.y += (dest.y - f.y) * blend;
+            const dx = f.dest.x - f.x,
+              dy = f.dest.y - f.y;
+            const distance = Math.hypot(dx, dy);
+            const step = Math.min(distance, Math.min(dt, 70) * speed * 0.145);
+            if (distance > 0.1) {
+              f.x += (step * dx) / distance;
+              f.y += (step * dy) / distance;
+              if (distance > 3 || f.u.moving) f.stride += step;
+            }
+            f.running = distance > 3 || f.u.moving;
           }
           const focus = figures.find((f) => f.u.id < 0 && f.u.hp > 0);
           if (
@@ -341,28 +359,28 @@ export function stage(s: Run, done: (b: Fight) => void) {
                   shadow.setVisible(true).setAlpha(0.44);
                 }
 
-                const w = duel ? 104 : u.k === 9 ? 96 : 74;
-                bar
-                  .fillStyle(0x161126)
-                  .fillRect(-w / 2 - 2, -2, w + 4, 10)
-                  .fillStyle(0x52243b)
-                  .fillRect(-w / 2, 0, w, 6)
-                  .fillStyle(u.id > 0 ? 0x34d8ab : 0xf35461)
-                  .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 6)
-                  .fillStyle(0xfff3c7, 0.65)
-                  .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 2);
-                for (let j = 1; j < 4; j++)
+                const w = duel ? 78 : u.k === 9 ? 74 : 50;
+                if (u.hp < u.max || u.k === 9)
                   bar
-                    .fillStyle(0x0f0e21, 0.64)
-                    .fillRect(Math.round(w * (j / 4 - 0.5)), 0, 2, 6);
-                bar
-                  .fillStyle(u.id > 0 ? 0x8fffe6 : 0xffb89c)
-                  .fillTriangle(-w / 2 - 8, 3, -w / 2 - 2, -1, -w / 2 - 2, 7);
+                    .fillStyle(0x151228, 0.93)
+                    .fillRect(-w / 2 - 2, -2, w + 4, 8)
+                    .fillStyle(0x532639)
+                    .fillRect(-w / 2, 0, w, 4)
+                    .fillStyle(u.id > 0 ? 0x58ebbd : 0xff7159)
+                    .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 4)
+                    .fillStyle(0xfff3c7, 0.55)
+                    .fillRect(-w / 2, 0, Math.ceil((w * u.hp) / u.max), 1);
               } else f.death = now;
             }
             const x = Math.round(f.x),
               y = Math.round(f.y),
-              z = dir(u);
+              aim = byId.get(u.target);
+            if (u.hp && u.wind && aim && Math.abs(aim.x - x) > 12)
+              f.facing = Math.sign(aim.x - x);
+            else if (u.hp && f.running && !u.wind && Math.abs(f.dest.x - x) > 2)
+              f.facing = Math.sign(f.dest.x - x);
+            const z = f.facing;
+            sprite.setFlipX(dir(u) !== z);
             const recovery = (now - f.release) * tempo;
             // Each source action occupies eight chronological cells. Contact is tied to the simulation event.
             let pose = 0;
@@ -392,7 +410,8 @@ export function stage(s: Run, done: (b: Fight) => void) {
                 );
             } else if (f.stun >= 0 && hitAge < 210)
               pose = 24 + Math.floor(hitAge / 27);
-            else if (u.moving) pose = 8 + (Math.floor((now * tempo) / 74) % 8);
+            else if (f.running)
+              pose = 8 + (Math.floor(f.stride / (size * 2.4)) % 8);
             else if (!reduce) pose = (Math.floor(now / 125) + u.k) % 8;
             if (f.frame !== pose) {
               sprite.setFrame((u.k >= 10 ? u.k - 10 : u.k) * 40 + pose);
@@ -401,23 +420,23 @@ export function stage(s: Run, done: (b: Fight) => void) {
             const target = byId.get(u.target);
             const strike =
               !reduce &&
-              pose >= 19 &&
+              pose >= 18 &&
               pose <= 23 &&
               [0, 3, 5, 8].includes(u.r) &&
               target;
             const arc =
               pose <= 20
-                ? 0.8 * clamp((3 - u.wind + elapsed / 50) / 3, 0, 1)
-                : clamp(1 - Math.max(0, recovery - 62) / 118, 0, 1);
+                ? clamp((3 - u.wind + elapsed / 50) / 3, 0, 1)
+                : clamp(1 - Math.max(0, recovery - 44) / 162, 0, 1);
             const leap = strike
-              ? clamp((strike.x - x - z * size * 35) * arc, -115, 115)
+              ? clamp(strike.x - x - z * size * 35, -65, 65) * arc
               : 0;
-            const sway = strike ? clamp((strike.y - y) * arc, -155, 155) : 0;
+            const sway = strike ? clamp(strike.y - y, -112, 112) * arc : 0;
             const hover =
               u.k === 6 && !reduce ? Math.round(6 * Math.sin(now / 190)) : 0;
             const footX = Math.round(x + leap),
               footY = Math.round(y + sway);
-            const hop = strike ? Math.round(12 * Math.sin(arc * Math.PI)) : 0;
+            const hop = strike ? Math.round(7 * Math.sin(arc * Math.PI)) : 0;
             const recoil =
               pose >= 24 && pose <= 31 && !reduce ? (32 - pose) * z : 0;
             if (u.k === 21) {
@@ -440,10 +459,10 @@ export function stage(s: Run, done: (b: Fight) => void) {
               .setAlpha((u.k === 6 ? 0.24 : 0.65) * sprite.alpha);
             shadow.setPosition(x + leap, y + 1 + sway);
             bar.setPosition(
-              x,
+              footX,
               Math.max(
                 10,
-                y -
+                footY -
                   Math.round(size * (u.k === 5 ? 33 : u.k === 9 ? 50 : 48)) -
                   13,
               ),
@@ -451,9 +470,9 @@ export function stage(s: Run, done: (b: Fight) => void) {
             if (!u.hp) continue;
             if (u.shield)
               fx.fillStyle(0x8aecff).fillRect(
-                bar.x - 36,
+                bar.x - 25,
                 bar.y - 5,
-                Math.min(72, (72 * u.shield) / u.max),
+                Math.min(50, (50 * u.shield) / u.max),
                 4,
               );
             if (u.slow || u.burn || u.poison || u.bleed || u.haste) {
@@ -476,29 +495,14 @@ export function stage(s: Run, done: (b: Fight) => void) {
               );
             }
             if (u.block)
-              fx.lineStyle(3, 0x8bdfff, 0.85).strokeEllipse(
-                x,
-                y - 22 * size,
-                49 * size,
-                53 * size,
-              );
+              fx.fillStyle(0x8bdfff).fillRect(bar.x - 31, bar.y - 2, 4, 8);
             if (!u.wind) continue;
             const v = byId.get(u.target)!;
             if (u.special) {
-              const r = size * 26;
-              fx.fillStyle(tint[u.k], 0.16).fillEllipse(x, y, 2 * r, r * 0.59);
-              fx.lineStyle(2, tint[u.k], 0.95)
-                .strokeEllipse(x, y, 2 * r, r * 0.59)
-                .strokeEllipse(x, y, r * 1.7, r * 0.47);
-              for (let m = 0; m < 6; m++) {
-                const a = (m * Math.PI) / 3 + (reduce ? 0 : now * 0.004);
-                const X = x + r * Math.cos(a),
-                  Y = y + r * 0.29 * Math.sin(a);
-                fx.fillStyle(tint[u.k])
-                  .fillTriangle(X - 4, Y, X, Y - 7, X + 4, Y)
-                  .fillStyle(0xfff0bc)
-                  .fillTriangle(X - 4, Y, X, Y + 6, X + 4, Y);
-              }
+              const w = reduce
+                ? 24
+                : Math.floor(30 * (1 - u.wind / (u.k === 9 ? 27 : 13)));
+              fx.fillStyle(tint[u.k]).fillRect(x - w, y + 6, 2 * w, 3);
               if (u.k === 9 || u.k === 8)
                 for (const ally of figures.filter(
                   (g) => g.u.hp && g.u.id > 0,

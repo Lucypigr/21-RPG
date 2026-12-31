@@ -1436,8 +1436,8 @@ main,
 .wanderer {
   display: block;
   aspect-ratio: 72/64;
-  background: url(/art/party.png) left calc(var(--job) * 5.26315789%) / 800%
-    2000%;
+  background: url(/art/party.png) left calc(var(--job) * 4.166666667%) / 800%
+    2500%;
   image-rendering: pixelated;
   animation: march 1s steps(8) infinite;
 }
@@ -2083,8 +2083,7 @@ main,
   border-radius: 100%;
   background: #080b19aa;
 }
-.pawn .wanderer,
-.pawn img {
+.pawn .wanderer {
   position: absolute;
   width: 145%;
   max-width: none;
@@ -2092,10 +2091,10 @@ main,
   left: -22.5%;
   image-rendering: pixelated;
 }
-.pawn.hostile img {
+.pawn.hostile .wanderer {
   width: 130%;
   left: -15%;
-  bottom: 20%;
+  bottom: 7%;
 }
 .pawn.hostile:before {
   border-color: #fc8664;
@@ -2339,7 +2338,7 @@ main,
     width: 110%;
     left: -5%;
   }
-  .pawn.hostile img {
+  .pawn.hostile .wanderer {
     width: 96%;
     left: 2%;
   }

@@ -91,8 +91,9 @@ function dress(c, k, m, i) {
   };
   const wave = Math.round(Math.sin(i * 0.785) * 3);
   if ([10, 13, 18, 23].includes(k)) {
-    const ox = (m === 2 ? 12 : 7) + wave;
-    c.translate(ox, 3);
+    // Keep the head and weapon visible through the action.
+    c.translate((m === 2 ? 16 : 11) + Math.round(wave * 0.5), 10);
+    c.scale(0.68, 0.68);
     const w = k === 13 ? 12 : k === 18 ? 8 : 9;
     shape(gold, -w, -10, 0, -14, w, -10, w - 1, 6, 0, 16, 1 - w, 6);
     shape("#283453", 3 - w, -8, 0, -11, w - 3, -8, w - 4, 5, 0, 12, 4 - w, 5);
@@ -222,7 +223,7 @@ const W = 144,
   oy = 86;
 const sheet = canvas(20 * W, 20 * H),
   reserve = canvas(25 * W, 24 * H),
-  idle = canvas(8 * 72, 20 * 64);
+  idle = canvas(8 * 72, 25 * 64);
 const poses = ["idle", "run", "attack", "hit", "death"];
 if (animals) {
   for (const [k, [folder, width, pivot, floor, zoom, dir]] of specs.entries()) {
@@ -305,7 +306,7 @@ if (animals) {
             );
           }
           for (let ch = 0; ch < 3; ch++)
-            a[j + ch] = rgb[ch] * 1.06 + [3, 3, 8][ch];
+            a[j + ch] = Math.round((rgb[ch] * 1.1 + [5, 4, 9][ch]) / 6) * 6;
           a[j + 3] = 255;
         }
         // Outline only exterior neighbours. Preserve the artist's internal forms.
@@ -331,7 +332,7 @@ if (animals) {
           reserve.drawImage(cel.canvas, (p % 25) * W, Math.floor(p / 25) * H);
         } else
           sheet.drawImage(cel.canvas, (n % 20) * W, Math.floor(n / 20) * H);
-        if ((k < 5 || k >= 10) && !m)
+        if (!m)
           idle.drawImage(
             cel.canvas,
             ox - 36,
@@ -339,7 +340,7 @@ if (animals) {
             72,
             64,
             i * 72,
-            (k < 5 ? k : k - 5) * 64,
+            k * 64,
             72,
             64,
           );
@@ -370,95 +371,80 @@ else
   console.log(
     "Reusing packaged game sprites. Set FOREST_ANIMALS for source rebuild.",
   );
-// Pixel stage. Use authored forest edges and terrain samples around a mossy stone causeway.
-const court = canvas(192, 300);
-court.drawImage(ground, 0, 0, 240, 224, 0, -64, 192, 179);
-let seed = 192;
-const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-// Assemble a perspective floor from the road's grass and earth, interspersed with worn paving.
-for (let y = 110; y < 300; y += 4) {
-  for (let x = -12; x < 192; x += 19) {
-    const edge = Math.abs(x - 87) / (66 + (y - 110) * 0.25);
-    const grass = rng() < Math.pow(edge, 3) * 0.63;
-    court.drawImage(
-      ground,
-      grass ? 95 + Math.floor(15 * rng()) : 42 + Math.floor(28 * rng()),
-      204 + Math.floor(15 * rng()),
-      22,
-      5,
-      x,
-      y,
-      24,
-      5,
-    );
+// A shaded clearing. Keep the high-contrast tree line outside the fighting space.
+const court = canvas(240, 375);
+const wood = await loadImage(root + "meadow.png");
+let terrainSeed = 7;
+const random = () =>
+  (terrainSeed = (terrainSeed * 16807) % 2147483647) / 2147483647;
+court.fillStyle = "#375a50";
+court.fillRect(0, 0, 240, 375);
+court.drawImage(ground, 0, 96, 240, 114, 0, 0, 240, 114);
+for (let y = 99; y < 375; y++) {
+  const depth = y - 99;
+  for (let x = 0; x < 240; x++) {
+    const bank = Math.abs((x - 119 + 12 * Math.cos(y / 24)) / 118);
+    const shade =
+      bank ** 3 +
+      Math.max(0, 1 - depth / 48) +
+      Math.max(0, (depth - 201) / 62) +
+      0.13 * Math.sin(x / 17 + y / 12) +
+      0.068 * Math.cos(x / 9 - y / 3) +
+      random() * 0.052;
+    if (depth < 13 + Math.sin(x / 20) * 3 + random() * 4) continue;
+    court.fillStyle = [
+      "#527360",
+      "#486b59",
+      "#446556",
+      "#3d6055",
+      "#32554f",
+      "#29484a",
+      "#223d42",
+      "#1b323e",
+    ][Math.max(0, Math.min(7, Math.floor(shade * 4) + 1))];
+    court.fillRect(x, y, 1, 1);
   }
 }
-for (let y = 117; y < 277; ) {
-  const h = 4 + Math.round((y - 110) / 20),
-    w = 4 * h;
-  for (let x = -Math.floor(rng() * w); x < 192; ) {
-    const a = Math.round((0.72 + rng() * 0.55) * w);
-    const d = Math.abs(x + a * 0.5 - 96) / (78 + (y - 110) * 0.18);
-    if (rng() > 0.12 + 0.43 * d * d) {
-      const v = Math.round(14 * rng());
-      const dy = y + Math.floor(rng() * 3);
-      for (let j = 0; j < h - 1; j++) {
-        const offset = Math.floor(2 * rng()) + (j < 2 || j > h - 4 ? 2 : 0);
-        court.fillStyle =
-          j === 0
-            ? "#68707599"
-            : j === h - 2
-              ? "#141b28cb"
-              : "rgba(" + (48 + v) + "," + (50 + v) + "," + (60 + v) + ",.92)";
-        court.fillRect(x + offset, dy + j, a - 2 * offset, 1);
-      }
-      for (let k = 0; k < 10; k++) {
-        court.fillStyle = k % 3 ? "#191e3335" : "#968d822a";
-        court.fillRect(
-          x + Math.floor(rng() * a),
-          dy + Math.floor(rng() * h),
-          1 + Math.floor(rng() * 6),
-          1,
-        );
-      }
-    }
-    x += a;
-  }
-  y += h;
+for (let n = 0; n < 270; n++) {
+  const x = Math.floor(random() * 240),
+    y = 117 + Math.floor(random() * 257);
+  court.fillStyle = n % 3 ? "#192e3924" : "#d3e88130";
+  court.fillRect(x, y, 2 + Math.floor(random() * 6), 1);
+  court.fillRect(x - 2, y + 2, 2, 1);
 }
-court.drawImage(ground, 0, 189, 240, 35, 0, 91, 192, 24);
-for (let i = 0; i < 180; i++) {
-  const y = 108 + Math.floor(173 * rng()),
-    x = Math.floor(32 * rng() * rng());
-  const left = i % 2 === 1;
-  court.drawImage(
-    ground,
-    94 + Math.floor(rng() * 18),
-    198 + Math.floor(rng() * 19),
-    19,
-    7,
-    left ? x - 16 : 190 - x,
-    y,
-    19,
-    7,
-  );
+for (let i = 0; i < 95; i++) {
+  const x =
+      (i % 2 ? 230 : -6) + (i % 2 ? -1 : 1) * Math.floor(random() ** 3 * 64),
+    y = 95 + Math.floor(random() * 270);
+  court.globalAlpha = 0.65;
+  court.drawImage(wood, 128, i % 3 ? 128 : 64, 16, 16, x, y, 16, 16);
 }
-const light = court.createLinearGradient(0, 0, 170, 90);
-for (const [t, color] of [
-  [0, "#0b172d44"],
-  [0.23, "#fbe49720"],
-  [0.245, "#fce4a72c"],
-  [0.33, "#fceaab09"],
-  [0.38, "#fff5b518"],
-  [0.44, "#fffbc408"],
-  [0.46, "#0f233111"],
-  [0.7, "#0c0c281a"],
-  [1, "#13172900"],
-])
-  light.addColorStop(t, color);
-court.fillStyle = light;
-court.fillRect(0, 0, 192, 300);
+court.globalAlpha = 1;
+for (const [x, y] of [
+  [-9, 119],
+  [215, 177],
+  [4, 289],
+  [197, 347],
+  [212, 104],
+]) {
+  court.drawImage(wood, 224, 64, 32, 32, x, y, 32, 32);
+}
+for (const [x, y] of [
+  [-22, 69],
+  [211, 68],
+  [226, 232],
+  [-36, 198],
+  [-16, 307],
+  [15, 339],
+  [211, 310],
+  [174, 347],
+]) {
+  court.drawImage(wood, 160, 112, 48, 48, x, y, 48, 48);
+}
 save(court, "causeway");
+// Preserve the existing summit starfield independently of terrain generation.
+let seed = 107592631;
+const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const cover = canvas(192, 368);
 cover.drawImage(ridge, 87, 0, 201, 240, 0, 88, 192, 230);
 cover.fillStyle = "#3e2e53";
