@@ -31,3 +31,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ## 2026-12-31（台灣）· 0.4 第一幕人工作畫與動畫
 
 用 LuizMelo、Ansimuz、mmorwynn／Quaternius 及既有合法 UI 素材重整首頁、探索、召喚、編隊、裝備、承襲、戰場與戰報。英雄及敵人共用腳底基準與五組逐格動作。保留原自動戰鬥與存檔。移除舊生成圖及其匯入腳本，在 AGENTS.md 和 docs/ART.md 固定後續禁用規範。素材授權、動物渲染與受擊動作限制見 ASSET_CREDITS.md。支出 NT$0。驗收方法與測試時序問題見 docs/ACCEPTANCE.md。未指定 Notion 專案日誌頁，本節供回填。
+
+### 0.4 發布核對（2026-12-31 台灣）
+
+[程式 b619d57](https://github.com/Lucypigr/21-RPG/commit/b619d5781caccc0d7f9aef2d064ed5825544ed81) 已推送至 feat/fatecards-act1。[gh-pages 9ad2d1c](https://github.com/Lucypigr/21-RPG/commit/9ad2d1c1f9469485eb698d606938bbd0b6eec93c) 的 [Pages 工作](https://github.com/Lucypigr/21-RPG/actions/runs/52955617747) 成功，[正式站](https://lucypigr.github.io/21-RPG/) 26 個公開檔案核對一致，20 個已移除路徑均回 404。main 仍為 574b060。WebKit 390×844 觸控開新局、燼刃、編隊、返回、首戰及暫停通過。首次驗證把 Phaser 的三個 blob URL 當作外部圖，補上解碼前 SHA-256 比對確認為 bolts、company 和 impacts。此次只更新檢查工具、交接與日誌。完整通關與重試使用本機正式建置，WebKit 首領效能有波動，iPhone 實機待測。Notion 未找到對應日誌，未寫入。

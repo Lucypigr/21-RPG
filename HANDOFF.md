@@ -31,3 +31,5 @@
 ## 0.4 第一幕（2026-12-31 台灣）
 
 從 feat/fatecards-act1 的 ca9e710 接續，正式站原為 3ef0351。使用者已授權推送此分支和發布 gh-pages，維持 main 不變。第一幕止於低語森林，六個可上陣位置，兩格仍保留。Phaser 3.90、數值、技能與 fatecards-act1-v1 不變。舊版 AI 圖禁止復用或加工。後續先看 AGENTS.md、docs/ART.md、ASSET_CREDITS.md、docs/ACCEPTANCE.md，正常建置使用 git 內的成品即可。重製動物需另外取得原始包。角色、場景和戰鬥修改在 tools/atlas.mjs、tools/effects.mjs、src/stage.ts，介面在 src/main.ts 及 src/style.css。正式站試玩請直接用同一 Safari 網站來源，沿用原檔。保留 iPhone 實機橫直向、長時間幀率和密集命中可讀性待核對。
+
+0.4 已於 https://lucypigr.github.io/21-RPG/ 發布，version.txt 指向 b619d57，部署 9ad2d1c，Actions 52955617747 成功。兩個瀏覽器均完成通關再開，Chromium 另驗敗北重試。正式入口用 node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 核對成功，見 docs/DEVLOG.md。此後的檢查工具提交不改版。下一個實機驗收重點是六人鹿王戰、快轉及背景切回，勿清除原存檔，未進入 Goal 2。

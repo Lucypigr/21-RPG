@@ -16,6 +16,29 @@ try {
     isMobile: true,
     hasTouch: true,
   });
+  const blobs = new Set();
+  // Phaser loads PNGs via XHR, then creates temporary URLs for decoding.
+  await p.addInitScript(() => {
+    const create = URL.createObjectURL.bind(URL);
+    window.spriteHashes = new Map();
+    URL.createObjectURL = (data) => {
+      const key = create(data);
+      if (data instanceof Blob) {
+        window.spriteHashes.set(
+          key,
+          data
+            .arrayBuffer()
+            .then(async (bytes) =>
+              Array.from(
+                new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+                (v) => v.toString(16).padStart(2, "0"),
+              ).join(""),
+            ),
+        );
+      }
+      return key;
+    };
+  });
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("response", (res) => {
     if (res.status() >= 400) errors.push(res.url());
@@ -23,6 +46,10 @@ try {
       res.request().resourceType() === "image" ||
       /\.(webp|png|gif|jpg)(\?|$)/.test(res.url())
     ) {
+      if (res.url().startsWith("blob:")) {
+        blobs.add(res.url());
+        return;
+      }
       const path = res.url().slice(url.length);
       if (!files.includes(path)) errors.push(res.url());
       seen.add(path);
@@ -61,6 +88,17 @@ try {
     "bolts",
   ])
     assert(seen.has("art/" + file + ".png"), file);
+  const manifest = readFileSync("assets/PUBLISHED.sha256", "utf8")
+    .trim()
+    .split("\n");
+  for (const key of blobs) {
+    const hash = await p.evaluate((k) => window.spriteHashes.get(k), key);
+    const source = manifest
+      .find((line) => line.startsWith(hash + " "))
+      ?.split(/ +/)[1];
+    assert(source && seen.has(source), "Unknown decoded image " + hash);
+    console.log("Decoded image verified", source, hash);
+  }
   assert.deepEqual(errors, []);
   console.log("PASS");
 } finally {
