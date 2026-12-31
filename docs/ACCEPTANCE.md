@@ -272,3 +272,15 @@ WebKit 比較使用相同靜態伺服器設定，先新後舊。執行期間另�
 - 試玩顯示前景戰鬥的累積平均 FPS。P95 為排序後第 ceil(0.95 × 樣本數) 個畫格間隔，毫秒。用未套用模擬步長上限的時間，排除暫停和頁面隱藏的間隔。倍速會改變演算負載，與 1× 結果分開判讀。沒有收集或傳輸玩家裝置數據。
 - 重現時執行 npm run preview，另開終端執行 TRIAL_VIDEO=1 node tools/trial.mjs 或 node tools/trial.mjs webkit http://127.0.0.1:4173/ 320。在隔離瀏覽器建立 map4 舊檔、備份、靜音設定，從單挑進入佈陣、調整音效、戰鬥、暫停、變速、結算、重載及切換八人，最後回正式首頁驗證存檔、備份、音效與繼續遊戲。測試錄影為無聲，戰鬥先 1× 後 4×，不能和前版不錄影的固定 5 秒數據直接比較。
 - Chromium 390×844 和 WebKit 320×568 的兩場試玩與存檔隔離測試均通過。普通入口另跑 tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts、tools/play.mjs chromium 3 390。通過拖曳與換位、技能與旋轉、影僕同步、第一幕通關及重開。
+
+### 0.5.5 公開驗證
+
+[Pages 53002425712](https://github.com/Lucypigr/21-RPG/actions/runs/53002425712) 成功。gh-pages 0212c4a 的 44 個公開檔案相符，version.txt 指向 422fbd9b182f87c3f2f48548030744a84c1b6980。WebKit 實際載入 index-Dc4L1RUI.js 及四個圖集，普通入口單人和八人都能開戰、暫停。執行 node tools/trial.mjs webkit https://lucypigr.github.io/21-RPG/ 390 首次單挑通過，八人解除暫停後等待第六秒時出現 page.waitForFunction: Target page, context or browser has been closed。原因待查。原命令重跑兩場通過，回首頁可繼續原存檔，靜音與備份未變。
+
+| 行動模擬，1× 後切換 4× | 單挑 FPS ／ P95 ms | 八對六 FPS ／ P95 ms |
+| --- | ---: | ---: |
+| 本機 Chromium 390×844 有錄影 | 51.7 ／ 33 | 52.3 ／ 33 |
+| 本機 WebKit 320×568 | 20.2 ／ 220 | 13.7 ／ 159 |
+| 公開站 WebKit 390×844 重跑 | 13.7 ／ 236 | 13.1 ／ 145 |
+
+已抽看錄影時間序列與公開站佈陣、開戰、結算截圖。仍有大型斬擊覆蓋角色、動作母版重複、WebKit 長幀問題。這次增加直接驗收入口，未改美術素材。尚無實體 iPhone 結果及使用者主觀確認。
