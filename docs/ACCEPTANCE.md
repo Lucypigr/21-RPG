@@ -310,3 +310,4 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - 以 map4.json 的副本調整名單，從「繼續」確認二人、三人顯示行進中並進入自動戰鬥，四人直接計時，開啟減少動態效果時單人亦直接計時。
 - 本機 Chromium 390×844 錄影試玩，單人 57.7 FPS、八人 41.3 FPS，P95 17、50 ms。WebKit 320×568 單人 28.9 FPS、八人 17.8 FPS，P95 74、133 ms。測試含 1× 切換至 4×，部分時段與其他驗證並行。WebKit 仍有長幀，非 iPhone 實測。
 - Chromium 390×844 和 WebKit 320×568 的兩場試玩與存檔隔離測試均通過。普通入口另跑 tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts、tools/play.mjs chromium 3 390。通過拖曳與換位、技能與旋轉、影僕同步、第一幕通關及重開。
+- 正式站 44/44 一致。node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 通過。雲端 Chromium 兩次導覽正式站出現 net::ERR_CERT_AUTHORITY_INVALID，curl 與 WebKit 可正常連線。改用 WebKit 執行相同的 march 斷言通過，未略過憑證檢查。

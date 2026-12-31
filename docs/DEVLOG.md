@@ -89,3 +89,4 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 
 - 依玩家回饋取消人數縮放與單挑站位鎖定。1～3 名英雄沿原陣形朝怪物走近，再由原有 AI 接手。首領保留原體型。調整特效比例，單挑受傷後可見血條。
 - src/stage.ts 僅調整演出，保留 20 Hz 戰鬥、存檔和既有授權素材。tools/march.mjs 驗證實際繪圖比例、八格步行、前進方向、暫停及倍速切換。iPhone 實機與美術感受仍待玩家確認。
+- [程式 a5aa0fd](https://github.com/Lucypigr/21-RPG/commit/a5aa0fd) 已推送 feat/fatecards-act1，gh-pages 2d49018 [部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53015416693)。[單人試玩](https://lucypigr.github.io/21-RPG/?trial=solo) 已用 WebKit 核對。線上 44 個檔案一致，43 項測試與第一幕流程通過。雲端 Chromium 驗證正式網址時發生憑證錯誤，改用 WebKit 通過。WebKit 滿編仍掉幀，未驗證 iPhone。
