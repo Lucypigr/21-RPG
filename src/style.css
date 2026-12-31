@@ -125,8 +125,7 @@ em {
 }
 
 button,
-.panel,
-.locked {
+.panel {
   position: relative;
   isolation: isolate;
   border: 0;
@@ -754,34 +753,6 @@ meter::-webkit-meter-optimum-value {
 .risk meter::-webkit-meter-optimum-value {
   background: linear-gradient(90deg, #f8ab6e, #f75464);
 }
-.grid {
-  display: grid;
-  grid-template-columns: 20px repeat(4, 1fr);
-  gap: 5px;
-  align-items: center;
-}
-.grid span {
-  color: #f4ce93;
-  font-size: 14px;
-}
-.cell,
-.locked {
-  padding: 1px;
-  height: 100%;
-  display: grid;
-  place-items: center;
-}
-.cell img {
-  width: clamp(44px, 7svh, 70px);
-  max-width: 100%;
-}
-.cell small {
-  font-size: 13px;
-  color: inherit;
-}
-.locked {
-  opacity: 0.58;
-}
 .team {
   gap: 10px;
 }
@@ -1102,9 +1073,6 @@ meter::-webkit-meter-optimum-value {
   .pair {
     gap: 5px;
   }
-  .cell small {
-    font-size: 12px;
-  }
   .detail,
   .choice,
   .material,
@@ -1255,54 +1223,9 @@ main {
 .reveal .choice {
   border-right: 3px solid var(--q, #92adc4);
 }
-.formation {
-  display: grid;
-  gap: 8px;
-}
-.cell,
-.locked {
-  min-height: 72px;
-  background: none;
-  box-shadow: none;
-}
-.cell.filled {
-  background: linear-gradient(transparent 10%, #263455bd);
-  border-bottom: 2px solid var(--q, #7885a6);
-}
-.cell img,
 .portrait img,
 .transfer img {
   image-rendering: pixelated;
-}
-.cell.active {
-  background: linear-gradient(transparent, #21665e);
-  border-color: var(--teal);
-  box-shadow: 0 3px 8px #66e4d429;
-}
-.cell.active:before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 4px;
-  width: 10px;
-  height: 10px;
-  transform: rotate(45deg);
-  background: var(--teal);
-  box-shadow: 0 0 9px #65ffdc;
-}
-.empty {
-  color: #b2c5d9;
-  background: #10182d8c;
-  font-size: 22px;
-  border: 1px dashed #889db347;
-}
-.locked {
-  background: repeating-linear-gradient(
-    -45deg,
-    #090b1866 0 4px,
-    #11152577 4px 8px
-  );
-  filter: grayscale(1);
 }
 .detail {
   margin: 6px 0;
@@ -1418,13 +1341,6 @@ main {
   }
 }
 @media (max-width: 360px) {
-  .grid {
-    grid-template-columns: 16px repeat(4, 1fr);
-    gap: 4px;
-  }
-  .cell small {
-    font-size: 13px;
-  }
   .gear .ico {
     --size: 24px;
   }
@@ -1610,12 +1526,6 @@ main,
   color: var(--teal);
   font-weight: bold;
 }
-.formation > small {
-  text-align: left;
-}
-.grid {
-  gap: 6px;
-}
 .team {
   justify-content: space-evenly;
   gap: 9px;
@@ -1625,9 +1535,6 @@ main,
 }
 .detail .portrait {
   background: radial-gradient(ellipse at 50% 88%, #130e2890, transparent 50%);
-}
-.formation .cell img {
-  width: clamp(45px, 7.7svh, 73px);
 }
 .gear button {
   padding: 7px 0;
@@ -1655,9 +1562,6 @@ main,
   .team .detail {
     margin: 0;
     padding: 8px 0;
-  }
-  .formation {
-    gap: 5px;
   }
   .vanguard {
     bottom: 28%;
@@ -1765,7 +1669,7 @@ main,
     padding-top: 3px;
   }
 }
-/* The roster remains a two-row grid. Longer mechanics use expandable panels. */
+/* Expandable team management. */
 .team {
   gap: 9px;
   padding-top: 6px;
@@ -1790,13 +1694,6 @@ main,
 .team em,
 .choice em {
   font-size: 13px;
-}
-.team .cell small {
-  font-size: clamp(10px, 3vw, 13px);
-  white-space: nowrap;
-}
-.team .cell {
-  padding: 2px 0;
 }
 .team .gear button {
   font-size: 13px;
@@ -2014,9 +1911,6 @@ main,
   .reveal .choice {
     min-height: 92px;
   }
-  .team .cell img {
-    width: 43px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ritual img {
@@ -2081,4 +1975,513 @@ main,
   .squad.full .vital span {
     font-size: 10px;
   }
+}
+
+/* One persistent battlefield and a context-sensitive command deck. */
+.board,
+.board .base,
+.battle {
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  --deck: clamp(224px, 33svh, 294px);
+}
+.board .base,
+.battle {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) calc(
+      var(--deck) + env(safe-area-inset-bottom)
+    );
+}
+.board.hand .base {
+  --deck: clamp(302px, 41svh, 375px);
+}
+.board.offer .base {
+  --deck: 53svh;
+}
+.board .base[inert] {
+  grid-template-rows: 100%;
+  pointer-events: none;
+}
+.board .scene,
+.battle .scene {
+  display: grid;
+  grid-template-rows: calc(46px + env(safe-area-inset-top)) 26px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.scene header {
+  padding: env(safe-area-inset-top) 9px 0;
+}
+.scene header h2 {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.scout,
+.battle .enemy {
+  position: static;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(11px, 3.3vw, 14px);
+  line-height: 24px;
+  color: #ffdfb0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #0e1429bc 15% 85%,
+    transparent
+  );
+  padding: 0 12px;
+}
+.field,
+.battle #arena {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+  isolation: isolate;
+  overflow: hidden;
+}
+.field.ready {
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+.field .zone {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 6px;
+}
+.field.placing .zone {
+  background: #3be1bd26;
+  border: 1px dashed #8dffe5;
+  box-shadow: 0 0 0 999px #030d1c55;
+}
+.field .pawn {
+  position: absolute;
+  width: 18%;
+  height: 15%;
+  min-height: 36px;
+  transform: translate(-50%, -72%);
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.field .pawn > * {
+  pointer-events: none;
+}
+.pawn:before {
+  content: "";
+  position: absolute;
+  inset: 62% 0 8%;
+  border: 1px solid #72cdb9ba;
+  border-radius: 100%;
+  background: #080b19aa;
+}
+.pawn .wanderer,
+.pawn img {
+  position: absolute;
+  width: 145%;
+  max-width: none;
+  bottom: -2%;
+  left: -22.5%;
+  image-rendering: pixelated;
+}
+.pawn.hostile img {
+  width: 130%;
+  left: -15%;
+  bottom: 20%;
+}
+.pawn.hostile:before {
+  border-color: #fc8664;
+}
+.field .chosen {
+  z-index: 3;
+}
+.pawn.chosen:before {
+  border: 2px solid #fff1a6;
+  background: #ffc75677;
+  box-shadow: 0 0 12px #ffdb5c;
+}
+.pawn small {
+  position: absolute;
+  top: 65%;
+  left: -4%;
+  color: #c1ffef;
+  font-size: 11px;
+  line-height: 15px;
+  background: #101626;
+  border: 1px solid #559e98;
+  padding: 0 4px;
+  border-radius: 5px;
+}
+.pawn.arrive,
+.reserves .arrive {
+  animation: arrival 0.85s ease-out;
+}
+@keyframes arrival {
+  0% {
+    opacity: 0;
+    translate: -40px -35px;
+    filter: brightness(4);
+  }
+  50% {
+    filter: brightness(2) drop-shadow(0 0 8px gold);
+  }
+}
+.board .dock,
+.board .drawdock,
+.board .reveal,
+.battle > section {
+  min-height: 0;
+  overflow: auto;
+  justify-content: safe center;
+  padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+  gap: clamp(6px, 1.3svh, 12px);
+  border-top: 2px solid #ad8757;
+  background:
+    radial-gradient(ellipse at top, #223653 0%, transparent 78%),
+    linear-gradient(#111a2c, #0a101f);
+}
+.board .base section > * {
+  flex-shrink: 0;
+}
+.stock {
+  display: flex;
+  justify-content: space-around;
+  color: #ffe1a7;
+  font-weight: bold;
+  font-size: 15px;
+}
+.dock .pair button,
+.dock button,
+.drawdock button {
+  min-height: 46px;
+  font-size: 16px;
+}
+.dock .deal {
+  background: linear-gradient(#29706c, #174b53);
+  border: 1px solid #76d7bc;
+}
+.board .sheet {
+  position: absolute;
+  inset: 16% 0 0;
+  z-index: 4;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(#15223aef, #0e1729 26%);
+  border-top: 2px solid #e7c076;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -14px 60px #080d1dbb;
+}
+.sheet header {
+  position: sticky;
+  top: 0;
+  padding: 4px 9px;
+  background: #10192cf7;
+  z-index: 9;
+}
+.roster,
+.reserves {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 4px;
+}
+.roster button,
+.reserves button {
+  flex: none;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+.roster img,
+.reserves img {
+  vertical-align: middle;
+  width: 34px;
+  image-rendering: pixelated;
+}
+.board .reveal {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.board .reveal .choice {
+  width: 100%;
+  min-height: 94px;
+}
+.board .drawdock {
+  gap: 4px;
+  --cw: clamp(60px, 8.7svh, 80px);
+  padding-top: 4px;
+  background: radial-gradient(ellipse at top, #185053, #0b1929 70%);
+}
+.drawdock .altar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 0 8px;
+  gap: 6px;
+  flex: 0 0 calc(var(--cw) * 1.5 + 12px);
+}
+.drawdock .score {
+  margin: 0;
+  width: calc(var(--cw) + 8px);
+  flex: none;
+}
+.drawdock .score strong {
+  font-size: 32px;
+}
+.drawdock .score small {
+  font-size: 11px;
+}
+.drawdock .card {
+  width: var(--cw);
+  border-width: 2px;
+  --dip: 0px !important;
+}
+.drawdock .card b {
+  font-size: 13px;
+  left: 4px;
+  top: 4px;
+}
+.drawdock .card b:last-child {
+  display: none;
+}
+.drawdock .card i {
+  font-size: 12px;
+}
+.drawdock .card strong,
+.drawdock .card .royal {
+  font-size: 24px;
+}
+.drawdock .cards .card + .card {
+  margin-left: calc(min(var(--step), var(--cw)) - var(--cw));
+}
+.drawdock .decision {
+  gap: 4px;
+  padding: 0;
+  position: static;
+  display: grid;
+  font-size: 14px;
+}
+.drawdock .decision .pair {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.drawdock .decision button {
+  min-height: 46px;
+}
+.drawdock .decision small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.drawdock .risk {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+}
+.drawdock .risk b {
+  font-size: 20px;
+}
+.drawdock .risk small {
+  text-align: center;
+}
+.drawdock .forecast {
+  padding: 0;
+  font-size: 14px;
+}
+.drawdock .odds {
+  padding: 0;
+  gap: 2px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.drawdock .odds b {
+  font-size: 13px;
+}
+@media (max-height: 680px) {
+  .board .dock,
+  .board .drawdock,
+  .battle > section {
+    gap: 4px;
+    padding: 5px 9px calc(5px + env(safe-area-inset-bottom));
+  }
+  .board .drawdock {
+    --cw: 53px;
+  }
+  .drawdock .decision {
+    gap: 3px;
+  }
+  .drawdock .decision small {
+    font-size: 11px;
+  }
+  .board .dock button {
+    font-size: 14px;
+  }
+  .board .notice {
+    font-size: 13px;
+  }
+  .pawn .wanderer {
+    width: 110%;
+    left: -5%;
+  }
+  .pawn.hostile img {
+    width: 96%;
+    left: 2%;
+  }
+  .battle .squad {
+    padding: 0;
+  }
+}
+.board .base[inert] {
+  grid-template-rows: minmax(0, 1fr) var(--deck);
+}
+.board .sheet {
+  top: 26%;
+  background: linear-gradient(#182842, #0d1629 36%);
+}
+.board .sheet header button,
+.lineup button {
+  min-width: 55px;
+  min-height: 44px;
+}
+.board .lineup button {
+  padding: 6px 14px;
+}
+.board .recruits {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  justify-content: center;
+}
+.candidate {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 1px 8px;
+  background: radial-gradient(ellipse at top, #394062, #111c32);
+  border: 1px solid var(--q);
+  animation: unseal 0.42s ease-out backwards;
+}
+.candidate:nth-child(2) {
+  animation-delay: 0.09s;
+}
+.candidate:nth-child(3) {
+  animation-delay: 0.18s;
+}
+.candidate .wanderer {
+  width: 100%;
+  max-width: 134px;
+}
+.candidate b {
+  font-size: clamp(14px, 4.1vw, 18px);
+  color: var(--q);
+}
+.candidate small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.candidate small:last-child {
+  color: var(--gold);
+}
+.board .birth {
+  font-size: 14px;
+}
+.board .reveal {
+  justify-content: safe center;
+}
+.drawdock .track {
+  margin: 3px 0;
+}
+.drawdock .decision {
+  background: none;
+}
+.drawdock .odds b {
+  display: inline;
+}
+.drawdock .forecast b {
+  font-size: 16px;
+}
+.drawdock .card div {
+  margin-top: 9px;
+}
+.drawdock .card i {
+  font-size: 10px;
+}
+.drawdock .score small {
+  white-space: nowrap;
+}
+.board .dock {
+  background:
+    linear-gradient(#111c31ed, #090f20fa),
+    url(/art/trail.png) center/cover;
+}
+.battle {
+  --deck: clamp(180px, 28svh, 257px);
+}
+@media (max-height: 680px) {
+  .drawdock .decision .pair button {
+    font-size: 16px;
+  }
+  .drawdock .card b {
+    font-size: 12px;
+  }
+  .drawdock .decision small {
+    line-height: 1.2;
+  }
+  .drawdock .risk b {
+    font-size: 18px;
+  }
+  .drawdock .odds,
+  .board .birth {
+    font-size: 12px;
+  }
+  .drawdock .odds b {
+    font-size: 12px;
+  }
+  .board .sheet {
+    top: 21%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 550px) {
+  .board .base,
+  .board .base[inert],
+  .battle {
+    grid-template-columns: 52% 48%;
+    grid-template-rows: 100%;
+  }
+  .battle .scene header {
+    position: relative;
+  }
+  .battle .scene .enemy {
+    display: flex;
+  }
+  .board .sheet {
+    inset: 0 0 0 35%;
+  }
+}
+/* Isolate the moving canvas from the static scenery and command panel. */
+.battle #arena {
+  contain: strict;
+  max-height: min(125vw, 635px);
+  align-self: center;
+}
+.battle #arena canvas {
+  transform: translateZ(0);
 }

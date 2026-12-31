@@ -1,3 +1,4 @@
+import { formation, validField } from "./field";
 import { rollTraits, entries } from "./traits";
 import {
   level,
@@ -103,6 +104,7 @@ export type Hero = {
 };
 function extension(seed: number) {
   return {
+    field: formation(),
     gold: 4,
     flags: [] as string[],
     embers: 0,
@@ -268,6 +270,9 @@ export function act(
     const h = s.party.find((v) => v.id === x);
 
     switch (a) {
+      case "arrange":
+        s.field = formation();
+        break;
       case "deal":
         if (!s.tickets || s.party.length >= slots(s) + 6) return false;
         s.tickets--;
@@ -400,8 +405,8 @@ export function market(s: Run) {
     if (!s.flags.includes(key)) offers.push({ id, key, name, cost });
   };
   if (s.node === 3 || s.node === 4) {
-    if (s.slots[3] < 0) add(0, "前帳", "前排擴至四人", 2);
-    else if (s.slots[7] < 0) add(1, "後帳", "後排擴至四人", 2);
+    if (s.slots[3] < 0) add(0, "前帳", "解鎖第七名上陣英雄", 2);
+    else if (s.slots[7] < 0) add(1, "後帳", "解鎖第八名上陣英雄", 2);
     if (!s.flags.includes("裝備")) {
       add(3, "裝備", "鍛造 " + equipment[s.supply], hasTeam(s, 31) ? 1 : 3);
       add(4, "刷新", "重選鍛造圖紙", hasTeam(s, 34) ? 1 : 2);
@@ -428,6 +433,7 @@ export function restore(raw: string): Run {
   const occupied = s.slots.filter((v) => v > 0);
   if (
     s.version !== 1 ||
+    !validField(s.field) ||
     !["map", "fight", "report", "won", "lost", "hand", "offer"].includes(
       s.phase,
     ) ||

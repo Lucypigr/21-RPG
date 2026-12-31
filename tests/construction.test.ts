@@ -309,7 +309,7 @@ test("combat modifiers affect the outcome of the same strike, including position
   const run = (t: number, alone = false, special = false, back = false) => {
     const { b, u, v, ally } = impact(t, 0, special);
     if (alone) ally.hp = 0;
-    if (back) u.p = 6;
+    if (back) u.front = false;
     v.burn = 100;
     v.burner = 1;
     tick(b);

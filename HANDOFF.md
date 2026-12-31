@@ -49,3 +49,11 @@
 - 執行方式見 docs/ACCEPTANCE.md。tests/saves/goal2-eight.json 為 seed 3 實際操作存檔，勿覆寫舊版 map0、map4 樣本。tools/profile.mjs before 只測三組歷史樣本，after 另含八人一般和親衛戰。先建置再分開效能與錄影。注意首領戰支援偏強、三人單核心風險較高。沒有 iPhone 真機證據，仍需觀察發熱、方向切換、長時間快轉和密集技能辨識。玩家主觀美術驗收保留。
 
 0.5 正式站 https://lucypigr.github.io/21-RPG/ 已核對，程式 d48c754、部署 a681a1a、Actions 52967859919 成功。使用 node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 核對新局及八人親衛戰。後續文件提交僅回填驗收狀態。詳見 docs/DEVLOG.md、docs/ACCEPTANCE.md。
+
+## G02 介面修訂 0.5.1（接續請優先讀此節）
+
+從 feat/fatecards-act1 的 f63a266、公開版 d48c754 接續。沿用 Phaser 3.90、20 Hz、原有 20 位英雄、41 項特性、24 件裝備及第一幕流程。此節取代舊格位與獨立召喚頁說明。主畫面上方持續顯示敵我戰場，戰前、戰後在下方抽停，入場或加入候補。編隊養成、補給、圖鑑及承襲為浮層。戰鬥只看自動演出、暫停與速度。
+
+- 選英雄再點青色範圍，或直接拖曳。選兩人可換位，從候補列選人後點隊員可替換。上限初始六名，營火補給依序各付兩金解鎖至七及八名。必要時選「自動排列」重設位置。
+- slots 保留名單和名額以相容既有 v1。field 保存 480×600 基準座標，合法中心 x 52–232、y 128–550、最小間距 96。舊檔依原名單套用分散起點，首次修改前另備份至 fatecards-act1-v1-before-field。欄位損壞拒絕載入。以實際座標計算距離、鄰近、護衛及治療；起點 x ≥ 148 為前線。舊戰鬥快照載入後採新版邏輯重播，結果可能不同，戰報重播不重發獎勵。
+- 核心見 src/core/field.ts、battle.ts、run.ts，顯示見 main.ts、stage.ts、style.css。測試見 tests/field.test.ts、tools/field.mjs 與 docs/ACCEPTANCE.md。保留 NT$0、禁生成式圖片、每階段同步美術及工程自主權。未開始 G03。

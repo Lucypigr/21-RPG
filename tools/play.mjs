@@ -98,45 +98,42 @@ try {
       let r = await state();
       if (n === 0) await shot("team");
       if (n === 0) {
-        const original = r.slots.indexOf(1),
-          empty = r.slots.indexOf(0);
-        // navigator.locks may resolve after the touch has returned. Do not replay the tap.
-        const waitForMove = async (index) => {
-          const started = Date.now();
+        await tap("back");
+        const points = await p.locator(".field").boundingBox();
+        const index = r.slots.indexOf(1),
+          from = r.field[index];
+        for (const pos of [{ x: 124, y: 148 }, from]) {
+          await tap("pawn:1");
+          await shot("placing");
+          await p.touchscreen.tap(
+            points.x + (points.width * pos.x) / 480,
+            points.y + (points.height * pos.y) / 600,
+          );
           await p.waitForFunction(
-            (i) =>
-              JSON.parse(localStorage.getItem("fatecards-act1-v1")).slots[i] ===
-              1,
-            index,
+            ({ index, pos }) =>
+              Math.abs(
+                JSON.parse(localStorage.getItem("fatecards-act1-v1")).field[
+                  index
+                ].x - pos.x,
+              ) < 2,
+            { index, pos },
             { timeout: 3500 },
           );
-          console.log(
-            "move confirmed",
-            index,
-            Date.now() - started,
-            "ms after tap helper",
-          );
-        };
-        await tap("cell:" + original);
-        await tap("cell:" + empty);
-        await waitForMove(empty);
-        assert.equal((await state()).slots[empty], 1);
-        await tap("cell:" + empty);
-        await tap("cell:" + original);
-        await waitForMove(original);
+        }
         assert.deepEqual((await state()).slots, r.slots);
+        await tap("team");
       }
       for (let i = 0; i < 3; i++) if (r.gear[i] === 0) await tap("gear:1:" + i);
       if (!fed && r.party.length >= 3) {
         await tap("bag");
         await shot("compare");
         await tap("bag");
-        const slot = r.slots.indexOf(2);
-        await tap("cell:" + slot);
+
+        await tap("select:2");
         await tap("gear:2:0");
         assert.equal((await state()).gear[0], 2);
-        await tap("cell:" + slot);
-        await tap("cell:" + r.slots.indexOf(1));
+        await tap("select:2");
+        await tap("select:1");
         await tap("inherit");
         await tap("material:2");
         await tap("review");

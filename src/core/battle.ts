@@ -1,3 +1,4 @@
+import { enemyPoint, distance } from "./field";
 import { itemName } from "./build";
 import { opponents, names, skills, type Run, type Hero } from "./run";
 import { level, has, role, tags, mainSeal, worn } from "./build";
@@ -61,7 +62,10 @@ export function battle(s: Run) {
     const h = s.party.find((h) => h.id === id),
       k = h ? h.k : -id % 10,
       r = role(k),
-      p = h ? s.slots.indexOf(id) : i % 3;
+      p = h ? s.slots.indexOf(id) : i % 3,
+      point = h
+        ? s.field[p]
+        : enemyPoint(i - ids.length + opponents(s).length, opponents(s).length);
     const st = h
       ? stats(s, h)
       : {
@@ -89,8 +93,9 @@ export function battle(s: Run) {
           (s.flags.includes("醫護") ? 12 : 0) +
           (s.gear[11] === id ? 60 : 0)
         : 0,
-      x: h ? (p < 4 ? 174 : 66) : k === 7 ? 658 : 556,
-      y: 315 + (p % 4) * 72 + (p >= 4 ? 19 : 0),
+      x: point.x * 1.5 - 20,
+      y: point.y,
+      front: point.x >= 148,
       wait: 10 + i * 3,
       count: 0,
       block: 0,
@@ -219,13 +224,15 @@ export function tick(b: Fight) {
       enemy = living.filter((v) => u.id * v.id < 0),
       friends = living.filter((v) => u.id * v.id > 0).sort(weak);
     if (!enemy.length) break;
-    const adjacent = friends.some(
-      (v) =>
-        v !== u &&
-        (Math.abs(v.p - u.p) === 4 ||
-          (Math.floor(v.p / 4) === Math.floor(u.p / 4) &&
-            Math.abs(v.p - u.p) === 1)),
-    );
+    const space = (v: Unit) =>
+      distance({ x: u.x / 1.5, y: u.y }, { x: v.x / 1.5, y: v.y });
+    const adjacent = friends.some((v) => v !== u && space(v) <= 145);
+    // Prefer a reachable wounded ally when health ratios are close.
+    if (u.r === 4 || u.r === 3) {
+      const urgency = (a: Unit) =>
+        (hp(a) >= 1 ? 2 : hp(a)) + Math.min(0.18, space(a) / 1800);
+      friends.sort((a, b) => urgency(a) - urgency(b) || weak(a, b));
+    }
     const low = friends[0];
     if (t(26) && !u.rescue && hp(low) < 0.35) {
       u.rescue = true;
@@ -254,6 +261,12 @@ export function tick(b: Fight) {
         u.y +=
           Math.sign(dy) *
           Math.min(Math.abs(dy), Math.abs(dx) < range ? speed : 1);
+        for (const a of friends) {
+          if (a === u || space(a) >= 88) continue;
+          const sign =
+            u.y === a.y ? (u.id < a.id ? -1 : 1) : Math.sign(u.y - a.y);
+          u.y = Math.min(550, Math.max(128, u.y + sign * 3));
+        }
         u.moving = true;
         if (++u.stuck < 220) continue;
         // Reacquire the nearest reachable enemy after prolonged pursuit.
@@ -333,7 +346,7 @@ export function tick(b: Fight) {
         (t(18) && !adjacent ? 1.16 : 1) *
         (eq(20) && adjacent ? 1.15 : 1) *
         (t(24) && w.burn ? 1.25 : 1) *
-        (t(39) ? (u.p < 4 ? 1.15 : 0.9) : 1) *
+        (t(39) ? (u.front ? 1.15 : 0.9) : 1) *
         (seal(1) && !magic ? 1.12 : 1) *
         (seal(10) ? 1.25 : 1) *
         (eq(9) && hp(w) < 0.4 ? 1.4 : 1) *

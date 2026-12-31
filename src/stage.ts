@@ -14,40 +14,17 @@ const clamp = Phaser.Math.Clamp;
 const dir = (u: Unit) => (u.id > 0 ? 1 : -1);
 export function stage(s: Run, done: (b: Fight) => void) {
   const b = battle(s);
-  // Project combat onto fixed lanes. Never write presentation spacing back to the simulation.
-  const slots = s.slots.flatMap((id, i) => (id > 0 ? [i] : []));
-  const rows = Array.from(new Set(slots.map((i) => i % 4))).sort();
-  const opposition = opponents(s);
+  const offsets = Array.from({ length: 45 * 16 }, (_, i) => {
+    const j = i % 16,
+      r = (Math.floor(i / 16) + 1) * 12;
+    const angle = ((j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI) / 8;
+    return { x: -Math.cos(angle) * r, y: Math.sin(angle) * r };
+  });
+  const slots = s.slots.filter((id) => id > 0),
+    opposition = opponents(s);
   const duel = slots.length <= 2 && opposition.length === 1;
-  function position(u: Unit, index: number) {
-    const slot = s.slots.indexOf(u.id);
-    if (slot < 0) {
-      if (opposition.length === 6)
-        return {
-          x: index < 3 ? 410 : 317,
-          y: 360 + ([1, 0, 2][index % 3] - 1) * 146 + (index >= 3 ? 32 : 0),
-        };
-      const lane = opposition.length === 3 ? [1, 0, 2][index] : index;
-      return {
-        x: duel
-          ? clamp(u.x * 0.47 + 159, 319, 390)
-          : clamp(u.x * 0.37 + 202, 348, 413),
-        y: duel ? 406 : 382 + (lane - (opposition.length - 1) / 2) * 157,
-      };
-    }
-    const lane = duel
-      ? slots.indexOf(slot) - (slots.length - 1) / 2
-      : rows.indexOf(slot % 4) - (rows.length - 1) / 2;
-    const x = duel
-      ? clamp(u.x * 0.55 + 30, 82, 161)
-      : clamp(u.x * 0.5 + (slot < 4 ? 110 : 23), 60, slot < 4 ? 224 : 108);
-    return {
-      x,
-      y:
-        (duel ? 378 : 366) +
-        lane * (duel ? 172 : rows.length === 4 ? 112 : 150) +
-        (slot >= 4 ? 21 : 0),
-    };
+  function position(u: Unit) {
+    return { x: clamp((u.x + 20) / 1.5, 52, 428), y: u.y };
   }
   const foeBar = document.querySelector<HTMLElement>("#enemyhp")!;
   const foeName = document.querySelector(".enemy span")!;
@@ -101,9 +78,9 @@ export function stage(s: Run, done: (b: Fight) => void) {
           " 名敵人";
         const figures = b.units.map((u) => {
           const i = u.id < 0 ? enemyIndex++ : 0;
-          const { x, y } = position(u, i),
+          const { x, y } = position(u),
             size = duel
-              ? 3
+              ? 2.35
               : opposition.length === 6
                 ? u.k === 9
                   ? 2.25
@@ -148,6 +125,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
           const hud = document.getElementById("hp" + u.id);
           return {
             u,
+            dest: position(u),
             x,
             y,
             i,
@@ -257,6 +235,7 @@ export function stage(s: Run, done: (b: Fight) => void) {
           if (!reduce && actor.u.special && (k >= 8 || k === 0 || k === 1))
             sc.cameras.main.shake(105, k >= 8 ? 0.006 : 0.003);
         };
+        let layoutTick = -1;
         sc.events.on("update", (_time: number, dt: number) => {
           if (paused || over || document.hidden) return;
           now += Math.min(100, dt);
@@ -284,21 +263,47 @@ export function stage(s: Run, done: (b: Fight) => void) {
             }
           } else if (settle < 0) settle = now;
           fx.clear();
-          const order = figures
-            .filter((f) => f.u.hp)
-            .sort((a, b) => b.u.x - a.u.x);
-          // Local spacing in the presentation layer only.
-          const placed: { x: number; y: number }[] = [];
-          for (const f of order) {
-            const dest = position(f.u, f.i);
-            for (const p of placed)
-              if (
-                Math.abs(p.y - dest.y) < 85 &&
-                Math.abs(p.x - dest.x) < (duel ? 136 : 106)
-              )
-                dest.x = clamp(p.x - (duel ? 138 : 110), duel ? 76 : 56, 422);
-            placed.push(dest);
-            const blend = clamp((dt * speed) / 52, 0, 1);
+          // The simulation can move actors only once per tick.
+          if (layoutTick !== b.time) {
+            layoutTick = b.time;
+            const order = figures
+              .filter((f) => f.u.hp)
+              .sort((a, b) => b.u.x - a.u.x);
+            // Local spacing in the presentation layer only.
+            const placed: { x: number; y: number }[] = [];
+            for (const f of order) {
+              const dest = position(f.u);
+              const gap = duel ? 123 : 95;
+              const free = (x: number, y: number) =>
+                placed.every(
+                  (p) => (p.x - x) ** 2 + (p.y - y) ** 2 >= gap * gap,
+                );
+              if (!free(dest.x, dest.y)) {
+                // Find the closest clear silhouette, including at the edges.
+                for (const offset of offsets) {
+                  const x = dest.x + offset.x,
+                    y = dest.y + offset.y;
+                  if (
+                    x >= 50 &&
+                    x <= 430 &&
+                    y >= 120 &&
+                    y <= 553 &&
+                    free(x, y)
+                  ) {
+                    dest.x = x;
+                    dest.y = y;
+                    break;
+                  }
+                }
+              }
+              placed.push(dest);
+              f.dest = dest;
+            }
+          }
+          const blend = clamp((dt * speed) / 52, 0, 1);
+          for (const f of figures) {
+            if (!f.u.hp) continue;
+            const dest = f.dest;
             f.x += (dest.x - f.x) * blend;
             f.y += (dest.y - f.y) * blend;
           }
@@ -436,9 +441,12 @@ export function stage(s: Run, done: (b: Fight) => void) {
             shadow.setPosition(x + leap, y + 1 + sway);
             bar.setPosition(
               x,
-              y -
-                Math.round(size * (u.k === 5 ? 33 : u.k === 9 ? 50 : 48)) -
-                13,
+              Math.max(
+                10,
+                y -
+                  Math.round(size * (u.k === 5 ? 33 : u.k === 9 ? 50 : 48)) -
+                  13,
+              ),
             );
             if (!u.hp) continue;
             if (u.shield)

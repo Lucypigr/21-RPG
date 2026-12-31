@@ -45,3 +45,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 ### 0.5 發布核對（2026-12-31 台灣）
 
 [程式 d48c754](https://github.com/Lucypigr/21-RPG/commit/d48c754bb5d7d2fa2c2828af8f6850ccc07ea4ce) 推送至 feat/fatecards-act1。[gh-pages a681a1a](https://github.com/Lucypigr/21-RPG/commit/a681a1a926f85963d1a9d3a317549bba6410b17d) 的 [Pages 工作](https://github.com/Lucypigr/21-RPG/actions/runs/52967859919) 成功。[正式站](https://lucypigr.github.io/21-RPG/) 42 個公開檔案逐位元組一致，version.txt 對應 d48c754。WebKit 390×844 在正式站選燼刃、查看圖鑑、進入首戰並暫停，另載入本機正常流程取得的八人存檔，開啟六敵親衛戰，核對動態圖集，操作通過。main 仍為 574b060。完整通關和測量使用同版的本機建置。WebKit 八對三 34.3 FPS／p95 34ms，八對六 31.2 FPS／p95 41ms。未驗證 iPhone 真機。已檢視 WebKit 流程及 1× 親衛戰錄影的連續取樣。文件回填不改部署版本。
+
+### 2026-12-31 · G02 介面修訂 0.5.1
+
+在第一幕同一戰場下方操作命牌，顯示點數、真實爆牌率、品質預覽與同品質三選一。成功後英雄入場或進入候補；編隊養成、裝備、承襲和補給由浮層操作。取消固定排位，新增拖曳、點選、換位、候補替換、越界與碰撞拒絕、陣型記憶及自動排列。舊版容量、名單、持久牌庫、裝備及養成沿用。戰鬥由實際起點接敵，鄰近效果、治療、護衛、局部避讓及畫面投影跟隨座標。使用已審核像素圖集，無新增素材或費用。同步更新 GDD、AGENTS、ART 和 HANDOFF。實測詳見 docs/ACCEPTANCE.md。

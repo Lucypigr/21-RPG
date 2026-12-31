@@ -8,7 +8,7 @@ try {
     isMobile: true,
   });
   const tap = async (a) => {
-    const writes = /^(lock|gear|bench|cell|draw|deal|pick|stand)(:|$)/.test(a);
+    const writes = /^(lock|gear|bench|draw|deal|pick|stand)(:|$)/.test(a);
     const rev = writes ? (await state()).rev : null;
     await page.locator('[data-act="' + a + '"]').tap();
     if (writes)
@@ -62,7 +62,15 @@ try {
   await tap("bench:1");
   assert(!(await state()).slots.includes(1));
   await tap("select:1");
-  await tap("cell:0");
+  await tap("deploy:1");
+  const rect = await page.locator(".field").boundingBox();
+  await page.touchscreen.tap(
+    rect.x + rect.width * 0.33,
+    rect.y + rect.height * 0.8,
+  );
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem("fatecards-act1-v1")).slots.includes(1),
+  );
   assert.equal((await state()).slots[0], 1);
   console.log(
     "PASS seed 2: 20, rates, stand, pick, lock, equip, remove, unlock, bench and restore",

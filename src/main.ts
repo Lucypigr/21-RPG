@@ -1,3 +1,4 @@
+import { zone, enemyPoint, place, type Point } from "./core/field";
 import { market, restore } from "./core/run";
 import { stats } from "./core/battle";
 import {
@@ -61,6 +62,12 @@ function save() {
   }
   try {
     const next = JSON.stringify(s);
+    if (
+      raw &&
+      !Object.hasOwnProperty.call(JSON.parse(raw), "field") &&
+      !localStorage.getItem(key + "-before-field")
+    )
+      localStorage.setItem(key + "-before-field", raw);
     if (
       raw &&
       !Object.hasOwnProperty.call(JSON.parse(raw), "ledger") &&
@@ -139,25 +146,41 @@ function choose() {
     `<section class="choose">${rule("選擇一位初始英雄")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選擇一位，其他旅伴可透過命牌召喚。</small></section>`
   );
 }
+let arrival = 0,
+  hint = "";
+function field() {
+  const foes = opponents(s),
+    active = s.phase === "map" && view === "play";
+  const at = (p: Point) => `left:${p.x / 4.8}%;top:${p.y / 6}%`;
+  return `<div class="scene">${title(route[s.node], "home")}
+ <div class="scout">${moving && active ? "左側後方　·　右側前線　｜　點選或拖曳" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
+ <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
+ <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
+ ${foes.map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${img(k)}</div>`).join("")}
+ ${crew()
+   .map(
+     (h) =>
+       `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${actor(h.k)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
+   )
+   .join("")}
+ </div></div>`;
+}
 function map() {
   const n = s.node,
-    c = crew(),
-    type = ["普通", "普通", "精英", "營地", "首領"];
-  return `<article class="map"><div class="vista">${title("低語森林", "home")}<div class="resource"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${c.length}/${slots(s)}</span></div>${motes()}
-<div class="cast">${c.map((h) => actor(h.k)).join("")}</div></div>
-<section class="camp"><div class="path">${type.map((t, i) => `<div class="${i === n ? "here" : i < n ? "past" : ""}"><span>${i < n ? "✓" : icon([0, 0, 1, 7, 8][i])}</span>${t}</div>`).join("")}</div>
-<p role="status" class="notice ${s.note.includes("承襲") ? "soul" : s.note.includes("爆牌") ? "warn" : ""}">${s.note}</p>
-<div class="encounter"><div><small>第 ${n + 1} 站　·　${type[n]}</small><h2>${route[n]}</h2>${
-    opponents(s)
-      .map((k) => names[k])
-      .join("、") || "全員療傷，獲得兩張券"
-  }</div>${n === 3 ? icon(7) : img(opponents(s)[0])}</div>
-<div class="pair">${btn("deal", icon(3) + "命牌召喚", "", !s.tickets || s.party.length >= slots(s) + 6)}${btn("team", icon(4) + "編隊養成")}</div>
-${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", s.party.length >= slots(s) + 6) : ""}
-${btn("shop", icon(5) + (s.node >= 3 ? "營火升級與補給" : "旅團補給") + " · " + s.gold + " 金", "market")}
-${primary("go", icon(n === 3 ? 7 : 0) + (n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥"))}
-<small>${s.party.length >= slots(s) + 6 ? "名額已滿，請先承襲" : n === 4 ? "鹿王半血後加速，雷暴攻擊全隊" : s.gear[0] === 0 ? "點「編隊養成」，為英雄裝備月刃" : "戰鬥全自動，可暫停與加速"}</small>
-</section></article>`;
+    full = s.party.length >= slots(s) + 6,
+    bench = s.party.filter((h) => !s.slots.includes(h.id));
+  const controls = moving
+    ? `<div class="lineup"><b>${label(hero(selected))}</b>${btn("done", "完成")}</div>
+ <small role="status">${hint || "點青色區域移動，點另一名英雄換位"}</small>
+ <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
+    : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
+ <div class="pair">${btn("deal", icon(3) + "命牌召喚", "deal", !s.tickets || full)}${btn("team", icon(4) + "編隊養成")}</div>
+ ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
+ <div class="pair">${btn("shop", icon(5) + (n >= 3 ? "營火補給" : "旅團補給") + " · " + s.gold + "金")}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
+ <small>拖曳或點選英雄佈陣　·　${n === 4 ? "鹿王半血加速" : "戰鬥全自動"}</small>`;
+  return `<section class="dock"><div class="stock"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
+ ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h), h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : "")).join("")}</div>` : ""}
+ ${controls}</section>`;
 }
 function hand() {
   const pile = s.deck.length ? s.deck : s.discard;
@@ -173,10 +196,8 @@ function hand() {
         : "召喚一名英雄";
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
-  return `<article class="table"><header><span>${icon(5)} ${s.tickets}</span><h2>命牌召喚</h2>${mute()}</header>
-  <section>
-  <div class="altar">${motes()}<div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>目前點數</small></div>
-  <div class="cards" style="--step:${Math.min(99, 174 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
+  return `<section class="drawdock"><div class="altar"><div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>點 · 券 ${s.tickets}</small></div>
+  <div class="cards" style="--step:${Math.min(99, 129 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
   <div class="decision">
   <div class="risk ${safe ? "safe" : ""}"><div>再抽一張的爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div>
   <div class="track"><i style="width:${100 * odds.probability}%"></i></div>
@@ -185,17 +206,14 @@ function hand() {
   ${n >= 18 ? '<div class="odds">' + rates[n - 18].map((v, i) => `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`).join("") + "</div>" : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"}
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
   <small>${s.chaosReady ? "下次爆牌必得混沌英雄 · " : ""}連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
-  </div></section></article>`;
+  </div></section>`;
 }
 function offer() {
   const cards = s.offers[0].birth;
-  return (
-    title("命魂甦醒", "home") +
-    `<section class="reveal q${s.offers[0].q}">${motes()}<div class="seal">${icon(9)}</div>
-${rule(s.note)}<div>${cards.map(textCard).join("　")}</div><p>${s.offers.length === 3 ? "同品質三選一 · 選擇旅伴" : "點選英雄加入隊伍"}</p>
-${s.offers.map((h, i) => choice(h.k, "pick:" + i, h)).join("")}
-<details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + "</b>" + facts(h) + "</div>").join("")}</details></section>`
-  );
+  return `<section class="reveal q${s.offers[0].q}">
+${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
+<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + skills[h.k] + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
+<details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + " · " + jobs[role(h.k)] + "</b>" + facts(h) + "</div>").join("")}</details></section>`;
 }
 let batch: number[] = [],
   stamp = 0,
@@ -357,7 +375,7 @@ function shop() {
     s.note +
     "</p><small>每項限購一次，探索特性由上陣英雄提供。" +
     (s.node < 3
-      ? "營火可擴增前後排，請預留 4 金。"
+      ? "營火可擴至八人，請預留 4 金。"
       : "營火升級延續至首領戰前，精英獎勵擇一。") +
     "</small>" +
     market(s)
@@ -665,26 +683,16 @@ function team() {
   const h = hero(selected) || s.party[0];
   if (view === "feed") return feed(h);
   const reserve = s.party.filter((v) => !s.slots.includes(v.id));
-  const cell = (id: number, i: number) =>
-    id < 0
-      ? '<div class="locked">' + icon(10) + "</div>"
-      : btn(
-          "cell:" + i,
-          id
-            ? img(hero(id).k) + "<small>" + names[hero(id).k] + "</small>"
-            : "＋",
-          "cell " +
-            (id ? "filled q" + hero(id).q : "empty") +
-            (h.id === id ? " active" : ""),
-        );
   return (
     title("編隊養成") +
-    `<section class="team"><div class="formation"><div class="lineup"><b>出戰陣容</b><span>${crew().length} / ${slots(s)}</span></div><small>${moving ? "選擇目標格，交換或移動英雄" : "點選英雄查看詳情，再點格子換位"}</small>
- <div class="grid"><span>前排</span>${s.slots.slice(0, 4).map(cell).join("")}<span>後排</span>${s.slots
-   .slice(4)
-   .map((id, i) => cell(id, i + 4))
-   .join("")}</div></div>
- ${reserve.length ? '<div class="reserve">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v))).join("") + "</div>" : ""}
+    `<section class="team">
+    <div class="lineup"><b>上陣 ${crew().length} / ${slots(s)}</b>${btn("deploy:" + h.id, "戰場佈陣")}</div>
+    <div class="roster">${crew()
+      .map((v) =>
+        btn("select:" + v.id, img(v.k) + v.id, v.id === h.id ? "active" : ""),
+      )
+      .join("")}</div>
+    ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v), v.id === h.id ? "active" : "")).join("") + "</div>" : ""}
  <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]} · ${jobs[role(h.k)]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
  <p>${skills[h.k]}</p>${badges(h)}<small>${sealName(h)}</small></div>
@@ -759,14 +767,15 @@ function arena() {
 
 let replaying = false;
 function render() {
-  const top = main.scrollTop;
+  const top = main.querySelector(".sheet")?.scrollTop || 0;
   main.scrollTop = 0;
+  let panel = "";
   if (view === "home") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
-  else if (view === "book") main.innerHTML = book();
-  else if (view === "shop") main.innerHTML = shop();
+  else if (view === "book") panel = book();
+  else if (view === "shop") panel = shop();
   else if (ceremony) {
-    main.innerHTML =
+    panel =
       title("命魂承襲", "close") +
       '<section class="ascend">' +
       rule(s.note) +
@@ -806,22 +815,40 @@ function render() {
         }
       }).catch(error);
     });
-  } else
-    main.innerHTML =
+  } else if (view === "team" || view === "feed") panel = team();
+  else if (!["map", "hand", "offer"].includes(s.phase))
+    main.innerHTML = report();
+  if (
+    view !== "home" &&
+    view !== "choose" &&
+    ["map", "hand", "offer"].includes(s.phase)
+  ) {
+    const dock =
       s.phase === "hand"
         ? hand()
         : s.phase === "offer"
           ? offer()
-          : s.phase !== "map"
-            ? report()
-            : view === "team" || view === "feed"
-              ? team()
-              : map();
-  if (
-    (view === "team" && moving) ||
-    (view === "shop" && main.dataset.last === "shop")
-  )
-    main.scrollTop = top;
+          : panel
+            ? ""
+            : map();
+    const base = main.querySelector<HTMLElement>(".base");
+    if (base && s.phase !== "map" && !panel) {
+      base.parentElement!.className = "map board " + s.phase;
+      base.querySelector("section")!.outerHTML = dock;
+      const ground = base.querySelector(".field")!;
+      ground.classList.remove("ready");
+      ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    } else
+      main.innerHTML = `<article class="map board ${s.phase}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+    arrival = 0;
+    const sheet = main.querySelector(".sheet");
+    if (
+      sheet &&
+      main.dataset.last === view &&
+      (view === "shop" || view === "team")
+    )
+      sheet.scrollTop = top;
+  }
   main.dataset.last = view;
 }
 // Serialize read/compare/write across tabs, including Safari without Web Locks.
@@ -848,7 +875,17 @@ async function exclusive(fn: () => void) {
 let moving = false,
   lastBranch = -1000;
 main.onclick = async (e) => {
-  const el = (e.target as HTMLElement).closest("button");
+  const target = e.target as HTMLElement;
+  if (
+    !busy &&
+    target.closest(".field.ready") &&
+    !target.closest("button") &&
+    moving
+  ) {
+    await relocate(e.clientX, e.clientY);
+    return;
+  }
+  const el = target.closest("button");
   if (!el || el.disabled || busy) return;
   unlock();
   const [a, u, v] = el.dataset.act!.split(":"),
@@ -925,6 +962,8 @@ main.onclick = async (e) => {
       showStats = true;
       break;
     case "home":
+      moving = false;
+      hint = "";
       view = "home";
       break;
     case "new":
@@ -967,18 +1006,32 @@ main.onclick = async (e) => {
       break;
     case "select":
       selected = x;
-      moving = true;
+      showGear = showStats = false;
       break;
-    case "cell":
-      if (!moving && s.slots[x] > 0) {
-        selected = s.slots[x];
-        moving = true;
+    case "done":
+      moving = false;
+      hint = "";
+      break;
+    case "deploy":
+      selected = x;
+      view = "play";
+      moving = true;
+      hint =
+        !s.slots.includes(x) && !s.slots.includes(0)
+          ? "滿編 · 點一名上陣英雄替換"
+          : "";
+      break;
+    case "pawn":
+      if (!moving || selected === x) {
+        selected = x;
+        moving = !moving;
+        hint = "";
         break;
       }
       cmd = "move";
       X = selected;
-      Y = x;
-      moving = false;
+      Y = s.slots.indexOf(x);
+    // Fall through to the same serialized save transaction as all roster edits.
     default: {
       busy = true;
       const transact = () => {
@@ -1006,12 +1059,19 @@ main.onclick = async (e) => {
           batch = [];
           stamp = 0;
         } else if (!act(s, cmd, X, Y)) return;
-        if (["bench"].includes(cmd)) moving = false;
+        if (cmd === "pick") {
+          arrival = s.party[s.party.length - 1].id;
+        }
+        if (["bench", "move", "arrange", "start"].includes(cmd)) {
+          moving = false;
+          hint = "";
+        }
         if (!save()) return;
         if (
           ![
             "gear",
             "move",
+            "arrange",
             "bench",
             "lock",
             "branch",
@@ -1056,4 +1116,85 @@ try {
   render();
 } catch {
   error();
+}
+
+async function relocate(clientX: number, clientY: number) {
+  const rect = main.querySelector(".field.ready")!.getBoundingClientRect();
+  const x = Math.round(((clientX - rect.left) * 480) / rect.width),
+    y = Math.round(((clientY - rect.top) * 600) / rect.height);
+  busy = true;
+  try {
+    await exclusive(() => {
+      if (localStorage.getItem(key) !== raw) {
+        location.reload();
+        return;
+      }
+      if (x < zone.left || x > zone.right || y < zone.top || y > zone.bottom)
+        hint = "超出範圍 · 請點青色區域";
+      else if (!s.slots.includes(selected) && !s.slots.includes(0))
+        hint = "滿編 · 點一名上陣英雄替換";
+      else if (!place(s, selected, { x, y }))
+        hint = "距離太近 · 請留出一個身位";
+      else {
+        if (!save()) return;
+        moving = false;
+        hint = "";
+        sound("tap");
+      }
+      render();
+    });
+  } catch {
+    error();
+  } finally {
+    busy = false;
+  }
+}
+let drag:
+  | { el: HTMLElement; x: number; y: number; id: number; live: boolean }
+  | undefined;
+main.onpointerdown = (e) => {
+  if (e.isPrimary) main.removeEventListener("click", suppressDrag, true);
+  const el = (e.target as HTMLElement).closest<HTMLElement>(
+    ".ready .pawn[data-act]",
+  );
+  if (!el || busy || !e.isPrimary || e.button !== 0) return;
+  el.setPointerCapture(e.pointerId);
+  drag = { el, x: e.clientX, y: e.clientY, id: e.pointerId, live: false };
+};
+main.onpointermove = (e) => {
+  if (drag?.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
+  if (!drag.live && Math.hypot(dx, dy) < 7) return;
+  drag.live = true;
+  drag.el.parentElement!.classList.add("placing");
+  drag.el.classList.add("chosen");
+  drag.el.style.transform =
+    "translate(-50%,-72%) translate(" + dx + "px," + dy + "px)";
+};
+main.onpointercancel = (e) => {
+  if (drag?.id === e.pointerId) {
+    drag = undefined;
+    render();
+  }
+};
+main.onpointerup = (e) => {
+  if (drag?.id !== e.pointerId) return;
+  const { el, live } = drag;
+  drag = undefined;
+  if (busy) return;
+  // Some browsers omit the synthetic click immediately after a touch drag.
+  // Dispatch the tap once and ignore only the native click from this pointer.
+  if (!live) el.click();
+  main.addEventListener("click", suppressDrag, { capture: true, once: true });
+  if (!live) return;
+  selected = Number(el.dataset.act!.split(":")[1]);
+  moving = true;
+  void relocate(e.clientX, e.clientY);
+};
+
+function suppressDrag(e: MouseEvent) {
+  if (!e.isTrusted || !e.detail) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
 }
