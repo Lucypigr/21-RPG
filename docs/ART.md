@@ -40,3 +40,9 @@
 - 仍使用 src/core 的 20 Hz 判定，沿用自由佈陣儲存座標。src/stage.ts 直接繪製 Canvas 2D，世界 480×600，畫布 240×300，文字獨立排版。移動避讓、迎擊、回位、局部震動和鏡頭投影僅用於顯示。近戰雙方向對方移動時各走一半接觸距離。支援技能按實際對象治療。傷害與音效在同一事件處理，同幀多次同類傷害合併顯示。持續傷害不重新出手。
 - 素材重製沿用 FOREST_ANIMALS 和 npm run art。tools/fen.mjs 合成天空、林線與水面，tools/atlas.mjs 取逐格人物及 192×160 的技能姿勢。tools/bounds.mjs 讀取原圖集，將透明邊裁掉，按高度排列，保留腳底偏移。每名角色 48 格，索引為 k×48 加 0–39 一般動作或 40–47 技能。對應 src/bounds.ts 依序為來源 x、y、寬、含倒影高、腳底相對偏移 x、y、主體高。原圖集供重製和稽核，戰鬥只讀 troupe.png、impacts.png、bolts.png、causeway.png。
 - 以 DUEL_AUDIO=1 node tools/duel.mjs solo 或 guild 從正常頁面錄影，再用 node tools/mux.mjs solo 或 guild 打包。需 ffmpeg。影片底部八像素為音訊時鐘，輸出會裁掉，保留原始聲音並按原時鐘選取畫格。判讀需附單挑和滿編，不能將測試通過或雲端模擬視為使用者美術認可或 iPhone 實機成績。
+
+## 0.5.4 影僕追擊
+
+- 召喚師直接攻擊與守護靈追擊都會顯示「影僕」。只有守護靈事件帶 spiritOwner，完全被護盾抵擋時同樣保留擁有者。保留核心 tick、攻擊力、目標規則、存檔及傷害文字。
+- 讀取全場 20 Hz 時鐘，在整秒前 300 ms 朝首名存活敵人俯衝。命中時鎖定事件的 to，出手後 330 ms 內收招、返回，召喚即將結束時淡出。採用 Ansimuz 的 Ghost 五段逐格動畫，按召喚和消散時機切換。獨立繪製在地面單位上方，靠近命中目標時可能與其他技能交錯。
+- npm run preview 後用 node_modules/.bin/vite-node tools/spirit-test.ts。以八人舊檔的測試副本替換一名為幽影召魂者，從續玩入口觸控開戰，對照前四次守護靈接觸時刻與實際角色圖集收招格，時鐘顯示精度 0.1 秒。測試限定 Chromium 行動模擬。

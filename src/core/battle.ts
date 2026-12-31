@@ -51,6 +51,7 @@ type Event = {
   value: number;
   label: string;
   reason: string;
+  spiritOwner?: number;
   x: number;
   y: number;
 };
@@ -158,8 +159,10 @@ export function tick(b: Fight) {
     value: number,
     label: string,
     reason = label,
+    spiritOwner?: number,
   ) {
     const e = {
+      ...(spiritOwner === undefined ? {} : { spiritOwner }),
       tick: b.time,
       who: u.id,
       to: v.id,
@@ -172,7 +175,13 @@ export function tick(b: Fight) {
     b.events.push(e);
     b.history.push(e);
   }
-  function hurt(u: Unit, v: Unit, n: number, why: string) {
+  function hurt(
+    u: Unit,
+    v: Unit,
+    n: number,
+    why: string,
+    spiritOwner?: number,
+  ) {
     if (!v.hp) return;
     const absorbed = Math.min(n, v.shield);
     v.shield -= absorbed;
@@ -180,8 +189,8 @@ export function tick(b: Fight) {
     v.hp -= amount;
     v.taken += amount;
     u.dealt += amount;
-    if (amount) emit(u, v, amount, "−" + amount, why);
-    else emit(v, v, 0, "護盾抵擋");
+    if (amount) emit(u, v, amount, "−" + amount, why, spiritOwner);
+    else emit(v, v, 0, "護盾抵擋", "護盾抵擋", spiritOwner);
     if (!v.hp && v.path[2] === 2 && !v.revived) {
       v.revived = true;
       v.hp = Math.ceil(0.4 * v.max);
@@ -529,7 +538,8 @@ export function tick(b: Fight) {
       if (f.burn) hurt(b.units.find((e) => e.id === f.burner)!, f, 3, "燃燒");
       if (f.poison) hurt(b.units.find((e) => e.id === f.toxin)!, f, 4, "毒傷");
       if (f.bleed) hurt(b.units.find((e) => e.id === f.bleeder)!, f, 5, "流血");
-      if (f.hp && f.spirit) hurt(f, other, Math.round(f.atk * 0.42), "影僕");
+      if (f.hp && f.spirit)
+        hurt(f, other, Math.round(f.atk * 0.42), "影僕", f.id);
     }
   if (!b.units.some((v) => v.hp && v.id < 0)) b.end = "win";
   else if (!b.units.some((v) => v.hp && v.id > 0) || b.time >= 1800)

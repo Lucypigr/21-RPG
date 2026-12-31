@@ -248,3 +248,13 @@ WebKit 比較使用相同靜態伺服器設定，先新後舊。執行期間另�
 [Pages 52998381231](https://github.com/Lucypigr/21-RPG/actions/runs/52998381231) 成功，gh-pages 665185a。從 [公開站](https://lucypigr.github.io/21-RPG/) 取得 44 個檔案，逐位元組相符。version.txt 指向 9b2b7c37ab618f0597d5eaad1ab6882b3e02673e。node tools/site-check.mjs 在 WebKit 390×844 核對 index-DeIJtA-J.js、圖鑑 20 人、單人和八對六進場、暫停及兩次實際解碼的 troupe、causeway、impacts、bolts SHA-256。結果通過，未修改玩家資料。正式站畫面和本機錄影分開留存。
 
 另以 Vite preview 僅跑新版 WebKit 八對六，8 秒 141 個間隔，17.5 FPS、P95 172 ms。較首輪高，仍見長幀。取樣長度及伺服器不同，保留兩次紀錄，尚無法把落差歸因於單一因素。
+
+## G02 0.5.4 · 2027-01-01
+
+基準為 9b2b7c3 與文件 a8f7f3b，gh-pages 665185a。前版已確認官網載入的 JS 及四張戰鬥圖集。此次聚焦召喚演出與多人長幀。保留前版六項對照，未取得 iPhone 實機或使用者美術驗收。
+
+- 幽影召魂者的初次傷害與每秒影僕追擊原先共用名稱，0.93 秒循環還會錯追施術者的目標。由 tick 標記影僕來源，演出鎖定實際命中者。以舊檔測試副本將隊員 12 換為召魂者後，用 Chromium 390×844 從續玩進場。node_modules/.bin/vite-node tools/spirit-test.ts 的四次命中分別是第 120、140、160、180 tick，目標均為 -9。觀察到新圖集命中姿勢分別在 6、7、8、9 秒出現。護盾與到期案例另以單元測試驗證。
+- 用同一副本分別在前後兩個 build 透過觸控開戰，錄製裁切戰場左右對照，無聲，左右時鐘近似同步。查看連續畫格後淘汰共用翼魔圖的初稿，採用 Ghost 的現身、漂浮、衝刺、尖嘯與消散，新增空中繪製順序。仍可能與大型斬擊特效交錯。其他職業或敵人的動畫並未在本次全面重畫。
+- Linux 雲端 WebKit 行動模擬，390×844 八對六，5 秒、無錄影。暫時量測 rAF 回呼及間隔，原版 15.7 FPS、P95 147 ms。診斷時隱藏跳字及隊伍資訊得 20.9 FPS，略過 drawImage 得 23.1 FPS。這兩項僅協助定位。嘗試快取跳字小畫布為 14.3 FPS，未採用。隔離隊伍和標題重繪並略過重複血條更新後，換圖前 16.6 FPS、P95 147 ms。沒有足夠證據判定穩定改善。
+- npm run build、npm run check、npm test 成功，5 套 43 項通過，未跳過。node tools/art-check.mjs 驗證 37 列特效含 5 列守護靈、1,200 格人物圖集、公開圖檔雜湊。
+- tools/duel.mjs 的單挑與八對六結算數值和 0.5.3 相同。tools/cast-test.mjs、tools/field.mjs 的觸控與旋轉案例通過。tools/play.mjs chromium 3 390 完成第一幕、重開新局。

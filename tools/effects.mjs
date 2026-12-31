@@ -1,6 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { writeFileSync } from "node:fs";
-const c = createCanvas(64 * 8, 64 * 32).getContext("2d");
+const c = createCanvas(64 * 8, 64 * 37).getContext("2d");
 const palettes = [
   "#ff9d41",
   "#ff492d",
@@ -97,6 +97,38 @@ const colors = [
   [9, "#ffb975"],
   [5, "#fec478"],
 ].forEach(([id, hue], i) => hitStrip(26 + i, id, hue));
+// Gothicvania Ghost. Keep the same center while cropping the empty vertical margin.
+for (const [row, name] of [
+  "Appear",
+  "Idle",
+  "Chase",
+  "Shriek",
+  "Vanish",
+].entries()) {
+  const source = await loadImage("assets/studio/ghost-" + name + ".png");
+  const count = source.width / 64;
+  for (let i = 0; i < 8; i++) {
+    const frame = Math.min(count - 1, Math.floor((i * count) / 8));
+    const x = i * 64,
+      y = (32 + row) * 64;
+    c.drawImage(source, frame * 64, 8, 64, 64, x, y, 64, 64);
+    // Cool rim keeps the hood separate from the dark shoreline.
+    const data = c.getImageData(x, y, 64, 64),
+      ink = data.data.slice();
+    for (let p = 0; p < ink.length; p += 4) {
+      if (ink[p + 3]) {
+        data.data[p] += 19;
+        data.data[p + 1] += 19;
+        data.data[p + 2] += 42;
+      } else if (
+        [p - 4, p + 4, p - 256, p + 256].some((n) => ink[n + 3] > 158)
+      ) {
+        data.data.set([109, 229, 241, 202], p);
+      }
+    }
+    c.putImageData(data, x, y);
+  }
+}
 writeFileSync("public/art/impacts.png", c.canvas.toBuffer("image/png"));
 
 // Eight phases per physical arrow / magic bolt. The bright tip sits at (49,16).

@@ -56,3 +56,7 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 - [Luis Zuno／Ansimuz 的 Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。Gothicvania/Environments 下 HauntedForest/Layers/middle、Props/tree 分別為 grove、elm，mist-forest-background/layers/mist-forest-background-rocks 為 bank，Mountain Dusk/version A/Layers/trees 為 pines。與已有 ridge 分層合成，按岸線取樣反射。Explosions and Magic 下 Water splash/spritesheet 為 splash，Grotto-escape-2-FX/spritesheets 下 energy-shield、slash-circular 為 guard、crescent。逐格取樣、調色及組合。來源保留於 assets/studio。
 - LuizMelo 逐項網址與授權同上表。Fantasy Warrior 的 Attack2、Attack3 對應 blade/skill、blade/finisher。Hero Knight、Wizard Pack、Evil Wizard 2、Huntress 的 Attack2 依序對應 warden、dawn、shadow、spear 的 skill。Medieval Warrior Pack 的 Attack1 對應 war/skill。技能圖集與一般動作沿用同一腳底基準，調色後裁出可見區域、合併倒影。
 - 其餘動作及裝備沿用正式資產和工程繪製配件，部分角色共享出手母版，依投射、命中與支援焦點區分技能。野獸原檔不加入儲存庫。音效為自行編寫的 Web Audio 合成，沒有引用參考遊戲的音樂、音效、圖片或影片。
+
+## 0.5.4 召喚守護靈
+
+[Luis Zuno／Ansimuz 作品 Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection)，封包 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。Gothicvania/Characters/Ghost-Files/Spritesheets/ghost-{Appear,Idle,Chase,Shriek,Vanish}.png 共五張，原檔存於 assets/studio。tools/effects.mjs 裁切透明邊緣，保留作者動畫，調整輪廓與色彩，打包在 public/art/impacts.png 第 32 至 36 列（從 0 起算）。用於幽影召魂者的影僕。無強制署名，保留作者及來源供查核。

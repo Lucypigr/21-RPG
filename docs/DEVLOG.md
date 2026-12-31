@@ -65,3 +65,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 型別、建置、5 套共 42 項測試及 1,200 格像素與定位核對通過。單人和八對六錄影的結算數值均與前版一致。多人命中密集處仍有數字交錯，部分角色共用母版，iPhone 實機及玩家主觀驗收待確認。指定 YouTube 連結回應 403，對照採 Steam 官方影片。尚未找到對應 Notion 專案頁。
 - 第一幕通關並重開新局、Chromium 和 WebKit 觸控模擬通過。先前 WebKit 曾在開啟新冒險時逾時一次，未重現。390×844 八對六 Chromium 59.8 FPS，WebKit 6.7 FPS，另單獨跑 8 秒為 17.5 FPS，舊版 5 秒 20.4 FPS。滿編流暢度未通過驗收。細節見 docs/ACCEPTANCE.md。
 - [程式 9b2b7c3](https://github.com/Lucypigr/21-RPG/commit/9b2b7c3) 和 [gh-pages 665185a](https://github.com/Lucypigr/21-RPG/commit/665185a) 已推送，main 為 574b060。[Pages 52998381231](https://github.com/Lucypigr/21-RPG/actions/runs/52998381231) 成功。[試玩入口](https://lucypigr.github.io/21-RPG/) 的 44 個檔案、實際圖集、單人和滿編開場都已核對。下一步待使用者檢視錄影、iPhone 操作及主觀美術回饋，維持 G02。
+
+### 2027-01-01 · G02 影僕試玩 0.5.4
+
+- 幽影召魂者的守護靈改用獨立的 Ansimuz Ghost 逐格動畫。由 src/core/battle.ts 標記追擊來源，src/stage.ts 依實際目標與命中時間演出。維持護盾、傷害、職業、佈陣、存檔及自動戰鬥。零新增費用，未使用生成式圖像。
+- 建置、型別檢查、43 項測試及圖集核對通過。tools/spirit-test.ts 核對測試副本第 6 至 9 秒的四次命中與畫面。另見 docs/ACCEPTANCE.md。戰鬥狀態列縮小重繪範圍，未能證實解決 WebKit 長幀。iPhone 實機、主觀品質仍待驗收，其他角色仍有共用姿勢。未找到 Notion 專案日誌入口。

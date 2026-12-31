@@ -2553,3 +2553,9 @@ main,
 .captions .critical {
   font-size: clamp(17px, 5.4vw, 25px);
 }
+
+.battle section,
+.battle .scene header,
+.battle .enemy {
+  contain: layout paint;
+}

@@ -394,3 +394,28 @@ test("main and secondary marks alter actions without recursive triggers", () => 
   h.mark = 9;
   expect(stats(s, h).interval).toBeLessThan(base.interval);
 });
+
+test("familiar strike retains its source through a blocked hit and stops on expiry", () => {
+  const s = sample(3);
+  s.party[0].k = 21;
+  const b = battle(s);
+  const owner = b.units[0];
+  const victim = b.units.find((u) => u.id < 0)!;
+  b.time = 19;
+  owner.spirit = 2;
+  victim.shield = 10000;
+  const hp = victim.hp;
+  tick(b);
+  expect(b.events.find((e) => e.spiritOwner === owner.id)).toMatchObject({
+    tick: 20,
+    to: victim.id,
+    value: 0,
+    reason: "護盾抵擋",
+  });
+  expect(victim.hp).toBe(hp);
+  expect(victim.shield).toBe(10000 - Math.round(owner.atk * 0.42));
+  b.time = 39;
+  tick(b);
+  expect(owner.spirit).toBe(0);
+  expect(b.events.some((e) => e.spiritOwner !== undefined)).toBe(false);
+});

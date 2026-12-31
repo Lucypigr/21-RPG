@@ -72,6 +72,8 @@ export function stage(s: Run, done: (b: Fight) => void) {
       step: 0,
       hit: -900,
       release: -900,
+      spiritStrike: -900,
+      spiritTarget: 0,
       death: -1,
       hp: -1,
       pose: 0,
@@ -143,13 +145,18 @@ export function stage(s: Run, done: (b: Fight) => void) {
   }
   function contact(e: Fight["events"][number]) {
     const a = ids.get(e.to)!,
-      source = ids.get(e.who)!,
+      source = ids.get(e.spiritOwner ?? e.who)!,
       u = source.u;
+    const familiar = e.spiritOwner !== undefined;
+    if (familiar) {
+      source.spiritTarget = e.to;
+      source.spiritStrike = now;
+    }
     const dot = ["燃燒", "毒傷", "流血"].includes(e.reason),
       crit = e.reason.includes("暴擊"),
       heal = e.value < 0,
       block = e.reason === "護盾抵擋";
-    const special = !dot && u.special && source.release === now;
+    const special = !familiar && !dot && u.special && source.release === now;
     const k = block
       ? 26
       : dot
@@ -158,11 +165,13 @@ export function stage(s: Run, done: (b: Fight) => void) {
           ? 10
           : heal
             ? 29
-            : special && u.k >= 10
-              ? u.k + 1
-              : u.r === 4
-                ? 2
-                : u.r;
+            : familiar
+              ? 22
+              : special && u.k >= 10
+                ? u.k + 1
+                : u.r === 4
+                  ? 2
+                  : u.r;
     if (e.value > 0 && !dot) a.hit = now;
     if (!dot && (crit || special || !a.u.hp) && now - shock > 220) shock = now;
     if (now - lastSound >= 46 && !dot) {
@@ -210,12 +219,12 @@ export function stage(s: Run, done: (b: Fight) => void) {
       hits.some(
         (h) =>
           now - h.t < 600 &&
-          Math.abs(h.x - x) < 55 &&
-          Math.abs(h.y - (now - h.t) * 0.075 - y) < 25,
+          Math.abs(h.x - x) < 62 &&
+          Math.abs(h.y - (now - h.t) * 0.075 - y) < 27,
       );
       i++
     )
-      y -= 26;
+      y -= 28;
     hits.push({
       a,
       t: now,
@@ -455,21 +464,60 @@ export function stage(s: Run, done: (b: Fight) => void) {
               );
           }
         }
+      for (const a of order) model(a);
       for (const a of order) {
-        model(a);
         if (a.u.spirit && a.u.hp) {
-          const cycle = (now % 930) / 930;
-          const t = ids.get(a.u.target);
-          const strike = t ? Math.sin(Math.PI * cycle) ** 6 : 0;
-          const x = a.px + 32 + ((t?.px ?? a.px) - a.px - 64) * strike;
-          const y = a.py - 88 + ((t?.py ?? a.py) - a.py + 30) * strike;
-          const pose = 6 * 48 + (strike > 0.2 ? 16 : 0) + Math.floor(cycle * 8);
-          const [sx, sy, w, , ox, oy, h] = bounds[pose];
+          // The familiar strikes the first living opponent at global one-second
+          // boundaries. The caster's own target can be completely different.
+          const since = now - a.spiritStrike;
+          const until = (20 - (b.time % 20)) * 50 - rest;
+          const returning = since < 330;
+          const diving =
+            !returning && until < 300 && a.u.spirit > 20 - (b.time % 20);
+          const victim = returning
+            ? ids.get(a.spiritTarget)
+            : foes.find((f) => f.u.hp);
+          const travel = returning
+            ? 1 - ease((since - 48) / 282)
+            : diving
+              ? ease((300 - until) / 300)
+              : 0;
+          const facing = victim && victim.px < a.px ? -1 : 1;
+          const originX = clamp(a.px + 40 * facing, 45, 435),
+            originY = a.py - 118;
+          const x =
+            originX +
+            ((victim?.px ?? originX) - facing * 42 - originX) * travel;
+          const y =
+            originY +
+            ((victim?.py ?? originY) - 58 - originY) * travel -
+            48 * Math.sin(Math.PI * travel);
+          const remaining = a.u.spirit * 50 - rest;
+          const elapsed = 6000 - remaining;
+          const [row, phase] = returning
+            ? [35, since / 330]
+            : diving
+              ? [34, 1 - until / 300]
+              : remaining < 350
+                ? [36, 1 - remaining / 350]
+                : elapsed < 300
+                  ? [32, elapsed / 300]
+                  : [33, (now % 870) / 870];
           g.save();
           g.translate(round(x), round(y));
-          g.scale(-1, 1);
-          g.globalAlpha = 0.86;
-          g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
+          const zoom = n > 7 ? 1.5 : 2;
+          g.scale(-facing * zoom, zoom);
+          g.drawImage(
+            hitsheet,
+            64 * Math.min(7, Math.floor(8 * phase)),
+            row * 64,
+            64,
+            64,
+            -32,
+            -32,
+            64,
+            64,
+          );
           g.restore();
         }
       }
@@ -598,17 +646,17 @@ export function stage(s: Run, done: (b: Fight) => void) {
           captions.append(label);
         }
         const age = now - e.t;
+        const rise = reduce ? 0 : round(age * 0.075);
         e.number.style.transform =
-          "translate3d(-50%," +
-          (-100 - (reduce ? 0 : round(age * 0.24))) +
-          "%,0)";
+          "translate3d(-50%," + (-100 - rise * 5) + "%,0)";
         e.number.style.opacity = String(
           clamp(((n > 7 ? 480 : 610) - age) / 180),
         );
       }
       g.restore();
     }
-    let shown = -1;
+    let shown = -1,
+      lastRatio = -1;
     function frame(t: number) {
       if (!arena.isConnected) return;
       const dt = last ? Math.min(200, t - last) : 0;
@@ -632,7 +680,10 @@ export function stage(s: Run, done: (b: Fight) => void) {
             enemy.textContent = names[foe.k];
           const hp = Math.ceil(ratio * 100) + "%";
           if (percent.textContent !== hp) percent.textContent = hp;
-          life.style.transform = "scaleX(" + ratio + ")";
+          if (lastRatio !== ratio) {
+            life.style.transform = "scaleX(" + ratio + ")";
+            lastRatio = ratio;
+          }
         }
         paint();
         if (end >= 0 && now - end >= 670) {

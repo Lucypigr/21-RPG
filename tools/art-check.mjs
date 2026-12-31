@@ -87,7 +87,7 @@ console.log(
 for (const [name, w, h, rows] of [
   ["party", 72, 64, Array.from({ length: 25 }, (_, i) => i)],
   ["skills", 192, 160, Array.from({ length: 25 }, (_, i) => i)],
-  ["impacts", 64, 64, Array.from({ length: 32 }, (_, i) => i)],
+  ["impacts", 64, 64, Array.from({ length: 37 }, (_, i) => i)],
   ["bolts", 64, 32, [1, 2, 4, 6, 7, 9]],
 ]) {
   const im = await loadImage("dist/art/" + name + ".png");
