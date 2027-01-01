@@ -31,7 +31,7 @@ try {
     p.evaluate(() => JSON.parse(localStorage.getItem("fatecards-act1-v1")));
   const tap = async (a) => {
     const writes =
-      /^(deal|stand|draw|pick|feed|go|gear|next|consume|branch|trade|favorite|promote)(:|$)/.test(
+      /^(deal|stand|draw|pick|feed|go|gear|next|consume|branch|camp|favorite|promote)(:|$)/.test(
         a,
       );
     const prior = writes ? (await state()).rev : null;
@@ -65,35 +65,25 @@ try {
     for (const a of actions) {
       console.log(a);
       await tap(a);
-      if (/^(trade|branch|promote|consume)/.test(a))
-        await p.waitForTimeout(550);
+      if (/^(camp|branch|promote|consume)/.test(a)) await p.waitForTimeout(550);
     }
   };
   await seq("new");
   await shot("starter");
-  await seq("start:0", "shop", "trade:2", "back", "team", "gear:1:0", "back");
+  await seq("start:0", "team", "gear:1:0", "back");
   let choice = false;
   for (let n = 0; n < 5; n++) {
     assert.equal((await state()).node, n);
     if (n === 3) {
-      await seq(
-        "shop",
-        "trade:0",
-        "trade:1",
-        "trade:10",
-        "trade:7",
-        "trade:9",
-        "back",
-        "go",
-      );
+      await seq("fire", "camp:7", "back", "go");
       continue;
     }
     if (n === 1 || n === 2) await shot("unlock" + n);
     while (
-      (await state()).tickets &&
-      (await state()).party.length < (n === 4 ? 14 : 6)
+      (await state()).gold >= 2 + (await state()).hands &&
+      (await state()).party.length < (n === 4 ? 14 : n === 2 ? 8 : 6)
     ) {
-      await seq("deal");
+      await seq("wager", "deal");
       while ((await state()).phase === "hand")
         await seq(
           Number(await p.locator(".score strong").textContent()) < 18
@@ -116,7 +106,7 @@ try {
       for (const [stage, ids] of [
         [3, [2]],
         [5, [5]],
-        [8, [16, 3, 7]],
+        [8, [16, 3, 7, 4]],
       ]) {
         await seq("inherit", ...ids.map((id) => "material:" + id), "review");
         if (await p.locator("[data-act=arm]").count()) await seq("arm");

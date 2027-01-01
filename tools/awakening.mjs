@@ -24,7 +24,7 @@ try {
       .locator('[data-act="' + a + '"]')
       .first()
       .tap();
-    if (/^(trade|branch|consume)/.test(a)) await p.waitForTimeout(600);
+    if (/^(camp|branch|consume)/.test(a)) await p.waitForTimeout(600);
   };
   const state = () =>
     p.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
@@ -39,8 +39,7 @@ try {
       path: "evidence/" + (small ? "small-" : "") + name + ".png",
     });
   };
-  for (const a of ["continue", "shop", "trade:10", "back", "team", "book"])
-    await tap(a);
+  for (const a of ["continue", "team", "book"]) await tap(a);
   assert.equal(await p.locator(".pages .wanderer").count(), 20);
   await shot("guide");
   for (const a of [

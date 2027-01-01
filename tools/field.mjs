@@ -67,6 +67,7 @@ for (const engine of [chromium, webkit]) {
     console.log(engine.name(), await page.locator(".dock").innerText());
     await page.getByText(/超出範圍/).waitFor();
     await tap("done");
+    await tap("wager");
     await tap("deal");
     await button("pick:0").waitFor();
     await shot("offers");
@@ -112,7 +113,7 @@ for (const engine of [chromium, webkit]) {
     await page.reload();
     await tap("continue");
     assert.deepEqual(await state(), moved);
-    await tap("shop");
+    await tap("fire");
     await tap("challenge");
     await revision(moved.rev + 1);
     await tap("back");

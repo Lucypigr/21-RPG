@@ -30,7 +30,7 @@ try {
     p.evaluate(() => JSON.parse(localStorage.getItem("fatecards-act1-v1")));
   const tap = async (a) => {
     const writes =
-      /^(deal|stand|draw|pick|feed|go|gear|next|consume|branch|trade|favorite)(:|$)/.test(
+      /^(deal|stand|draw|pick|feed|go|gear|next|consume|branch|camp|favorite)(:|$)/.test(
         a,
       );
     const prior = writes ? (await state()).rev : null;
@@ -71,9 +71,10 @@ try {
   for (let n = 0; n < 5; n++) {
     if (!lose) {
       while (
-        (await state()).tickets &&
+        (await state()).gold >= 2 + (await state()).hands &&
         (await state()).party.length < (n === 4 ? 8 : 6)
       ) {
+        await tap("wager");
         await tap("deal");
         if (first && (await state()).phase === "hand") {
           first = false;
@@ -168,11 +169,9 @@ try {
       } else await tap("back");
     }
     if (n === 3 && !lose) {
-      await tap("shop");
-      await tap("trade:0");
-      await tap("trade:1");
-      await tap("trade:9");
-      await tap("trade:7");
+      await tap("fire");
+
+      await tap("camp:7");
       await shot("upgrade");
       await tap("back");
       assert(!(await state()).slots.includes(-1));

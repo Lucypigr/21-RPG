@@ -42,3 +42,6 @@
 ## G02 0.6.2 · 後續 Goal 的驗收
 
 保持額外費用為零、禁用生成圖及衍生品。每個 Goal 交付功能時同步改進實際使用畫面，保留同場景前後對照及手機操作證據。沿用 src/expedition.css、src/preferences.ts 和 src/sound.ts，禁止將個人偏好寫入 Run 或影響可重播戰鬥。動效與強閃必須能關閉。新增互動要測小螢幕、安全區、鍵鼠、觸控、橫向與返回。tools/gallery.mjs 查畫面，tools/feedback.mjs 查設定／路線／重試，tools/pace.mjs 在無錄影及無其他高負載工作下分開測速。記錄裝置與限制，瀏覽器模擬不能代替真機。
+
+## G02 0.6.4 金幣命牌
+新增結算方式需走 src/core/run.ts 的單次下注與結算，機率顯示共用 chances。禁止恢復召喚券、補給商店、裂隙石或可兌現交易。測試包含 tests/wagers.test.ts、tools/wager-ui.mjs 與 tools/wagers.ts。每次調整金額需核對多手底注、實戰與重播、零金續戰及舊檔已付手牌。

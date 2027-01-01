@@ -18,7 +18,7 @@ test("natural 21 locks and choice survives reload", () => {
 });
 test("no extra reward on fourth failure and shards cost three", () => {
   const s = start(14, 2);
-  s.tickets = 4;
+  s.gold = 14;
   s.deck = [
     ...s.deck.filter((i) => ![6, 9, 19, 22, 32, 35, 45, 48].includes(i)),
     6,
@@ -34,13 +34,9 @@ test("no extra reward on fourth failure and shards cost three", () => {
     act(s, "deal");
     act(s, "stand");
   }
-  expect([
-    s.tickets,
-    s.shards,
-    s.fails,
-    s.offers.length,
-    s.offers[0].q,
-  ]).toEqual([0, 4, 0, 1, 0]);
+  expect([s.gold, s.shards, s.fails, s.offers.length, s.offers[0].q]).toEqual([
+    0, 4, 0, 1, 0,
+  ]);
   act(s, "pick");
   expect(act(s, "deal")).toBe(false);
   act(s, "redeem");
@@ -81,7 +77,7 @@ test("boss replay and single resolution", () => {
 });
 test("10k hands, reshuffle, odds and thresholds", () => {
   const s = start(555, 0);
-  s.tickets = 10000;
+  s.gold = 50015000;
   const counts = [0, 0, 0, 0, 0];
   for (let i = 0; i < 10000; i++) {
     act(s, "deal");
@@ -105,16 +101,16 @@ test("10k hands, reshuffle, odds and thresholds", () => {
     1000, 1000, 1000, 1000,
   ]);
 });
-test("full runs at two ticket budgets", () => {
-  for (const tickets of [2, 3]) {
+test("full runs at two gold budgets", () => {
+  for (const budget of [5, 9]) {
     const tally = [0, 0, 0, 0, 0, 0];
     for (let seed = 1; seed <= 500; seed++) {
       const s = start(seed, seed % 3);
-      s.tickets = tickets;
+      s.gold = budget;
       act(s, "gear", 1, 0);
       let log = "";
       while (String(s.phase) === "map") {
-        while (s.tickets && s.party.length < 6) {
+        while (s.gold >= 2 + s.hands && s.party.length < 6) {
           act(s, "deal");
           while (s.phase === "hand") act(s, score(s) < 18 ? "draw" : "stand");
           log += parseInt(s.note) + ",";
@@ -132,7 +128,7 @@ test("full runs at two ticket budgets", () => {
       if (seed <= 5) console.log(seed, s.phase, log);
       tally[s.node]++;
     }
-    console.log(tickets, tally);
+    console.log(budget, tally);
     expect(tally[5]).toBeGreaterThan(0);
     expect(tally[0]).toBe(0);
   }

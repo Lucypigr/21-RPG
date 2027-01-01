@@ -40,7 +40,7 @@ try {
       const problem = await p.evaluate(() => {
         const issues = [];
         for (const el of document.querySelectorAll(
-          "main,.sheet,.base>section,dialog[open],.team,.reveal,.inherit,.shop,.report,.book,.powers,.options",
+          "main,.sheet,.base>section,dialog[open],.team,.reveal,.inherit,.fire,.report,.book,.powers,.options",
         )) {
           if (el.scrollWidth > el.clientWidth + 2)
             issues.push([el.className, el.scrollWidth, el.clientWidth]);
@@ -93,16 +93,17 @@ try {
     await tap("pawn:1");
     await shot("placing");
     await tap("done");
+    await tap("wager");
+    await shot("stake");
     await tap("deal");
     await shot("choice");
     await tap("pick:0");
+    await tap("wager");
     await tap("deal");
     await shot("hand");
     for (let i = 0; i < 2; i++) await tap("draw");
     await shot("bust");
-    await tap("shop");
-    await shot("shop");
-    await tap("back");
+
     await tap("team");
     await shot("team");
     await tap("bag");
@@ -124,8 +125,8 @@ try {
     await p.reload();
     await tap("continue");
     await shot("full");
-    await tap("shop");
-    await shot("market");
+    await tap("fire");
+    await shot("campfire");
     await tap("back");
     await tap("go");
     await p.waitForSelector("canvas");

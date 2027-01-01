@@ -1707,7 +1707,7 @@ main,
   min-width: 0;
 }
 .powers button,
-.shop button,
+.fire button,
 .receipt button,
 .dock button {
   min-height: 44px;
@@ -1724,14 +1724,14 @@ main,
   font-size: 14px;
 }
 .preview,
-.shop button:not(.primary),
+.fire button:not(.primary),
 .bag button {
   display: flex;
   align-items: center;
   gap: 10px;
   text-align: left;
 }
-.shop button b,
+.fire button b,
 .bag button > b,
 .material > b {
   margin-left: auto;
@@ -1741,7 +1741,7 @@ main,
 .preview i {
   width: 28%;
 }
-.shop .ico,
+.fire .ico,
 .bag .ico {
   --size: 30px;
   flex-shrink: 0;

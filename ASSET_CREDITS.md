@@ -78,3 +78,6 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 原 GPE Dark Fantasy UI Starter Kit Free（GrimPixel Empire／Cnpaym，來源網址及 CC0 授權見「介面、音效與執行環境」）的 Border_64x64_2、Selected_Slot、Buttons_1，沿用 tools/ornaments.mjs 既有處理的 frame.png、select.png、gold.png，分別用於候選與設定角框、選取角框、主要決策。沿用既有 icons、summit、trail、causeway、party、skills、troupe、impacts、journey 及原有授權，圖集內容未更動。
 
 新增的花色徽記、齒輪像素路徑、射程、拖曳警示、旅程進度、暴擊粒子、戰報底條均由本專案 SVG、CSS 或 Canvas 直接繪製。src/sound.ts 延用 Web Audio 振盪器、濾波噪音與包絡，原創撥弦配樂以四組根音和分解和弦即時合成，不載入外部錄音或樂譜。沒有新增付費素材、外部音樂、生成式圖片或其他遊戲的介面資產。
+
+### G02 0.6.4
+src/main.ts 的 12×12 金幣為本專案原創 SVG 像素路徑，src/expedition.css 使用原有 trail.png、選中角框與按鈕。src/sound.ts 的調整下注短音沿用本專案 Web Audio 合成。無新增外部素材、生成圖片、付費服務或授權義務。

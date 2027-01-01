@@ -3,7 +3,8 @@ import {
   act,
   start,
   restore,
-  market,
+  activities,
+  unlockCamp,
   skills,
   names,
   type Hero,
@@ -53,7 +54,7 @@ test("birth snapshots and priority use actual ranks, distinct suits, soft A and 
   expect(mainSeal(s.offers[0])).toBe(covenant([37, 23, 9]));
   act(s, "pick");
   expect(act(s, "oath")).toBe(false);
-  expect(s.gold).toBe(4);
+  expect(s.gold).toBe(18);
   expect(s.party[3].birth).toEqual([37, 23, 9]);
 });
 test("weighted traits respect rarity counts, exclusions and independent streams", () => {
@@ -125,7 +126,7 @@ test("rejected batch leaves every byte intact and accepted transaction consumes 
     s.gold,
     s.fed,
     s.ledger.length,
-  ]).toEqual([84, true, 6, 8, 3, 2, 1]);
+  ]).toEqual([84, true, 6, 8, 19, 2, 1]);
   expect(s.gear.slice(0, 3)).toEqual([0, 0, 0]);
   expect(s.slots.includes(3)).toBe(false);
   expect(inherit(s, 1, [d.id], 0, true, rev)).toBe(false);
@@ -165,16 +166,19 @@ test("transfer and recycling limits, affinity and recipient bonuses", () => {
     if (x.total - 11 >= xp) throw Error("zero-loss cycle");
   }
 });
-test("camp purchases, tier gates, recovery and one-time choices", () => {
+test("camp unlocks, tier gates, recovery and one-time choices", () => {
   const s = sample(8);
   s.node = 3;
   s.gold = 30;
-  for (const i of [0, 1, 10, 9, 7, 2]) {
-    expect(act(s, "trade", i)).toBe(true);
-    expect(act(s, "trade", i)).toBe(false);
+  unlockCamp(s);
+  unlockCamp(s);
+  expect(s.embers).toBe(4);
+  for (const i of [7]) {
+    expect(act(s, "camp", i)).toBe(true);
+    expect(act(s, "camp", i)).toBe(false);
   }
   expect(slots(s)).toBe(8);
-  expect(act(s, "trade", 6)).toBe(false);
+  expect(act(s, "camp", 6)).toBe(false);
   act(s, "move", 7, 3);
   act(s, "move", 8, 7);
   expect(s.slots.every((i) => i > 0)).toBe(true);
@@ -199,11 +203,11 @@ test("exploration traits act on equipped party, charge once, never create free l
   s.node = 3;
   s.gold = 30;
   s.party.forEach((h, i) => (h.t = i + 29));
-  const cost = (i: number) => market(s).find((a) => a.id === i)?.cost;
+  const cost = (i: number) => activities(s).find((a) => a.id === i)?.cost;
   expect([cost(3), cost(4), cost(5)]).toEqual([1, 1, 1]);
   for (const i of [6, 4, 3, 5, 8]) {
-    expect(act(s, "trade", i)).toBe(true);
-    expect(act(s, "trade", i)).toBe(false);
+    expect(act(s, "camp", i)).toBe(true);
+    expect(act(s, "camp", i)).toBe(false);
   }
   expect(s.gold).toBe(29);
   expect(s.deck[51] % 13).toBe(0);

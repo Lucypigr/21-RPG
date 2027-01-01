@@ -132,3 +132,9 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 移除裂隙石及爆牌轉混沌機制，同步清除補給、營火、抽牌與圖鑑提示。已買未使用的舊檔退回 2 金一次，既有英雄與命契不變。工作分支 feat/fatecards-act1。
 
 程式 [660e660](https://github.com/Lucypigr/21-RPG/commit/660e660) 已發布至 gh-pages d41c048。[Actions 53154359929](https://github.com/Lucypigr/21-RPG/actions/runs/53154359929) 成功，[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致。66 項測試通過，正式站 WebKit 舊檔退款、重載、25 點爆牌、圖鑑和八人戰通過。
+
+### 2027-01-01 · G02 0.6.4 金幣命牌
+
+- feat/fatecards-act1 延續 301cfb7。移除商店和券制。初始 20 金，每輪底注從 2 金逐手增加，實戰後重置。全押只選額度，確認才扣款。下注前可切換點數預覽品質與起始經驗。失去全部金幣仍能作戰。
+- 第二戰和精英戰後依序解鎖第七、八格。精英戰送四次魂爐，鍛造與探索留在營火。保留既有英雄、特性、裝備、牌堆與進度。舊券折金並備份，未完手牌不再扣款。
+- 74 項測試通過，另有 Chromium、WebKit 手機觸控模擬與五站正常速度錄影。詳見 docs/ACCEPTANCE.md。額外花費 NT$0，未使用生成圖。iPhone 真機及主觀手感待確認。

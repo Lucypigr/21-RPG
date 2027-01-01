@@ -313,17 +313,17 @@ header .back {
 .roster .active:after {
   border-width: 6px;
 }
-.shop button[data-act^="trade"],
+.fire button[data-act^="camp"],
 .sheet .material,
 .sheet .bag button {
   border-radius: 1px;
   border-left: 3px solid #b99266;
 }
-.shop button[data-act^="trade"] {
+.fire button[data-act^="camp"] {
   padding: 9px;
   text-align: left;
 }
-.shop .journey {
+.fire .journey {
   margin-block: 6px;
 }
 .sheet .material {
@@ -1030,5 +1030,136 @@ header .back {
   }
   .options h2 {
     font-size: 18px;
+  }
+}
+.board.betting .base {
+  --deck: clamp(313px, 45svh, 385px);
+}
+.board .stakes {
+  gap: clamp(4px, 0.9svh, 9px);
+  padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  background:
+    linear-gradient(#0b3039e8, #10172afc),
+    url(/art/trail.png) center/cover;
+}
+.stakes .wallet,
+.stakes .chips,
+.stakes .points,
+.payout {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.stakes .wallet {
+  display: flex;
+  justify-content: center;
+  color: #ffdb83;
+  font-size: 14px;
+}
+.wallet b {
+  margin-left: 10px;
+  color: #a6eddb;
+}
+.stakes .chips {
+  grid-template-columns: 1fr 44px 1.4fr 44px 44px 1fr;
+}
+.chips strong {
+  color: #ffd780;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.stakes .points,
+.payout {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stakes .points button,
+.stakes .chips button {
+  font-size: 14px;
+  padding: 0;
+  min-height: 44px;
+  min-width: 44px;
+}
+.stakes .active {
+  color: #ffe295;
+  border-color: #f7c468;
+  background: #614125;
+  box-shadow: inset 0 -3px #382419;
+}
+.payout span {
+  font-size: 13px;
+  background: #091326b0;
+  line-height: 1.4;
+  padding: 2px;
+  border-bottom: 2px solid currentColor;
+}
+.payout b {
+  display: block;
+  font-size: 16px;
+}
+.stakes .risknote {
+  color: #e2c8a7;
+  line-height: 1.35;
+}
+.stakes small {
+  text-align: center;
+  font-size: 13px;
+}
+.marchbtn button {
+  width: 100%;
+}
+@media (max-width: 355px) {
+  .stakes .chips {
+    gap: 2px;
+  }
+  .chips strong {
+    font-size: 14px;
+  }
+  .board .stakes {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 650px) {
+  .board .stakes {
+    gap: 3px;
+  }
+  .stakes .pair button {
+    min-height: 44px;
+  }
+  .stakes .wallet {
+    font-size: 13px;
+  }
+}
+.coin {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.payout span,
+.payout span b {
+  color: var(--q, #ebebdc);
+}
+.stakes .wallet .coin {
+  animation: tossGold 0.25s steps(5) both;
+}
+@keyframes tossGold {
+  0% {
+    transform: scaleX(0.3) translateY(3px);
+  }
+  50% {
+    transform: scaleX(0.75) translateY(-4px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.still .stakes .wallet .coin {
+  animation: none;
+}
+@media (max-width: 300px) {
+  .stakes .chips {
+    grid-template-columns: repeat(3, 1fr);
   }
 }

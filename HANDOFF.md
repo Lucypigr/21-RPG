@@ -137,3 +137,11 @@ WebKit 320×568 有單次瀏覽器中斷，重跑通過，後續優先檢查 iPh
 接續 3ef6198。撤除裂隙石交易和爆牌轉換。restore 讀入即移除舊旗標，已買未用退 2 金，首次寫回前備份至 fatecards-act1-v1-before-refund。保留原有混沌英雄、候選與刻印。後續維持一般四敗保底，不重新開放購買。
 
 程式 [660e660](https://github.com/Lucypigr/21-RPG/commit/660e660) 已發布至 gh-pages d41c048。[Actions 53154359929](https://github.com/Lucypigr/21-RPG/actions/runs/53154359929) 成功，[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致。66 項測試通過，正式站 WebKit 舊檔退款、重載、25 點爆牌、圖鑑和八人戰通過。
+
+## G02 0.6.4 · 2027-01-01
+
+從工作分支 feat/fatecards-act1 301cfb7、公開 660e660 延續。開啟新旅程，選角後點「下注」，最低、±1、+5 或全押都只調整金額。切換點數預覽，再點金色按鈕扣款。營火與首領前可鍛造和探索。已取消補給商店和券制，裂隙石維持移除。
+
+維持 fatecards-act1-v1。wagerVersion 1、hands、stake、gold 及完整牌堆同筆保存；舊檔首次寫回前備份到鍵名加 -before-wager。舊券折抵、已付未結算手牌及擴編詳見 GDD 0.6.4。不可在進入戰場、營火、兌碎片或重播時先重置底注。
+
+npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1。另執行 node tools/wager-ui.mjs webkit 與 NORMAL=1 node tools/career.mjs。後者使用種子 382 完成五站、兩次解鎖、轉職強化覺醒及八人戰。node_modules/.bin/vite-node tools/wagers.ts 1000 和相同命令加 guarded 比較同一組分散種子。手感、iPhone 真機效能與熱降頻仍待實機。維持 G02，不改 main。

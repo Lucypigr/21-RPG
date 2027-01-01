@@ -25,21 +25,11 @@ function trial(seed: number, m: number) {
   while (String(s.phase) === "map") {
     if (++loops > 5) throw Error("route");
     if (s.node === 3) {
-      if (m === 0) act(s, "trade", 10);
-      else {
-        act(s, "trade", 0);
-        act(s, "trade", 1);
-      }
-      act(s, "trade", 7);
-      act(s, "trade", 9);
-    }
-    if (s.gold >= 3 && ((m === 0 && s.node < 3) || s.gold >= 7 || s.node === 4))
-      act(s, "trade", 2);
-    if (s.node === 3) {
+      act(s, "camp", 7);
       act(s, "go");
       continue;
     }
-    while (s.tickets || s.shards >= 3) {
+    while (s.gold >= 2 + s.hands || s.shards >= 3) {
       if (!act(s, s.shards >= 3 ? "redeem" : "deal")) break;
       while (s.phase === "hand")
         act(s, score(s) < (m === 5 ? 20 : 18) ? "draw" : "stand");
@@ -96,7 +86,7 @@ function trial(seed: number, m: number) {
     avg: s.party.reduce((n, h) => n + level(h.xp), 0) / s.party.length,
     shards: s.shards,
     gold: s.gold,
-    tickets: s.tickets,
+    hands: s.hands,
     spent: s.draws,
     fed: s.fed,
     hits: s.hits,
@@ -140,8 +130,7 @@ for (const [m, name] of modes.entries())
       );
       expect(
         rows.every(
-          (v) =>
-            v.gold >= 0 && v.shards >= 0 && v.tickets >= 0 && v.peak <= 520,
+          (v) => v.gold >= 0 && v.shards >= 0 && v.hands >= 0 && v.peak <= 520,
         ),
       ).toBe(true);
       if (m === 2) expect(rows.every((v) => v.quality === 0)).toBe(true);

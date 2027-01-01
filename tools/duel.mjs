@@ -86,7 +86,7 @@ try {
       await tap("start:0");
     }
     if (name === "guild") {
-      await tap("shop");
+      await tap("fire");
       await tap("challenge");
       await page.waitForFunction(
         () => JSON.parse(localStorage.getItem("fatecards-act1-v1")).guarded,

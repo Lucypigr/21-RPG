@@ -120,7 +120,7 @@ try {
   );
   await p.reload();
   await tap("continue");
-  await tap("shop");
+  await tap("fire");
   await tap("challenge");
   await p.waitForFunction(
     () => JSON.parse(localStorage.getItem("fatecards-act1-v1")).guarded,

@@ -1,6 +1,13 @@
 import { enemyPoint, distance } from "./field";
 import { itemName } from "./build";
-import { opponents, names, skills, type Run, type Hero } from "./run";
+import {
+  unlockCamp,
+  opponents,
+  names,
+  skills,
+  type Run,
+  type Hero,
+} from "./run";
 import { level, has, role, tags, mainSeal, worn } from "./build";
 const ranges = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270];
 export const attackRange = (k: number) => ranges[role(k)];
@@ -603,6 +610,8 @@ export function finish(s: Run, b: Fight) {
         (u.hp ? "" : "　倒下"),
     )
     .join("\n");
+  s.hands = 0;
+  s.stake = 0;
   if (b.end === "loss") {
     s.phase = "lost";
     s.note =
@@ -618,18 +627,18 @@ export function finish(s: Run, b: Fight) {
       h.borrow = false;
     }
     s.note = [
-      "解鎖守衛 · 召喚券 +2 · 取得杉甲",
-      "解鎖祭司 · 召喚券 +2",
-      "召喚券 +2 · 取得星環",
+      "解鎖守衛 · 取得杉甲",
+      "解鎖祭司 · 七人上陣",
+      "八人上陣 · 魂爐 ×4 · 取得星環",
       "",
       "鹿王的王冠化作星塵。",
     ][s.node];
     if (s.node === 0) s.gear[1] = 0;
     if (s.node === 2) s.gear[2] = 0;
+    const purse = [20, 25, 32, 0, s.guarded ? 55 : 40][s.node];
+    s.gold += purse;
+    s.note += " · 金 +" + purse;
     if (s.node < 4) {
-      s.tickets += 2;
-      s.gold += 4;
-      s.note += " · 金 +4";
       const loot = 3 + (((s.seed >>> 0) + s.node * 5 + 1) % 21);
       if (s.gear[loot] < 0) {
         s.gear[loot] = 0;
@@ -637,6 +646,7 @@ export function finish(s: Run, b: Fight) {
       }
     }
     s.phase = ++s.node === 5 ? "won" : "report";
+    unlockCamp(s);
   }
   s.rev++;
   return true;

@@ -11,7 +11,7 @@ import { trial, storage, meter } from "./trial";
 import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
 import { zone, enemyPoint, place, type Point } from "./core/field";
-import { market, restore } from "./core/run";
+import { activities, restore } from "./core/run";
 import { stats, attackRange } from "./core/battle";
 import {
   equipment,
@@ -47,7 +47,9 @@ import {
   traits,
   names,
   jobs,
-  rates,
+  chances,
+  minimum,
+  training as startingXP,
   type Run,
   type Hero,
 } from "./core/run";
@@ -77,6 +79,12 @@ function save() {
   }
   try {
     const next = JSON.stringify(s);
+    if (
+      raw &&
+      JSON.parse(raw).wagerVersion === undefined &&
+      storage.getItem(key + "-before-wager") === null
+    )
+      storage.setItem(key + "-before-wager", raw);
     if (
       raw &&
       JSON.parse(raw).chaosReady === true &&
@@ -223,7 +231,7 @@ function nextGoal() {
       " 職"
     );
   return s.node >= 3
-    ? "旅團補給可擴編、購買魂爐加速養成"
+    ? "精英已解鎖八人與魂爐 · 營火可鍛造"
     : "用命魂承襲培養英雄，Lv.3 可轉職";
 }
 let arrival = 0,
@@ -235,7 +243,7 @@ function field() {
   const focus = moving && active ? hero(selected) : null;
   const origin = focus ? s.field[s.slots.indexOf(focus.id)] : null;
   return `<div class="scene">${title(route[s.node], "home")}
- <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
+ <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
  <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
  ${focus && origin ? `<div class="reach" style="${at(origin)};width:${attackRange(focus.k) / 2.4}%;height:${attackRange(focus.k) / 3}%"></div>` : ""}
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
@@ -248,7 +256,41 @@ function field() {
    .join("")}
  </div></div>`;
 }
+const coin =
+  '<svg class="coin" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#7b3c1d" d="M3 1h6v1h2v2h1v5h-2v2H8v1H4v-1H2V9H0V4h1V2h2Z"/><path fill="#f8b13d" d="M3 0h6v1h1v1h1v2h1v3h-1v2H9v1H3V9H1V7H0V4h1V2h2Z"/><path fill="#fff5aa" d="M3 1h6v1H4v1H3v2H1V3h1V2h1Z"/><path fill="#b75e19" d="M5 3h3v1h1v3H7v1H4V7H3V5h2Z"/><path fill="#ffe36b" d="M6 3h1v2h1v1H7v1H5V5h1Z"/></svg>';
+let wager = 2,
+  previewPoints = 18;
+function oddsRow(points: number, amount: number) {
+  return (
+    '<div class="payout">' +
+    chances(points, amount)
+      .map(
+        (w, i) => `<span class="q${i}">${quality[i]}<b>${w / 10}%</b></span>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function table() {
+  const floor = minimum(s);
+  const option = (v: number, text: string) =>
+    btn(
+      "amount:" + v,
+      text,
+      v === wager ? "active" : "",
+      v < floor || v > s.gold,
+    );
+  return `<section class="dock stakes">
+ <div class="wallet">${coin}持有 ${s.gold} 金 <b>底注 ${floor} → 下手 ${floor + 1}</b></div>
+ <div class="chips">${option(floor, "最低")}${option(wager - 1, "−1")}<strong aria-live="polite">${wager} 金</strong>${option(wager + 1, "+1")}${option(wager + 5, "+5")}${option(s.gold, "全押")}</div>
+ <div class="points" aria-label="切換點數查看召喚機率">${[18, 19, 20, 21].map((n) => btn("points:" + n, n + " 點", previewPoints === n ? "active" : "")).join("")}</div>
+ ${oddsRow(previewPoints, wager)}
+ <small>預覽 ${previewPoints} 點${previewPoints === 21 ? "三選一" : "停牌"} · 起始 +${startingXP(wager)} XP · 餘 ${s.gold - wager} 金</small>
+ <small class="risknote">${s.fails === 3 ? "本手失敗保底普通英雄 · 不加 XP" : "爆牌失去押金 · 第四敗保底普通英雄"}<br>每手底注 +1，戰後重置 · 金幣不可兌現</small>
+ <div class="pair">${btn("back", "返回")}${primary("deal", "下注 " + wager + " 金")}</div></section>`;
+}
 function map() {
+  if (view === "wager") return table();
   if (trial)
     return `<section class="dock trial">
   <div class="trial-kicker">戰鬥試玩　·　不寫入存檔</div>
@@ -265,11 +307,11 @@ function map() {
  <small role="status">${hint || "點青色區域移動，點另一名英雄換位"}</small>
  <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
- <div class="pair">${btn("deal", icon(3) + "命牌召喚", "deal", !s.tickets || full)}${btn("team", icon(4) + "編隊養成")}</div>
+ <div class="pair">${btn("wager", icon(3) + "下注 · " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
- <div class="pair">${btn("shop", icon(5) + (n >= 3 ? "營火補給" : "旅團補給") + " · " + s.gold + "金")}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
- <small>${nextGoal()}</small>`;
-  return `<section class="dock">${moving ? "" : journey()}<div class="stock"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
+ <div class="${n >= 3 ? "pair" : "marchbtn"}">${n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
+ <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
+  return `<section class="dock">${moving ? "" : journey()}<div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h), h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : "")).join("")}</div>` : ""}
  ${controls}</section>`;
 }
@@ -287,14 +329,25 @@ function hand() {
         : "召喚一名英雄";
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
-  return `<section class="drawdock"><div class="altar"><div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>點 · 券 ${s.tickets}</small></div>
+  return `<section class="drawdock"><div class="altar"><div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>點 · 注 ${s.stake}</small></div>
   <div class="cards" style="--step:${Math.min(99, 129 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
   <div class="decision">
   <div class="risk ${safe ? "safe" : ""}"><div>再抽一張的爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div>
   <div class="track"><i style="width:${100 * odds.probability}%"></i></div>
-  <small>剩餘 ${odds.total} 張　·　其中 ${odds.busts} 張會爆牌</small></div>
+  <small>餘 ${s.gold} 金 · 下手最低 ${minimum(s) + 1} 金 · ${odds.busts}/${odds.total} 張爆牌</small></div>
   <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
-  ${n >= 18 ? '<div class="odds">' + rates[n - 18].map((v, i) => `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`).join("") + "</div>" : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"}
+  ${
+    n >= 18
+      ? '<div class="odds">' +
+        chances(n, s.stake)
+          .map(
+            (v, i) =>
+              `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`,
+          )
+          .join("") +
+        "</div>"
+      : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"
+  }
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
   <small>連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
   </div></section>`;
@@ -302,7 +355,7 @@ function hand() {
 function offer() {
   const cards = s.offers[0].birth;
   return `<section class="reveal q${s.offers[0].q}">
-${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
+${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 底注 ${minimum(s)}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
 <div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + jobs[role(h.k)] + " · " + purpose[role(h.k)] + "</small><small>" + skills[h.k].replace(" · ", "<br>") + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
 <details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + " · " + jobs[role(h.k)] + "</b>" + facts(h) + "</div>").join("")}</details></section>`;
 }
@@ -457,28 +510,24 @@ function book() {
     "</section>"
   );
 }
-function shop() {
+function fire() {
   return (
-    title(s.node >= 3 ? "旅團營火" : "旅團補給") +
-    '<section class="shop">' +
+    title("旅團營火") +
+    '<section class="fire">' +
     journey() +
     rule("持有 " + s.gold + " 金") +
     "<p>" +
     s.note +
-    "</p><small>每項限購一次，探索特性由上陣英雄提供。" +
-    (s.node < 3
-      ? "營火可擴至八人，請預留 4 金。"
-      : "營火升級延續至首領戰前，精英獎勵擇一。") +
-    "</small>" +
-    market(s)
+    "</p><small>八人上陣 · 魂爐剩 " +
+    s.embers +
+    " 次，每份素材 +85 XP。<br>鍛造與探索各限一次，精英獎勵擇一。</small>" +
+    activities(s)
       .map((a) =>
         btn(
-          "trade:" + a.id,
+          "camp:" + a.id,
           icon([4, 4, 5, 0, 9, 3, 6, 5, 8, 5, 9][a.id]) +
             a.name +
-            "<b>" +
-            a.cost +
-            " 金</b>",
+            (a.cost ? "<b>" + a.cost + " 金</b>" : "<b>領取</b>"),
           "",
           s.gold < a.cost,
         ),
@@ -713,7 +762,7 @@ function training(h: Hero) {
       " XP 可" +
       (h.k < 5 ? "轉職" : type) +
       "　·　" +
-      (h.xp < 60 ? "命魂承襲可加速" : "旅團補給可購魂爐") +
+      (h.xp < 60 ? "命魂承襲可加速" : "擊敗精英解鎖魂爐") +
       "</div>"
     );
   return (
@@ -924,7 +973,7 @@ function feedback(cmd: string, id: number) {
           ? ["專精已定", "技能強化", "覺醒完成"][(h.path?.length || 1) - 1]
           : cmd === "gear" && h
             ? names[h.k] + "　裝備已更新"
-            : cmd === "trade"
+            : cmd === "camp"
               ? s.note
               : cmd === "arrange"
                 ? "已重新佈陣"
@@ -933,6 +982,8 @@ function feedback(cmd: string, id: number) {
                   : cmd === "pick"
                     ? s.note
                     : "";
+  if (cmd === "deal")
+    message = "−" + s.stake + " 金" + (message ? " · " + message : "");
   if (bust && offer) message = "爆牌　·　保底召喚";
   if (!message) return;
   if (offer || bust || cmd === "promote" || cmd === "branch")
@@ -956,7 +1007,7 @@ function render() {
   if (view === "home") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
   else if (view === "book") panel = book();
-  else if (view === "shop") panel = shop();
+  else if (view === "fire") panel = fire();
   else if (ceremony) {
     panel =
       title("命魂承襲", "close") +
@@ -1032,13 +1083,13 @@ function render() {
       ground.classList.remove("ready");
       ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
     } else
-      main.innerHTML = `<article class="map board ${s.phase}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+      main.innerHTML = `<article class="map board ${s.phase} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
     arrival = 0;
     const sheet = main.querySelector(".sheet");
     if (
       sheet &&
       main.dataset.last === view &&
-      (view === "shop" || view === "team")
+      (view === "fire" || view === "team")
     )
       sheet.scrollTop = top;
   }
@@ -1135,7 +1186,7 @@ main.onclick = async (e) => {
     lastBranch = performance.now();
   }
   let cmd = a,
-    X = x,
+    X = a === "deal" ? wager : x,
     Y = y;
   if (trial && ["home", "retryTrial", "swapTrial"].includes(a)) {
     if (a === "retryTrial") location.reload();
@@ -1154,8 +1205,27 @@ main.onclick = async (e) => {
     case "book":
       view = "book";
       break;
-    case "shop":
-      view = "shop";
+    case "wager":
+      wager = minimum(s);
+      previewPoints = 18;
+      view = "wager";
+      break;
+    case "amount":
+    case "points":
+      if (view !== "wager") return;
+      if (a === "points") previewPoints = x;
+      else wager = x;
+      sound(a === "amount" ? "coin" : "tap");
+      const prev = main.querySelector<HTMLElement>(".stakes")!;
+      const scroll = prev.scrollTop;
+      const offset = Array.from(prev.querySelectorAll("button")).indexOf(el);
+      prev.outerHTML = table();
+      const next = main.querySelector<HTMLElement>(".stakes")!;
+      next.scrollTop = scroll;
+      next.querySelectorAll("button")[offset]?.focus({ preventScroll: true });
+      return;
+    case "fire":
+      view = "fire";
       break;
     case "arm":
       armed = !armed;
@@ -1318,7 +1388,7 @@ main.onclick = async (e) => {
             "branch",
             "promote",
             "favorite",
-            "trade",
+            "camp",
             "challenge",
           ].includes(cmd)
         )

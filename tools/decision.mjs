@@ -25,6 +25,7 @@ try {
   await page.goto("http://127.0.0.1:4173/?seed=2");
   await tap("new");
   await tap("start:2");
+  await tap("wager");
   await tap("deal");
   while (Number(await page.locator(".score strong").textContent()) < 18) {
     assert.equal(
