@@ -140,3 +140,116 @@ for (let i = 0; i < 2; i++) {
   g.restore();
 }
 writeFileSync("public/art/causeway.png", g.canvas.toBuffer("image/png"));
+
+// Journey atlas. A single continuous track spans approach, combat and exit.
+// At the encounter the moon and its reflection share the stage centre.
+const road = make(640, 708);
+road.drawImage(ridge, 0, 0, 320, 106, 0, 0, 320, 87);
+road.drawImage(ridge, 0, 106, 320, 96, 0, 87, 320, 36);
+road.fillStyle = "#aa446431";
+road.fillRect(0, 0, 320, 123);
+for (let y = 108; y < 300; y++) {
+  const a = (y - 108) / 192;
+  road.fillStyle = [
+    "#794251",
+    "#684052",
+    "#5f3e50",
+    "#563a50",
+    "#50364b",
+    "#49334a",
+    "#402f48",
+    "#372a41",
+    "#2a2339",
+  ][Math.floor(8.95 * a)];
+  road.fillRect(0, y, 320, 1);
+  road.globalAlpha = 0.26 - 0.17 * a;
+  road.drawImage(
+    road.canvas,
+    0,
+    107 - Math.floor(a * 106),
+    320,
+    1,
+    Math.floor((rand() - 0.5) * 8),
+    y,
+    320,
+    1,
+  );
+  road.globalAlpha = 1;
+  const w = Math.round((4 + rand() * 32) * (1 - a * 0.45));
+  road.fillStyle = "rgba(255,169,106," + (0.16 * (1 - a) + rand() * 0.09) + ")";
+  road.fillRect(163 - Math.round(rand() * w), y, w, 1);
+}
+road.save();
+road.beginPath();
+road.rect(0, 300, 640, 108);
+road.clip();
+for (const [x, h] of [
+  [-28, 111],
+  [64, 107],
+  [163, 80],
+  [257, 114],
+  [350, 119],
+]) {
+  road.drawImage(trees, x, 412 - h, 150, h);
+}
+for (const [x, w, h] of [
+  [2, 121, 129],
+  [98, 46, 53],
+  [270, 95, 105],
+  [364, 94, 121],
+]) {
+  road.drawImage(branch, x, 411 - h, w, h);
+}
+road.restore();
+// Ground detail passes beneath planted feet. Near leaves frame the road.
+road.save();
+road.translate(0, 408);
+road.beginPath();
+road.rect(0, 0, 640, 300);
+road.clip();
+for (let y = 108; y < 300; y++) {
+  for (let j = 0; j < 9; j++) {
+    const x = Math.floor(rand() * 640);
+    road.fillStyle = rand() > 0.53 ? "#ffc79621" : "#170f2e40";
+    road.fillRect(x, y, 2 + Math.floor(rand() ** 2 * 16), 1);
+  }
+}
+function fringe(x, y, w, edgeY) {
+  road.save();
+  road.beginPath();
+  road.moveTo(x, edgeY);
+  for (let i = 0; i < w; i++) {
+    const falloff = Math.sin((Math.PI * i) / w) ** 1.6;
+    road.lineTo(
+      x + i,
+      edgeY + Math.round((y - edgeY) * falloff * (0.72 + 0.28 * rand())),
+    );
+  }
+  road.lineTo(x + w, edgeY);
+  road.clip();
+}
+for (const [x, y, w] of [
+  [-60, 244, 183],
+  [98, 275, 166],
+  [223, 260, 109],
+  [362, 277, 148],
+  [451, 246, 149],
+  [584, 269, 128],
+]) {
+  fringe(x, Math.max(y, 262), w, 300);
+  road.drawImage(leaves, 0, 159, 220, 81, x, y, w, 76);
+  road.restore();
+}
+for (const [x, y] of [
+  [-12, -41],
+  [100, -57],
+  [208, -53],
+  [398, -47],
+  [544, -40],
+]) {
+  fringe(x, y + 72, 137, 0);
+  road.drawImage(leaves, 0, 0, 137, 75, x, y, 137, 75);
+  road.restore();
+}
+road.restore();
+writeFileSync("public/art/journey.png", road.canvas.toBuffer("image/png"));

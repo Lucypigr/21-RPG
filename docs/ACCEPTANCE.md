@@ -311,3 +311,10 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - 本機 Chromium 390×844 錄影試玩，單人 57.7 FPS、八人 41.3 FPS，P95 17、50 ms。WebKit 320×568 單人 28.9 FPS、八人 17.8 FPS，P95 74、133 ms。測試含 1× 切換至 4×，部分時段與其他驗證並行。WebKit 仍有長幀，非 iPhone 實測。
 - Chromium 390×844 和 WebKit 320×568 的兩場試玩與存檔隔離測試均通過。普通入口另跑 tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts、tools/play.mjs chromium 3 390。通過拖曳與換位、技能與旋轉、影僕同步、第一幕通關及重開。
 - 正式站 44/44 一致。node tools/site-check.mjs https://lucypigr.github.io/21-RPG/ 通過。雲端 Chromium 兩次導覽正式站出現 net::ERR_CERT_AUTHORITY_INVALID，curl 與 WebKit 可正常連線。改用 WebKit 執行相同的 march 斷言通過，未略過憑證檢查。
+
+### 2027-01-01 · 0.5.8 全隊行進
+
+- npm run check、npm run build、npm test（5 套 43 項）、node tools/art-check.mjs（1,200 格與發布清單）通過。先前檢視發現前景裁切露出矩形，修正圖層界線並調整戰後鏡頭，已重建候選版。
+- node tools/march.mjs 使用 390×844 觸控頁面與受控時鐘。八對六及一對一都從真實按鈕開始，開頭尚無敵人入鏡。每名英雄均使用八個不同的步行畫格，第一秒遠、中、近景取樣位移分別為 5、24、66 像素。檢查暫停、加速、接戰時背景固定、勝利後再次移動及戰報出現。此項不衡量幀率。
+- tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
+- tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 56.3、52.7 FPS，P95 17、33 ms。WebKit 320×568 平均 35.7、22.9 FPS，P95 55、116 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。

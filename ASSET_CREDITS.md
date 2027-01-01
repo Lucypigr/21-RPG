@@ -64,3 +64,7 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 ## 0.5.6 逐格出手修訂
 
 沿用上列 LuizMelo 等已核對作者及原始授權，不增加外部素材或生成圖像。tools/atlas.mjs 按原圖顏色及相連區域分離刀光、保留武器高光，重排起手、接觸與回復幀。輸出 company、guild、skills，再打包為 troupe。原始檔未覆寫，發布雜湊記於 assets/PUBLISHED.sha256。
+
+## 0.5.8 · 行進場景
+
+沿用 0.5.3 登記的 [Luis Zuno（Ansimuz）Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。tools/fen.mjs 取用 ridge、pines、elm、grove，分別繪製遠山及倒影、中景林線、近景葉片及水紋，整合為 public/art/journey.png。保留舊版佈陣畫面用圖。沒有新增外部素材或生成圖片。

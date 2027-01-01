@@ -101,8 +101,8 @@ export function stage(
   }[] = [];
   const foes = actors.filter((a) => a.u.id < 0);
   const count = n - foes.length;
-  status.textContent =
-    "我方 " + count + " 人　對陣　" + foes.length + " 名敵人";
+  const matchup = "我方 " + count + " 人　對陣　" + foes.length + " 名敵人";
+  const enemyBar = enemy.parentElement!;
   // Use the same world scale and formation projection for every party.
   function block() {
     const active = actors.filter((a) => a.u.hp);
@@ -137,19 +137,49 @@ export function stage(
       }
   }
   block();
-  // Walk in as a formation, then start the unchanged deterministic encounter.
-  // Allow the rear guard to enter from the edge without hiding the whole party.
+  // Travel belongs to presentation. Never tick combat before the camera stops.
   const allies = actors.filter((a) => a.u.id > 0);
-  const approach =
-    count <= 3 && !reduce
-      ? clamp(Math.min(...allies.map((a) => a.dx)) - 36, 48, 128)
-      : 0;
-  const stride = 0.08;
-  let marching = approach / stride;
+  const lead = clamp(Math.min(...allies.map((a) => a.dx)) - 42, 0, 78);
+  const approachMs = reduce ? 0 : 3900;
+  const onwardMs = reduce ? 0 : 2450;
+  let marching = approachMs,
+    onward = 0,
+    camera = reduce ? 230 : 0;
+  const walking = () => marching > 0 || onward > 0;
   for (const a of actors) {
-    a.x = a.dx - (a.u.id > 0 ? approach : 0);
+    a.x = a.dx;
     a.y = a.dy;
   }
+  function travelPose(a: Actor) {
+    const hero = a.u.id > 0;
+    const remaining = 1 - camera / 230;
+    // Track the survivors as the rear catches up, keeping the vanguard in view.
+    const offset = onward
+      ? (258 - a.x) * 0.36 * ((camera - 230) / 145)
+      : hero
+        ? -lead * remaining
+        : 460 * remaining;
+    a.px = round((a.x + offset) / 2) * 2;
+    a.py = round(a.y / 2) * 2;
+    a.z = side(a.u);
+    if (hero) {
+      // Anchor the gait to distance over the ground, including camera motion.
+      a.step = camera * 2 + offset + lead + (a.u.id % 5) * 14;
+      a.pose = 8 + (Math.floor(a.step / 9) % 8);
+    } else {
+      a.pose = Math.floor(now / 124 + a.u.k) % 8;
+    }
+  }
+  function banner() {
+    enemyBar.style.visibility = walking() ? "hidden" : "";
+    status.textContent = onward
+      ? "戰鬥勝利　·　繼續前進"
+      : marching
+        ? "隊伍行進中"
+        : matchup;
+    clock.textContent = onward ? "再出發" : marching ? "行進中" : "0.0 s";
+  }
+  banner();
   function contact(e: Fight["events"][number]) {
     const a = ids.get(e.to)!,
       source = ids.get(e.spiritOwner ?? e.who)!,
@@ -284,11 +314,12 @@ export function stage(
   }
   function update(a: Actor, dt: number) {
     const { u, scale } = a;
+    if (walking() && u.hp) return travelPose(a);
     const target = ids.get(u.target),
       dx = a.dx - a.x,
       dy = a.dy - a.y,
       d = Math.hypot(dx, dy);
-    const step = Math.min(dt * (b.time === 0 ? stride : 0.17), d);
+    const step = Math.min(dt * 0.17, d);
     if (u.hp && d > 0.05) {
       a.x += (dx * step) / d;
       a.y += (dy * step) / d;
@@ -313,7 +344,7 @@ export function stage(
           ? 16 + Math.min(4, Math.floor(wind * 5))
           : age < 205
             ? 24 + Math.floor(age / 26)
-            : u.moving || d > 4 || (marching > 0 && u.id > 0)
+            : u.moving || d > 4
               ? 8 + (Math.floor(a.step / (scale * 3.2)) % 8)
               : reduce
                 ? 0
@@ -353,7 +384,7 @@ export function stage(
       sheet("./art/troupe.png"),
       sheet("./art/impacts.png"),
       sheet("./art/bolts.png"),
-      sheet("./art/causeway.png"),
+      sheet("./art/journey.png"),
     ]);
     if (!arena.isConnected) return;
 
@@ -436,10 +467,39 @@ export function stage(
         g.fillRect(x + 48, y - 1, 5, 6);
       }
     }
+    const landscape = surface(240, 300, true);
+    let lastColumn = -1;
     function paint() {
       const shake = reduce ? 0 : clamp(1 - (now - shock) / 130);
       g.save();
-      g.drawImage(bg, 0, 0, 480, 600);
+      const column = round(camera);
+      if (column !== lastColumn) {
+        lastColumn = column;
+        landscape.drawImage(
+          bg,
+          round(41 + (column - 230) * 0.075),
+          0,
+          240,
+          300,
+          0,
+          0,
+          240,
+          300,
+        );
+        landscape.drawImage(
+          bg,
+          round(column * 0.36),
+          300,
+          240,
+          108,
+          0,
+          0,
+          240,
+          108,
+        );
+        landscape.drawImage(bg, column, 408, 240, 300, 0, 0, 240, 300);
+      }
+      g.drawImage(landscape.canvas, 0, 0, 480, 600);
       g.translate(
         round(4 * shake * Math.sin(now * 0.16)),
         round(3 * shake * Math.cos(now * 0.12)),
@@ -473,7 +533,7 @@ export function stage(
         }
       for (const a of order) model(a);
       for (const a of order) {
-        if (a.u.spirit && a.u.hp) {
+        if (!walking() && a.u.spirit && a.u.hp) {
           // The familiar strikes the first living opponent at global one-second
           // boundaries. The caster's own target can be completely different.
           const since = now - a.spiritStrike;
@@ -531,7 +591,7 @@ export function stage(
       for (const a of actors) {
         hud(a);
         const { u, px, py, z, scale } = a;
-        if (!u.hp) continue;
+        if (!u.hp || walking()) continue;
         if (u.wind && u.special) {
           const ratio = clamp(1 - (u.wind - rest / 50) / (u.k === 9 ? 27 : 13));
           const guard = [3, 10, 13, 18, 23].includes(u.k);
@@ -681,18 +741,30 @@ export function stage(
         now += dt * speed;
         if (!b.end) {
           const travel = Math.min(marching, dt * speed);
-          marching -= travel;
+          if (marching > 0) {
+            marching -= travel;
+            const t = 1 - marching / approachMs;
+            // Brake over the final fifth as the party sights the encounter.
+            camera = (230 * (t < 0.8 ? t : 0.9 - 2.5 * (1 - t) ** 2)) / 0.9;
+            if (!marching) banner();
+          }
           rest += dt * speed - travel;
           while (rest >= 50 && !b.end) {
             rest -= 50;
             advance();
           }
         }
+        if (b.end === "win" && onwardMs && now - end > 670) {
+          const starting = !onward;
+          onward = Math.min(onwardMs, now - end - 670);
+          const t = onward / onwardMs;
+          camera = 230 + (145 * (t < 0.2 ? 2.5 * t * t : t - 0.1)) / 0.9;
+          if (starting) banner();
+        }
         for (const a of actors) update(a, dt * speed);
-        if (shown !== Math.floor(b.time / 2)) {
+        if (!walking() && shown !== Math.floor(b.time / 2)) {
           shown = Math.floor(b.time / 2);
-          clock.textContent =
-            marching > 0 ? "行進中" : (shown / 10).toFixed(1) + " s";
+          clock.textContent = (shown / 10).toFixed(1) + " s";
           const foe = foes.find((a) => a.u.hp)?.u,
             ratio = foe ? foe.hp / foe.max : 0;
           if (foe && enemy.textContent !== names[foe.k])
@@ -705,7 +777,7 @@ export function stage(
           }
         }
         paint();
-        if (end >= 0 && now - end >= 670) {
+        if (end >= 0 && now - end >= 670 + (b.end === "win" ? onwardMs : 0)) {
           document.removeEventListener("visibilitychange", resetClock);
           done(b);
           return;

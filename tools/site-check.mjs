@@ -88,7 +88,7 @@ try {
   for (const file of [
     "troupe",
     "summit",
-    "causeway",
+    "journey",
     "trail",
     "party",
     "impacts",

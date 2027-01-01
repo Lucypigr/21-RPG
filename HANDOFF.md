@@ -99,3 +99,7 @@
 基準 995840a。從 ?trial=solo 點開始戰鬥確認正常大小與行進後接敵。請保留隊伍人數與角色比例無關的設定。啟動預覽後執行 node tools/march.mjs 和 node tools/trial.mjs，留意減少動態效果會略過開場。未變更核心、存檔與分支政策。
 
 程式 a5aa0fd、gh-pages 2d49018、Actions 53015416693 已核對。WebKit 正式站單人步行及滿編入口通過，詳見 docs/ACCEPTANCE.md。
+
+### 0.5.8 全隊冒險
+
+從 1a12788 接續，?trial=eight、?trial=solo 都有遇敵前約 3.9 秒行進，獲勝後再走約 2.45 秒再結算（1×）。勿恢復人數限制或依人數縮放。啟動 npm run preview 後執行 node tools/march.mjs 驗證步態、視差、暫停、倍速、遇敵停止與勝利後再出發。未改動戰鬥核心與存檔。手機真機體驗待玩家驗收。
