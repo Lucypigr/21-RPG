@@ -367,3 +367,7 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - tools/play.mjs chromium 3 390 首測固定位置 (124,148) 距新陣容後排 (78,225) 僅約 90，低於間距 96，移動遭拒。測試改先查空位，保留移動、還原與重播斷言，重測通關。tools/field.mjs、march.mjs、race.mjs、decision.mjs、cast-test.mjs、spirit-test.ts 通過，覆蓋轉向與越界、單人及八人行進、遠程先攻、雙分頁承襲、20 點停牌、施技及影僕。
 - tools/awakening.mjs 使用 map4 舊檔調整起始 XP，核對原字串備份、裝備／圖鑑、滿級補選與重開。WebKit 320×568 的路線比較曾間歇漏顯角色，最後一版 CSS 將三路改成穩定的固定幀，保留所選技能的八格動作。以上戰鬥效能取自最後的預覽樣式修正前，該修正只套用在轉職卡與技能預覽。
 - 修正後重建，WebKit 320×568 連續兩次取樣均顯示三路角色，捲動後可預覽並確認磐石壁壘，重載保留覺醒與備份。Chromium 觸控 seed 382、短螢幕 20 點停牌、圖集、64 項測試重跑通過。
+
+正式站 https://lucypigr.github.io/21-RPG/ 的 version.txt 為 49bcce5636647bb19a6fe9bee09efa6f75d0e5f3。gh-pages cd2c90a，Actions 53090853992 成功，45/45 公開檔案位元組相同。tools/site-check.mjs 在正式站 WebKit 390×844 核對模組、旅團圖鑑、戰鬥貼圖解碼、新局與舊檔八對六。tools/awakening.mjs webkit https://lucypigr.github.io/21-RPG/ 在隔離 320×568 環境通過舊檔載入、轉職、三段強化選擇、備份及重載。
+
+最後 CSS 修正後另測同一試玩。Chromium 單人、八人均 58.1 FPS／17 ms。WebKit 首次單人 32.3／72，下一場在 tools/trial.mjs:60 回報 Target page, context or browser has been closed，原因未明，未計八人成績。使用保存的 c0b8f20 靜態包及最終版在同一主機依序重測。單人 37.2／37 → 38.8／53，八人 40.2／52 → 37.4／57，兩版都完成重試、戰鬥、結算及存檔隔離。WebKit 八人平均幀率變化方向與首輪相反，樣本不足以排除退步。保留長幀、單次瀏覽器中斷與實機穩定性待查。

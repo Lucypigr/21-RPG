@@ -120,3 +120,6 @@
 接續 feat/fatecards-act1 的 4cae4b5，公開程式基準 c0b8f20。以本節取代舊版守衛開局說明。開新局選燼刃，首勝、第二勝分別開放守衛及祭司。編隊養成 → 命魂承襲 → 預覽三路 → 確認轉職 → 專精／強化／覺醒。用 ?seed=382 重現 tools/career.mjs 的完整流程。試玩新局會取代旅程，另開私密視窗可隔離舊檔。
 
 兼容原 fatecards-act1-v1。首次寫入前保留原字串於鍵名加 -before-career 的位置，不覆寫既有備份。僅補 careerVersion，保留所有實例、裝備、牌契、進階職業與既有路線。測試見 docs/ACCEPTANCE.md。下一步為 iPhone 實測和主觀試玩，保留 G02 範圍，不改 main。
+
+程式 49bcce5、gh-pages cd2c90a、Actions 53090853992。https://lucypigr.github.io/21-RPG/ 已核對 45 個公開檔案及 WebKit 新局、舊檔與八人戰。後續文件提交不改部署版本。
+WebKit 320×568 有單次瀏覽器中斷，重跑通過，後續優先檢查 iPhone 長幀和穩定性。

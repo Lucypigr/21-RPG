@@ -114,3 +114,7 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。保留 20 位旅伴，初始劍士、法師、遊俠，首勝開放守衛、第二勝開放祭司。解鎖當站首次成功召喚優先提供缺少的新職業。保留 21 點三選一、牌堆、保底、碎片與四種品質。編隊養成可比較三路技能和取捨，Lv.3 轉職、Lv.5 技能強化、Lv.8 覺醒。轉職原地保留實例與投入，寫入舊版前備份至 fatecards-act1-v1-before-career。保留原授權圖集並調整初始卡、技能預覽和成長提示。NT$0，沒有新增生成式圖像。
 
 主要變更在 src/core/career.ts、run.ts、battle.ts、src/main.ts 與 style.css。詳細重現方法與平衡表見 docs/ACCEPTANCE.md。7 套 64 項測試，1,080 局養成與 1,200 場同隊比較。八人 Chromium 390×844 從 58.3 至 58.5 FPS、P95 17 ms。Linux WebKit 320×568 從 34.4 至 36.9 FPS、P95 64 ms。單人 WebKit 有下降，待 iPhone 實測。後續依玩家回饋調整，保留 main，不進 G03。
+
+[程式 49bcce5](https://github.com/Lucypigr/21-RPG/commit/49bcce5636647bb19a6fe9bee09efa6f75d0e5f3) 已推送工作分支。[Pages cd2c90a](https://github.com/Lucypigr/21-RPG/commit/cd2c90ae91745439a78ef2e70deae7bdc4eef6b0) 經 [Actions 53090853992](https://github.com/Lucypigr/21-RPG/actions/runs/53090853992) 發布成功。[公開試玩](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，WebKit 新局、舊檔轉職覺醒、重載與八對六戰鬥通過。
+
+最終版追測八人 Chromium 58.1 FPS／P95 17 ms，WebKit 舊版 40.2／52 至新版 37.4／57。WebKit 一次中途關閉後重跑通過，原因未明。完整紀錄與限制見 docs/ACCEPTANCE.md。
