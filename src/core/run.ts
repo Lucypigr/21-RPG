@@ -11,7 +11,7 @@ import {
   beasts,
 } from "./voyage";
 import { starters, poolFor, introduction, canPromote, careers } from "./career";
-import { formation, validField } from "./field";
+import { formation, freeSpawn, validField } from "./field";
 import { rollTraits, entries, traitLimit } from "./traits";
 import {
   level,
@@ -274,7 +274,10 @@ function join(s: Run, h: Hero) {
   let i = [0, 3].includes(role(h.k)) ? 0 : 4;
   i = s.slots.indexOf(0, i);
   if (i < 0) i = s.slots.indexOf(0);
-  if (i >= 0) s.slots[i] = h.id;
+  if (i >= 0) {
+    s.field[i] = freeSpawn(s, i);
+    s.slots[i] = h.id;
+  }
 }
 export const rank = (id: number) => ((id % 13) + 1) as Rank;
 export const score = (s: Run) => points(s.hand.map(rank));
@@ -492,6 +495,7 @@ export function act(
       case "move": {
         if (!h || !(s.slots[y] >= 0)) return false;
         const old = s.slots.indexOf(x);
+        if (!s.slots[y]) s.field[y] = freeSpawn(s, y);
         if (old >= 0) s.slots[old] = s.slots[y];
         s.slots[y] = x;
         break;
@@ -575,7 +579,7 @@ export function restore(raw: string): Run {
     s.gold > Number.MAX_SAFE_INTEGER - 1000 ||
     (s.phase === "hand" && s.stake < minimum(s)) ||
     s.careerVersion !== 1 ||
-    !validField(s.field) ||
+    !validField(s.field, s.slots) ||
     !["map", "fight", "report", "won", "lost", "hand", "offer"].includes(
       s.phase,
     ) ||

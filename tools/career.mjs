@@ -144,6 +144,7 @@ try {
         );
       }
       assert((await state()).slots.every((i) => i > 0));
+      await tap("done");
       await shot("eight");
     }
     await seq("go");

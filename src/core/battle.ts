@@ -10,7 +10,7 @@ import {
   endNode,
   pick,
 } from "./voyage";
-import { enemyPoint, distance } from "./field";
+import { enemyPoint, distance, combatDistance, spawnX, axis } from "./field";
 import { itemName } from "./build";
 import {
   unlockCamp,
@@ -161,7 +161,7 @@ export function battle(s: Run) {
           (!fork(s) && s.flags.includes("醫護") ? 12 : 0) +
           (s.gear[11] === id ? 60 : 0)
         : 0,
-      x: point.x * 1.5 - 20,
+      x: spawnX(point.x),
       y: point.y,
       front: point.x >= 148,
       wait: openingWait(r, i),
@@ -301,7 +301,7 @@ export function tick(b: Fight) {
       friends = living.filter((v) => u.id * v.id > 0).sort(weak);
     if (!enemy.length) break;
     const space = (v: Unit) =>
-      distance({ x: u.x / 1.5, y: u.y }, { x: v.x / 1.5, y: v.y });
+      distance({ x: u.x / axis.x, y: u.y }, { x: v.x / axis.x, y: v.y });
     const adjacent = friends.some((v) => v !== u && space(v) <= 145);
     // Prefer a reachable wounded ally when health ratios are close.
     if (u.r === 4 || u.r === 3) {
@@ -315,7 +315,7 @@ export function tick(b: Fight) {
       shield(low, 30);
       emit(u, low, 0, "救急");
     }
-    const dist = (v: Unit) => Math.hypot(v.x - u.x, (v.y - u.y) * 0.32);
+    const dist = (v: Unit) => combatDistance(u, v);
     const priority = (v: Unit) =>
       (v.block ? -2000 : 0) +
       dist(v) +

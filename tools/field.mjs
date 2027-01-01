@@ -61,6 +61,10 @@ for (const engine of [chromium, webkit]) {
         assert(Math.abs(s.field[0].x - (s.rev ? 83 : 196)) < 2);
       }
     }
+    if (engine === chromium) {
+      await tap("done");
+      await page.locator(".field.placing").waitFor({ state: "detached" });
+    }
     await tap("pawn:1");
     await page.locator(".field.placing").waitFor();
     await page.touchscreen.tap(...xy(361, 437));
@@ -85,10 +89,16 @@ for (const engine of [chromium, webkit]) {
     await tap("pawn:1");
     await page.locator(".field.placing").waitFor();
     await shot("placing");
-    await page.touchscreen.tap(...xy(155, 228));
+    await page.touchscreen.tap(...xy(155, 222));
     await page.getByText(/距離太近/).waitFor();
     assert.deepEqual(await state(), before);
     await tap("pawn:5");
+    await page.locator('.chosen[data-act="pawn:5"]').waitFor();
+    assert.deepEqual(await state(), before);
+    await page.mouse.move(...xy(218, 198));
+    await page.mouse.down();
+    await page.mouse.move(...xy(196, 326), { steps: 8 });
+    await page.mouse.up();
     await revision(before.rev + 1);
     const swapped = await state();
     assert.deepEqual(swapped.slots.slice(0, 2), [5, 1]);

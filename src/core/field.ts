@@ -1,6 +1,6 @@
 import type { Run } from "./run";
 export type Point = { x: number; y: number };
-export const zone = { left: 52, right: 232, top: 128, bottom: 550, gap: 96 };
+export const zone = { left: 40, right: 256, top: 110, bottom: 550, gap: 72 };
 export const formation = (): Point[] =>
   [
     [196, 326],
@@ -21,7 +21,15 @@ export const inside = ({ x, y }: Point) =>
   y <= zone.bottom;
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
-export function validField(points: Point[]) {
+// Position and attack geometry differ from the unscaled formation spacing.
+// One field unit maps to 1.5 combat X units. Combat compresses depth by 0.32.
+export const axis = { x: 1.5, y: 0.32 };
+export const spawnX = (x: number) => x * axis.x - 20;
+export const combatDistance = (a: Point, b: Point) =>
+  Math.hypot(b.x - a.x, (b.y - a.y) * axis.y);
+export const openingDistance = (a: Point, b: Point) =>
+  combatDistance({ x: spawnX(a.x), y: a.y }, { x: spawnX(b.x), y: b.y });
+export function validField(points: Point[], slots: number[]) {
   return (
     Array.isArray(points) &&
     points.length === 8 &&
@@ -29,40 +37,47 @@ export function validField(points: Point[]) {
       (p, i) =>
         p &&
         inside(p) &&
-        points.slice(0, i).every((q) => distance(p, q) >= zone.gap),
+        (slots[i] <= 0 ||
+          points
+            .slice(0, i)
+            .every((q, j) => slots[j] <= 0 || distance(p, q) >= zone.gap)),
     )
   );
 }
-// Empty roster entries are only spawn hints. Moving a hero never displaces a teammate.
+export function neighbor(s: Run, id: number, p: Point) {
+  return s.field.findIndex(
+    (q, i) => s.slots[i] > 0 && s.slots[i] !== id && distance(p, q) < zone.gap,
+  );
+}
+// Only joining a squad needs a spawn hint. Two columns of four points
+// more than two gaps apart guarantee a vacancy against seven occupants.
+export function freeSpawn(s: Run, i: number) {
+  const hint = s.field[i];
+  if (neighbor(s, 0, hint) < 0) return hint;
+  let best: Point | undefined;
+  for (let x = zone.left; x <= zone.right; x += 12)
+    for (let y = zone.top; y <= zone.bottom; y += 146) {
+      const p = { x, y };
+      if (
+        neighbor(s, 0, p) < 0 &&
+        (!best || distance(p, hint) < distance(best, hint))
+      )
+        best = p;
+    }
+  return best!;
+}
 export function place(s: Run, id: number, p: Point) {
-  if (s.phase !== "map" || !inside(p) || !s.party.some((h) => h.id === id))
+  if (
+    s.phase !== "map" ||
+    !inside(p) ||
+    !s.party.some((h) => h.id === id) ||
+    neighbor(s, id, p) >= 0
+  )
     return false;
   const old = s.slots.indexOf(id),
     i = old < 0 ? s.slots.indexOf(0) : old;
   if (i < 0) return false;
-  const next = s.field.slice(),
-    taken = next.filter((_, j) => s.slots[j] > 0 && j !== i);
-  if (taken.some((q) => distance(p, q) < zone.gap)) return false;
-  next[i] = { ...p };
-  taken.push(p);
-  for (let j = 0; j < 8; j++) {
-    if (i === j || s.slots[j] > 0) continue;
-    const room = (v: Point) => Math.min(...taken.map((q) => distance(q, v)));
-    if (room(next[j]) < zone.gap) {
-      let best = 0;
-      for (let x = zone.left; x <= zone.right; x += 6)
-        for (let y = zone.top; y <= zone.bottom; y += 6) {
-          const d = room({ x, y });
-          if (d > best) {
-            best = d;
-            next[j] = { x, y };
-          }
-        }
-      if (best < zone.gap) return false;
-    }
-    taken.push(next[j]);
-  }
-  s.field = next;
+  s.field[i] = { ...p };
   s.slots[i] = id;
   s.rev++;
   return true;

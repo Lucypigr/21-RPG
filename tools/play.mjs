@@ -64,6 +64,7 @@ try {
   await shot("home");
   await tap("new");
   await shot("choose");
+  await tap("length"); // This regression plays the five-stop short campaign.
   await tap("start:" + (seed % 3));
   await shot("camp");
   let first = true,
@@ -108,6 +109,9 @@ try {
           { x: 124, y: 148 },
           { x: 168, y: 148 },
           { x: 68, y: 502 },
+          { x: 251, y: 328 },
+          { x: 45, y: 115 },
+          { x: 51, y: 541 },
         ].find((pos) =>
           r.field.every(
             (pt, j) =>
@@ -118,7 +122,7 @@ try {
         );
         assert(target);
         for (const pos of [target, from]) {
-          await tap("pawn:1");
+          if (pos === target) await tap("pawn:1");
           await shot("placing");
           await p.touchscreen.tap(
             points.x + (points.width * pos.x) / 480,

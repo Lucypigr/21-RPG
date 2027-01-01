@@ -10,7 +10,17 @@ import {
 import { trial, storage, meter } from "./trial";
 import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
-import { zone, enemyPoint, place, type Point } from "./core/field";
+import {
+  zone,
+  enemyPoint,
+  place,
+  type Point,
+  axis,
+  inside,
+  distance,
+  neighbor,
+  openingDistance,
+} from "./core/field";
 import { activities, restore } from "./core/run";
 import { stats, attackRange } from "./core/battle";
 import {
@@ -315,19 +325,70 @@ function nextGoal() {
 }
 let arrival = 0,
   hint = "";
+// A second, unprojected view keeps the full radius visible for long-range heroes.
+function scope(p: Point, k: number) {
+  const foes = opponents(s);
+  return `<svg class="scope" aria-label="完整射程示意" viewBox="-600 -600 1200 1200" shape-rendering="crispEdges">
+ <circle r="580" fill="#121a24" stroke="#977944" stroke-width="26"/>
+ <path d="M-550 0h1100M0 -550v1100" stroke="#45514a" stroke-width="16"/>
+ <circle r="${attackRange(k)}" fill="#f9c85132" stroke="#ffda80" stroke-width="32"/>
+ <path d="M0 -56L56 0 0 56 -56 0Z" fill="#7ffff0"/>
+ ${foes
+   .map((_, i) => {
+     const q = enemyPoint(i, foes.length);
+     return `<rect x="-26" y="-26" width="52" height="52" transform="translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})" fill="${inRange(p, k, i, foes.length) ? "#ff796d" : "#9ca3b0"}"/>`;
+   })
+   .join("")}</svg>`;
+}
+// Keep one decoded strip per visible pawn. WebKit can evict the shared
+// CSS background between pointer events. Until the atlas loads, keep the
+// original CSS actor visible, including when canvas contexts are unavailable.
+const atlas = new Image();
+function mountStrips() {
+  if (!atlas.naturalWidth) return;
+  for (const sprite of main.querySelectorAll<HTMLElement>(
+    ".field.ready .pawn .wanderer:not(.painted)",
+  )) {
+    const row = Number(sprite.style.getPropertyValue("--job"));
+    const strip = document.createElement("canvas");
+    strip.width = 576;
+    strip.height = 64;
+    const ctx = strip.getContext("2d");
+    if (!ctx) continue;
+    ctx.drawImage(atlas, 0, row * 64, 576, 64, 0, 0, 576, 64);
+    sprite.append(strip);
+    sprite.classList.add("painted");
+  }
+}
+atlas.onload = mountStrips;
+atlas.src = "./art/party.png";
+function ring(p: Point, k: number) {
+  const r = attackRange(k);
+  return `<svg class="reach" aria-hidden="true" viewBox="0 0 480 600" preserveAspectRatio="none" shape-rendering="crispEdges">
+ <g transform="translate(${p.x} ${p.y})"><ellipse rx="${r / axis.x}" ry="${r / axis.y}" fill="#ffcc5021" stroke="#3e2819" stroke-width="5" stroke-opacity=".65"/>
+ <ellipse rx="${r / axis.x}" ry="${r / axis.y}" fill="none" stroke="#ffdc80" stroke-width="2.6"/>
+ <ellipse rx="${r / axis.x - 5}" ry="${r / axis.y - 5}" fill="none" stroke="#ffe9ab" stroke-width="2" stroke-dasharray="4 8"/>
+ <path d="M-34 0h-13m6 -4v8M34 0h13m-6 -4v8M0 12v7" stroke="#ffe48a" stroke-width="3"/></g></svg>`;
+}
+function inRange(p: Point, k: number, i: number, n: number) {
+  return openingDistance(p, enemyPoint(i, n)) <= attackRange(k);
+}
+const rangeText = (k: number) =>
+  "射程 " + attackRange(k) + "　·　紅標為射程內敵人";
 function field() {
   const foes = opponents(s),
     active = s.phase === "map" && view === "play" && ready(s);
   const pack = fork(s) ? enemies(s) : [];
   const at = (p: Point) => `left:${p.x / 4.8}%;top:${p.y / 6}%`;
-  const focus = moving && active ? hero(selected) : null;
+  const focus =
+    moving && active && s.slots.includes(selected) ? hero(selected) : null;
   const origin = focus ? s.field[s.slots.indexOf(focus.id)] : null;
   return `<div class="scene">${title(fork(s) ? marker(s) : route[s.node], "home")}
- <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : fork(s) ? (!ready(s) ? "整備旅團 · 依路線決定遭遇" : beasts[pack[0]][0] + " · " + beasts[pack[0]][3]) : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
+ <div class="scout">${focus ? rangeText(focus.k) : fork(s) ? (!ready(s) ? "整備旅團 · 依路線決定遭遇" : beasts[pack[0]][0] + " · " + beasts[pack[0]][3]) : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
  <div ${fork(s) ? 'style="--biome:url(' + new URL("./art/view" + area(s) + ".png", document.baseURI).href + ')"' : ""} class="field ${fork(s) ? "realm" : ""} ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
- ${focus && origin ? `<div class="reach" style="${at(origin)};width:${attackRange(focus.k) / 2.4}%;height:${attackRange(focus.k) / 3}%"></div>` : ""}
+ ${focus && origin ? ring(origin, focus.k) : ""}
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
- ${(!ready(s) && s.voyage?.side === -1 ? [] : foes).map((k, i) => `<div class="pawn hostile ${focus && origin && Math.hypot(enemyPoint(i, foes.length).x - origin.x, enemyPoint(i, foes.length).y - origin.y) <= attackRange(focus.k) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${pack.length ? monster(pack[i]) : actor(k)}</div>`).join("")}
+ ${(!ready(s) && s.voyage?.side === -1 ? [] : foes).map((k, i) => `<div class="pawn hostile ${focus && origin && inRange(origin, focus.k, i, foes.length) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${pack.length ? monster(pack[i]) : actor(k)}</div>`).join("")}
  ${crew()
    .map(
      (h) =>
@@ -376,7 +437,7 @@ function map() {
     return `<section class="dock trial">
   <div class="trial-kicker">戰鬥試玩　·　不寫入存檔</div>
   <h2>${moving ? label(hero(selected)) : trial === "solo" ? "燼刃　對　夜狼" : "八人小隊　對　鹿王親衛"}</h2>
-  <small role="status">${moving ? hint || "點青色區域移動，或點另一名英雄換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : `遊俠射程 ${attackRange(2)}、法師 ${attackRange(1)}，進入射程即可先攻`}</small>
+  <small role="status">${moving ? hint || "點空地移動 · 點隊友改選 · 拖到隊友換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : `遊俠射程 ${attackRange(2)}、法師 ${attackRange(1)}，進入射程即可先攻`}</small>
   <div class="pair">${moving ? btn("done", "完成佈陣") : btn("swapTrial", trial === "solo" ? "改試八對六" : "改試單挑")}${primary("go", "開始戰鬥")}</div>
   </section>`;
 
@@ -384,8 +445,8 @@ function map() {
     full = s.party.length >= slots(s) + 6,
     bench = s.party.filter((h) => !s.slots.includes(h.id));
   const controls = moving
-    ? `<div class="lineup"><b class="named q${hero(selected).q}">${label(hero(selected))} ${tier(hero(selected).q)}</b>${btn("done", "完成")}</div>
- <small role="status">${hint || "點青色區域移動，點另一名英雄換位"}</small>
+    ? `<div class="lineup"><b class="named q${hero(selected).q}">${label(hero(selected))} ${tier(hero(selected).q)}</b>${s.slots.includes(selected) ? scope(s.field[s.slots.indexOf(selected)], hero(selected).k) : ""}${btn("done", "完成")}</div>
+ <small role="status">${hint || "點空地移動 · 點隊友改選 · 拖到隊友換位"}</small>
  <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
  <div class="pair">${btn("wager", "下注 " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
@@ -1251,6 +1312,7 @@ function render() {
       ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
     } else
       main.innerHTML = `<article class="map board ${s.phase} ${!ready(s) ? "choosing" : ""} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+    if (!panel) mountStrips();
     arrival = 0;
     const sheet = main.querySelector(".sheet");
     if (
@@ -1305,6 +1367,7 @@ async function exclusive(fn: () => void) {
 let moving = false,
   lastBranch = -1000;
 main.onclick = async (e) => {
+  if (drag) return;
   const target = e.target as HTMLElement;
   if (
     !busy &&
@@ -1312,7 +1375,7 @@ main.onclick = async (e) => {
     !target.closest("button") &&
     moving
   ) {
-    await relocate(e.clientX, e.clientY);
+    await relocate(fieldPoint(target.closest(".field")!, e.clientX, e.clientY));
     return;
   }
   const el = target.closest("button");
@@ -1504,12 +1567,14 @@ main.onclick = async (e) => {
       hint =
         !s.slots.includes(x) && !s.slots.includes(0)
           ? "滿編 · 點一名上陣英雄替換"
-          : "";
+          : s.slots.includes(x)
+            ? ""
+            : "點空地上陣 · 點隊友替換";
       break;
     case "pawn":
-      if (!moving || selected === x) {
+      if (!moving || s.slots.includes(selected)) {
+        moving = !moving || selected !== x;
         selected = x;
-        moving = !moving;
         hint = "";
         break;
       }
@@ -1624,7 +1689,8 @@ main.onclick = async (e) => {
     }
   }
   sound("tap");
-  render();
+  if (a === "pawn" || a === "done") refreshField();
+  else render();
   if (a === "bag" && showGear)
     main.querySelector(".bag")?.scrollIntoView({ block: "nearest" });
   if (a === "select")
@@ -1658,10 +1724,52 @@ try {
   error();
 }
 
-async function relocate(clientX: number, clientY: number) {
-  const rect = main.querySelector(".field.ready")!.getBoundingClientRect();
-  const x = Math.round(((clientX - rect.left) * 480) / rect.width),
-    y = Math.round(((clientY - rect.top) * 600) / rect.height);
+function fieldPoint(field: Element, x: number, y: number): Point {
+  const b = field.getBoundingClientRect();
+  return {
+    x: Math.round(((x - b.left) * 480) / b.width),
+    y: Math.round(((y - b.top) * 600) / b.height),
+  };
+}
+function swapTarget(id: number, p: Point) {
+  if (!inside(p)) return -1;
+  return s.field.findIndex(
+    (q, i) =>
+      s.slots[i] > 0 && s.slots[i] !== id && distance(p, q) < zone.gap / 2,
+  );
+}
+// Keep the animated sprites mounted while aiming, including on WebKit.
+function refreshField() {
+  const ground = main.querySelector<HTMLElement>(".field.ready");
+  if (
+    !ground ||
+    ground.querySelectorAll("button.pawn").length !== crew().length
+  )
+    return render();
+  const template = document.createElement("template");
+  template.innerHTML = field();
+  const next = template.content;
+  ground.className = next.querySelector(".field")!.className;
+  ground.parentElement!.querySelector(".scout")!.textContent =
+    next.querySelector(".scout")!.textContent;
+  ground.querySelector(".reach")?.remove();
+  const range = next.querySelector(".reach");
+  if (range) ground.prepend(range);
+  const foes = next.querySelectorAll(".hostile");
+  ground
+    .querySelectorAll(".hostile")
+    .forEach((foe, i) => (foe.className = foes[i].className));
+  for (const h of crew()) {
+    const key = '[data-act="pawn:' + h.id + '"]';
+    const a = ground.querySelector<HTMLElement>(key),
+      b = next.querySelector<HTMLElement>(key);
+    if (!a || !b) return render();
+    a.className = b.className;
+    a.style.cssText = b.style.cssText;
+  }
+  main.querySelector(".dock")!.outerHTML = map();
+}
+async function relocate(p: Point, swap = -1) {
   busy = true;
   try {
     await exclusive(() => {
@@ -1669,19 +1777,19 @@ async function relocate(clientX: number, clientY: number) {
         location.reload();
         return;
       }
-      if (x < zone.left || x > zone.right || y < zone.top || y > zone.bottom)
-        hint = "超出範圍 · 請點青色區域";
+      if (!inside(p)) hint = "超出範圍 · 請點青色區域";
       else if (!s.slots.includes(selected) && !s.slots.includes(0))
         hint = "滿編 · 點一名上陣英雄替換";
-      else if (!place(s, selected, { x, y }))
+      else if (
+        !(swap >= 0 ? act(s, "move", selected, swap) : place(s, selected, p))
+      )
         hint = "距離太近 · 請留出一個身位";
       else {
         if (!save()) return;
-        moving = false;
-        hint = "";
+        hint = swap >= 0 ? "已換位 · 點空地可繼續移動" : "";
         sound("tap");
       }
-      render();
+      refreshField();
     });
   } catch {
     error();
@@ -1689,70 +1797,153 @@ async function relocate(clientX: number, clientY: number) {
     busy = false;
   }
 }
-let drag:
-  | { el: HTMLElement; x: number; y: number; id: number; live: boolean }
+type Drag = {
+  el: HTMLElement;
+  field: HTMLElement;
+  start: Point;
+  origin: Point;
+  hero: number;
+  pointer: number;
+  live: boolean;
+};
+let drag: Drag | undefined;
+function projected(d: Drag, e: PointerEvent) {
+  const now = fieldPoint(d.field, e.clientX, e.clientY);
+  return {
+    x: d.origin.x + now.x - d.start.x,
+    y: d.origin.y + now.y - d.start.y,
+  };
+}
+// Touch browsers can redirect a tap on empty ground to a nearby button,
+// or omit the first click after dragging. Resolve placement from the raw point.
+let tapPoint:
+  | { id: number; target: HTMLElement; x: number; y: number }
   | undefined;
 main.onpointerdown = (e) => {
-  if (e.isPrimary) main.removeEventListener("click", suppressDrag, true);
-  const el = (e.target as HTMLElement).closest<HTMLElement>(
-    ".ready .pawn[data-act]",
-  );
-  if (!el || busy || !e.isPrimary || e.button !== 0) return;
+  if (!e.isPrimary || e.button !== 0) return;
+  main.removeEventListener("click", suppressDrag, true);
+  tapPoint = undefined;
+  if (drag || busy) return;
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  const el = target?.closest<HTMLElement>(".ready .pawn[data-act]");
+  if (!el) {
+    const hit =
+      moving &&
+      target?.closest<HTMLElement>(
+        '.field.ready,button[data-act="done"],button[data-act="arrange"]',
+      );
+    if (hit)
+      tapPoint = { id: e.pointerId, target: hit, x: e.clientX, y: e.clientY };
+    return;
+  }
+  const field = el.parentElement!,
+    id = Number(el.dataset.act!.split(":")[1]);
   el.setPointerCapture(e.pointerId);
-  drag = { el, x: e.clientX, y: e.clientY, id: e.pointerId, live: false };
+  drag = {
+    el,
+    field,
+    start: fieldPoint(field, e.clientX, e.clientY),
+    origin: s.field[s.slots.indexOf(id)],
+    hero: id,
+    pointer: e.pointerId,
+    live: false,
+  };
 };
 main.onpointermove = (e) => {
-  if (drag?.id !== e.pointerId) return;
-  const dx = e.clientX - drag.x,
-    dy = e.clientY - drag.y;
-  if (!drag.live && Math.hypot(dx, dy) < 7) return;
-  drag.live = true;
-  const rect = drag.el.parentElement!.getBoundingClientRect();
-  const point = {
-    x: (480 * (e.clientX - rect.left)) / rect.width,
-    y: (600 * (e.clientY - rect.top)) / rect.height,
-  };
-  const id = Number(drag.el.dataset.act!.split(":")[1]);
-  const blocked =
-    point.x < zone.left ||
-    point.x > zone.right ||
-    point.y < zone.top ||
-    point.y > zone.bottom ||
-    s.slots.some(
-      (v, i) =>
-        v > 0 &&
-        v !== id &&
-        Math.hypot(s.field[i].x - point.x, s.field[i].y - point.y) < zone.gap,
-    );
-  drag.el.classList.toggle("invalid", blocked);
-  drag.el.parentElement!.classList.add("placing");
-  drag.el.classList.add("chosen");
-  drag.el.style.transform =
-    "translate(-50%,-72%) translate(" + dx + "px," + dy + "px)";
-};
-main.onpointercancel = (e) => {
-  if (drag?.id === e.pointerId) {
-    drag = undefined;
-    render();
+  const d = drag;
+  if (!d || d.pointer !== e.pointerId) return;
+  const p = projected(d, e),
+    { el, field, hero: id } = d,
+    k = hero(id).k;
+  if (!d.live) {
+    if (distance(p, d.origin) < 7) return;
+    d.live = true;
+    field.querySelector(".reach")?.remove();
+    const badge = main.querySelector(".scope");
+    const title = main.querySelector(".travellers .lineup .named");
+    if (title)
+      title.outerHTML = `<b class="named q${hero(id).q}">${label(hero(id))} ${tier(hero(id).q)}</b>`;
+    if (badge) badge.outerHTML = scope(p, k);
+    field.querySelector(".chosen")?.classList.remove("chosen");
+    field.classList.add("placing");
+    field.insertAdjacentHTML("afterbegin", ring(p, k));
+    field.parentElement!.querySelector(".scout")!.textContent = rangeText(k);
+    el.classList.add("chosen", "dragging");
   }
+  const swap = swapTarget(id, p);
+  el.classList.toggle(
+    "invalid",
+    !inside(p) || (swap < 0 && neighbor(s, id, p) >= 0),
+  );
+  el.style.left = p.x / 4.8 + "%";
+  el.style.top = p.y / 6 + "%";
+  field
+    .querySelector(".reach g")!
+    .setAttribute("transform", `translate(${p.x} ${p.y})`);
+  const foes = field.querySelectorAll(".hostile");
+  main.querySelectorAll(".scope rect").forEach((dot, i) => {
+    const q = enemyPoint(i, foes.length);
+    dot.setAttribute(
+      "transform",
+      `translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})`,
+    );
+    dot.setAttribute(
+      "fill",
+      inRange(p, k, i, foes.length) ? "#ff796d" : "#9ca3b0",
+    );
+  });
+  foes.forEach((f, i) =>
+    f.classList.toggle("inreach", inRange(p, k, i, foes.length)),
+  );
+  field
+    .querySelectorAll<HTMLElement>("[data-act]")
+    .forEach((a) =>
+      a.classList.toggle(
+        "exchange",
+        swap >= 0 && a.dataset.act === "pawn:" + s.slots[swap],
+      ),
+    );
 };
+function cancelDrag(e: PointerEvent) {
+  if (tapPoint?.id === e.pointerId) tapPoint = undefined;
+  if (drag?.pointer !== e.pointerId) return;
+  drag = undefined;
+  refreshField();
+}
+main.onpointercancel = cancelDrag;
+main.onlostpointercapture = cancelDrag;
 main.onpointerup = (e) => {
-  if (drag?.id !== e.pointerId) return;
-  const { el, live } = drag;
+  if (tapPoint?.id === e.pointerId) {
+    const { x, y, target } = tapPoint;
+    tapPoint = undefined;
+    main.addEventListener("click", suppressDrag, true);
+    if (
+      !busy &&
+      target.isConnected &&
+      Math.hypot(x - e.clientX, y - e.clientY) < 10
+    ) {
+      if (target.matches("button")) target.click();
+      else void relocate(fieldPoint(target, x, y));
+    }
+    return;
+  }
+
+  const d = drag;
+  if (!d || d.pointer !== e.pointerId) return;
   drag = undefined;
   if (busy) return;
-  // Some browsers omit the synthetic click immediately after a touch drag.
-  // Dispatch the tap once and ignore only the native click from this pointer.
-  if (!live) el.click();
-  main.addEventListener("click", suppressDrag, { capture: true, once: true });
-  if (!live) return;
-  selected = Number(el.dataset.act!.split(":")[1]);
+  if (!d.live) d.el.click();
+  main.addEventListener("click", suppressDrag, true);
+  if (!d.live) return;
+  selected = d.hero;
   moving = true;
-  void relocate(e.clientX, e.clientY);
+  const p = projected(d, e);
+  void relocate(p, swapTarget(selected, p));
 };
 
 function suppressDrag(e: MouseEvent) {
   if (!e.isTrusted || !e.detail) return;
+  main.removeEventListener("click", suppressDrag, true);
   e.preventDefault();
   e.stopImmediatePropagation();
 }

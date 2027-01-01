@@ -1,7 +1,12 @@
 import { expect, test } from "vitest";
 import { act, start, restore } from "../src/core/run";
-import { battle, tick } from "../src/core/battle";
-import { place, validField } from "../src/core/field";
+import { attackRange, battle, tick } from "../src/core/battle";
+import {
+  enemyPoint,
+  openingDistance,
+  place,
+  validField,
+} from "../src/core/field";
 function group(k = 0) {
   const s = start(13, 0);
   s.party[0].k = k;
@@ -31,10 +36,10 @@ test("collision, bounds, corrupted state and in-fight edits", () => {
   const s = group();
   const before = JSON.stringify(s);
   for (const p of [
-    { x: 51, y: 330 },
-    { x: 233, y: 330 },
+    { x: 39, y: 330 },
+    { x: 257, y: 330 },
     { x: 112, y: 551 },
-    { x: 149, y: 127 },
+    { x: 149, y: 109 },
     s.field[1],
     { x: 189.5, y: 331 },
   ]) {
@@ -59,7 +64,7 @@ test("vacant hints do not block chosen coordinates; auto-arrange is reversible",
   ]) {
     expect(place(s, 1, p)).toBe(true);
     expect(s.field[0]).toEqual(p);
-    expect(validField(s.field)).toBe(true);
+    expect(validField(s.field, s.slots)).toBe(true);
   }
   expect(act(s, "arrange")).toBe(true);
   expect(s.field[0]).toEqual(first);
@@ -94,5 +99,86 @@ test("healer and protector prefer the closer of two equally wounded allies", () 
   for (const k of [4, 18]) {
     expect(target(k, false)).toBe(2);
     expect(target(k, true)).toBe(3);
+  }
+});
+
+test("empty and locked hints neither reserve space nor displace an existing hero at join", () => {
+  const s = start(18, 0);
+  const occupied = { ...s.field[1] };
+  expect(place(s, 1, occupied)).toBe(true);
+  expect(s.field[1]).toEqual(s.field[0]);
+  const r = restore(JSON.stringify(s));
+  r.shards = 30;
+  for (let j = 0; j < 5; j++) {
+    expect(act(r, "redeem")).toBe(true);
+    expect(act(r, "pick", 0)).toBe(true);
+    expect(validField(r.field, r.slots)).toBe(true);
+    expect(r.field[0]).toEqual(occupied);
+  }
+  expect(r.slots.filter((v) => v > 0)).toHaveLength(6);
+  const t = start(2, 0);
+  expect(place(t, 1, t.field[3])).toBe(true);
+  expect(restore(JSON.stringify(t)).field[0]).toEqual(t.field[3]);
+});
+test("eight arbitrary anchors survive reload, swap and the first simulation frame", () => {
+  for (const count of [1, 3, 6, 8]) {
+    const s = group();
+    s.party.push({ ...s.party[0], id: 8 });
+    s.serial = 8;
+    s.slots = Array.from({ length: 8 }, (_, i) => (i < count ? i + 1 : 0));
+    const free = [
+      [42, 111],
+      [117, 115],
+      [195, 128],
+      [255, 206],
+      [47, 273],
+      [131, 295],
+      [243, 388],
+      [52, 550],
+    ];
+    s.field = free.map(([x, y]) => ({ x, y }));
+    expect(place(s, 1, { x: 46, y: 115 })).toBe(count === 1);
+    expect(place(s, 1, { x: 45, y: 115 })).toBe(true);
+    if (count > 1) expect(act(s, "move", 1, count - 1)).toBe(true);
+    const r = restore(JSON.stringify(s));
+    expect(act(r, "go")).toBe(true);
+    const b = battle(r);
+    for (const [i, id] of r.slots.entries())
+      if (id > 0) {
+        const u = b.units.find((u) => u.id === id)!;
+        expect(u.x).toBe(r.field[i].x * 1.5 - 20);
+        expect(u.y).toBe(r.field[i].y);
+      }
+    while (!b.end) tick(b);
+    expect(b.time).toBeLessThanOrEqual(1800);
+  }
+});
+test("projected attack boundary equals actual readiness across classes and depth", () => {
+  for (const k of [0, 1, 2, 3, 4, 10, 16, 22, 23, 24]) {
+    let hits = 0,
+      misses = 0;
+    for (const y of [110, 215, 370, 550])
+      for (let x = 40; x <= 256; x += 3) {
+        const s = start(4, 0);
+        s.party[0].k = k;
+        s.node = 4;
+        s.guarded = true;
+        expect(place(s, 1, { x, y })).toBe(true);
+        const b = battle(s),
+          u = b.units[0];
+        u.wait = 1;
+        const foe = enemyPoint(k % 5 === 0 || k % 5 === 3 ? 3 : 0, 6);
+        b.units = b.units.slice(0, 2);
+        b.units[1].x = foe.x * 1.5 - 20;
+        b.units[1].y = foe.y;
+        const ready = openingDistance({ x, y }, foe) <= attackRange(k);
+        tick(b);
+        expect(u.wind > 0).toBe(ready);
+        expect(u.moving).toBe(!ready);
+        if (ready) hits++;
+        else misses++;
+      }
+    expect(hits).toBeGreaterThan(0);
+    expect(misses).toBeGreaterThan(0);
   }
 });

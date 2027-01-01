@@ -180,3 +180,8 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 ## 最新｜2027-01-02 0.7.1 英雄平衡
 工作分支 feat/fatecards-act1，以 09ade98 接續。正式入口 https://lucypigr.github.io/21-RPG/ ，由 gh-pages 發布，勿覆蓋 main。新局選擇旅伴和編隊底部都能展開永久碎片。保留 0.7.0 的長短局、工坊、圖鑑、手牌及隊伍。永久貨幣在 fatecards-act1-v1 的 growth，舊檔第一次寫入前備份至同鍵加 -before-growth。勿用新門檻撤銷舊英雄能力。演練種子 382 從新局打完五境，261 抽到傳說三選一。回歸、素材與跨局測試見本版驗收，後續追蹤手機實機與速召相較其他策略的長期表現。
 - 0.7.1 已上線，程式 412af63，gh-pages 50faab4，[Actions 53197543348](https://github.com/Lucypigr/21-RPG/actions/runs/53197543348) 成功。公開 55 檔、八人戰及 WebKit 永久升級驗證通過。main 維持 574b060。
+
+## 最新｜0.7.2 戰前布陣 · 2027-01-02 台灣
+- 基準 40f7e74，feat/fatecards-act1 維護程式，gh-pages 發布，main 維持 574b060。正式網址 https://lucypigr.github.io/21-RPG/ ，加 ?trial=eight 或 ?trial=solo 可在獨立試玩局操作。
+- 點英雄看範圍，點隊友改選，點地或拖曳移動，拖中心亮綠再放手換位。完成後由「完成」退出選取。候補仍走上陣或替換流程。無新增費用或圖片。存檔仍用 slots 搭配 field，未上陣欄位可以重合，召喚入隊才找落點。回舊版前注意舊版不接受擴大區域與較近間距。
+- 底層 field.ts 存空間規則與距離轉換，battle.ts 與 main.ts 共用。不要把地面顯示座標當成戰鬥距離。測試見 docs/ACCEPTANCE.md 0.7.2。保留永久碎片、成長與 20 Hz 戰鬥。後續優先收集 iPhone 實機拖曳與換位手感。

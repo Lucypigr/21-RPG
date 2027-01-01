@@ -590,3 +590,14 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 
 ### 正式站 0.7.1
 [程式 412af63](https://github.com/Lucypigr/21-RPG/commit/412af63) · [gh-pages 50faab4](https://github.com/Lucypigr/21-RPG/commit/50faab4) · [Actions 成功](https://github.com/Lucypigr/21-RPG/actions/runs/53197543348)。[正式入口](https://lucypigr.github.io/21-RPG/) 55 個發行檔與分支逐位元一致，version.txt 指向 412af63。tools/site-check.mjs 驗證圖集、11 個 UI 表面及八人戰。tools/growth-ui.mjs webkit 於公開站獨立測試設定檔驗證 21 點、舊檔遷移、末戰、重播、兩階升級、重載及新召喚。採用上文指定的種子與測試存檔，未讀寫玩家裝置。
+
+## 2027-01-02 台灣 · 0.7.2 戰前布陣
+基準 feat/fatecards-act1 40f7e74，對照公開 412af63、gh-pages 50faab4。0.7.1 的距離預覽直接取戰場平面直線，點隊友會換位，落點必須替空欄找齊八個不重疊的位置。先用原版 tools/field.mjs 及同一份 tests/saves/goal2-eight.json 留圖。
+
+- tests/field.test.ts 搭配 tests/range.test.ts 檢驗舊檔、候補、空欄座標重合再召喚、邊界、戰時禁止移動，以及 1、3、6、8 人自訂座標重載後實際戰鬥單位的位置。10 個職業 × 4 種深度 × 73 個橫向起點，共 2,920 例比對預覽與第一個 tick 的移動、起手。保留鎖定後的彈道、治療、嘲諷和戰鬥移動規則。
+- tools/free-field.mjs 使用舊八人檔的獨立副本，分別調整上陣人數，安排遊俠、法師與守衛，開啟六敵挑戰。Chromium 390×844 以觸控輸入拖曳，WebKit 320×568 以觸控點選和滑鼠拖曳。逐一驗證腳點、射程軸長、紅標、點地、改選、連續拖動、落地留選、多人換位、重開、入戰及暫停，再從新局測空位及自動排列。tools/field.mjs 另測取消、區外、碰撞、備份、候補與重新部署。
+- 過程曾發現 Chromium 會吸附旁邊按鈕、WebKit 滿編按「完成」後點穿至編隊。改用實際指標落點與放開事件，攔截相同手勢的後續原生點擊。舊測試改為明選森林短途、移動後保留選取、點人改選與拖放換位。回歸曾因測試樣本 rev、兌換未選取、舊座標候選不足及錯誤期待 102 距離內射程 100 的守衛能出手而失敗，僅修正測試準備及操作。
+- 初次 WebKit 三人拖動首幀曾只剩腳圈。相同流程用 CSS 裁切仍見一次，因此戰前載入現有 party.png 後，各角色只取一列 576×64 像素至 Canvas，沿用原本 1 秒 8 格及減少動態設定，換人與移動時沿用節點。沒有更改圖像內容或加購素材。觸控測試採用既有 goal2-eight 舊存檔及受控場景，未改正式亂數。
+- 0.7.2 發行檔 index-BWtNqsDe.js、index-DP69gZUB.css。npm run check、npm run build 通過（沿用單一 JS chunk 大於 500 kB 警告），npm test 11 檔 131 項全過。Chromium、WebKit 各 1/3/6/8 人與自動排列通過。檢視 WebKit 三人拖曳首幀及後續 12 張圖均可見角色。另過 tools/march.mjs、tools/trial.mjs、tools/field.mjs 與 tools/play.mjs chromium 3 390。後者從選旅伴、下注、排位、承襲、裝備、重播至八人打贏鹿王。提供的 58.6 秒無聲錄影是四種人數的操作與戰鬥樣本。
+- tools/field-pace.mjs Chromium 390×844。trial=eight 從英雄腳點直接拖曳，暖機 750 ms，約 4.3 秒取 requestAnimationFrame。舊版 58.6 FPS、P95 16.7 ms，無射程覆層。新版 58.6 FPS、16.8 ms，射程跟隨。此為短期測量，無 iPhone 硬體資料。多瀏覽器與測試同時執行時，trial.mjs 的單人和八人平均曾降至 14.9、21.0 FPS，該輪檢查流程與存檔隔離，另做獨立量測。
+- tools/pace.mjs WebKit 320×568 一次只開一場，取遊戲時鐘前 12 秒或結束前。舊→新（FPS / P95 ms）單人 1× 59.1/19 → 61.2/18，4× 60.1/18 → 61.3/18。八人 1× 60.6/19 → 59.4/21，4× 59.8/19 → 57/26，四倍速樣本較低，落在 0.7.1 既有 55–60.3 FPS 範圍。舊版由 4300 埠提供原站內容，新版用 4173 埠。真機手感、長時間操作及裝置發熱待驗證。

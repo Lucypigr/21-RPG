@@ -468,15 +468,7 @@ header .back {
 .reveal .birth {
   color: var(--q);
 }
-.field .reach {
-  position: absolute;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  border-radius: 100%;
-  border: 2px dashed #ffdb86bc;
-  background: #ffc25210;
-  z-index: 1;
-}
+.field .reach {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .field .placing,
 .field.placing .zone {
   border-radius: 1px;
@@ -1561,4 +1553,51 @@ header .back {
 .sheet .career .routecard .wanderer {
   width: 98%;
   margin: 0;
+}
+
+.field.placing .zone {
+  background: #34d9c114;
+  border: 1px dashed #7cf3d6bd;
+  box-shadow: 0 0 0 999px #030d1c30;
+}
+.field.placing:before { left: 53.333333%; }
+.field .pawn { z-index: 2; }
+.field.ready button.pawn {
+  width: 15%;
+  height: 12%;
+  min-height: 38px;
+  transform: translate(-50%, -77%);
+}
+.field.ready button.pawn.chosen { z-index: 4; }
+.field.ready button.pawn.dragging { opacity: .85; }
+.field .pawn.exchange:before {
+  background: #6ef4cbab;
+  border: 2px solid #beffe5;
+  box-shadow: 0 0 9px #5cffe6;
+}
+.travellers .lineup .scope { flex: 0 0 52px; width: 52px; height: 52px; }
+.travellers .lineup .named { flex: 1; letter-spacing: 0; font-size: 16px; }
+.travellers .lineup { gap: 7px; }
+/* Paint each row once. Move a clipped strip instead of re-rasterizing the
+   large atlas on every animation step while the pointer is captured. */
+.field .pawn .wanderer.painted {
+  overflow: hidden;
+  background: none;
+  animation: none;
+}
+.field .pawn .wanderer.painted canvas {
+  display: block;
+  width: 800%;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field .pawn .wanderer.painted canvas {
+    animation: field-stride 1s steps(8, end) infinite;
+  }
+}
+@keyframes field-stride {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
 }
