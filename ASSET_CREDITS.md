@@ -92,3 +92,15 @@ src/main.ts 的 12×12 金幣為本專案原創 SVG 像素路徑，src/expeditio
 - 原 ZIP SHA-256 為 `a66df9c2af0e8867f55a12955a94aa790aef26c5ab85c8c61d8b8c6960bea360`。原 384×352 圖集 SHA-256 為 `dfa3c1127feb17e7625c3a5826bf12ec75f9525c5da0d0ba7c22997b70435850`。原 ZIP、原 PNG、獨立圖塊均不提交。公開工作分支提供程式、雜湊、文件，不附素材。Pages 僅發布可執行遊戲，使用的少量圖塊已依夕景調色，編入成品樣式，無獨立下載檔。公開遊戲的瀏覽器資源仍可被檢視。
 - tools/dark-ages.mjs 依圖集座標取用雕花窗、羊皮紙、內嵌框、深色與藍色按鈕、扣飾、小框與選中框、分隔線、花飾、量表。src/court.css 使用九宮格與三段伸縮。assets/DARK-AGES.sha256 固定本機衍生樣式及 11 組 PNG 雜湊。public/THIRD_PARTY.txt 保留作者和授權提示。其餘角色、圖示、背景、音訊來源維持先前紀錄。
 - 啟動或建置時優先讀 DARK_AGES_PNG 指向的原版圖集，或使用家目錄 .local/share/fatecards/32x32-Tilesheet.png。無原圖時重用通過雜湊檢查的忽略檔 src/dark-ages.local.css，否則以 Python 3 的 tools/fetch-dark-ages.py 直接從作者免費頁讀取指定版本至記憶體。若來源或版本改變即停止，勿強制納入忽略檔、散布 ZIP 或改用仿製圖。
+
+## G02 0.6.7 · 2027-01-02 台灣 · 奇幻命牌與召喚
+
+來源為使用者核准的 Fatecards-Approved-Preview.html（aadb447a3a062b3e88ab56b273cc4b190ce88829）。依隨附授權紀錄使用以下遊戲整合圖集，保留原作者權利。禁止將整合內容抽出作獨立素材散布。
+- Kelano Studio, [MYTHS – 10 64×64 mythic pixelart character](https://kelano-studio.itch.io/myths-10-64x64-mythic-pixelart-character), CC BY 4.0, 作者標示非生成 AI；取神話角色、裁切、原生像素比例整合到新牌面。
+- Kelano Studio, [15 64×64 unique characters](https://kelano-studio.itch.io/15-64x64-unique-characters), 作者允許免費個人/商業遊戲，禁止原素材（含修改）獨立再散布；使用六種像素角色，裁切、加背襯及框線作遊戲卡面，非素材包。
+- KereneL, [FREE Pixel Art Playing Cards](https://kerenel.itch.io/pixelart-cards), CC0，取四種原始花色圖形。
+- A small, smart potato, [Pixel Magic Circles](https://a-small-smart-potato.itch.io/pixel-magic-circles), 手繪 Aseprite；使用逐格形成/循環/消散與火花，授權個人及商業遊戲、允許修改、不單獨轉散布。
+- Foozle / lordfitoi, [Pixel Magic Effects](https://foozlecc.itch.io/pixel-magic-sprite-effects), CC0；Portal 逐幀打包入圖集。
+- ChrisPpop, [Skull Enemy](https://chrisppop.itch.io/skeleton-head), CC0；使用 32x32 Idle sprite sheet。
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativecommons.org/publicdomain/zero/1.0/
+52 張牌面、紋章背與六組特效沿用原 PNG 位元組。改為原生像素裁切，動態染色、縮放及合成，英雄改用本作 party 圖集。沿用預覽 Web Audio 短音與演出邏輯。未使用舊版 Caz Wolf 牌面、預覽角色、AI 圖片或音樂。

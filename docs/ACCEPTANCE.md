@@ -481,3 +481,22 @@ WebKit 320×568，無錄影，tools/pace.mjs，讀取戰鬥時鐘大於零到 12
 2027-01-02 台灣發布核對。[程式 ba79829](https://github.com/Lucypigr/21-RPG/commit/ba79829f04a5c6a699abb9bea1c71deffc2ac4ec) 已推送工作分支。[Pages ebc4358](https://github.com/Lucypigr/21-RPG/commit/ebc43587fc18dd95118350003078b6599ef7959b) 經 [Actions 53172619152](https://github.com/Lucypigr/21-RPG/actions/runs/53172619152) 成功發布。[試玩站](https://lucypigr.github.io/21-RPG/) 45/45 檔案比對一致，version.txt 對應程式提交。公開 WebKit 驗證 11 個介面元件、英雄圖鑑、20 名英雄、15 條轉職說明、全押、爆牌、舊檔遷移及八人對六敵。main 仍為 574b060。此版供主觀試玩，四倍速偶有慢幀，尚無 iPhone 真機結果。
 
 公開測試初次因舊腳本預期英雄頁自動請求 trail.png 而失敗。新底圖已替換，改為另取該檔比對原始 SHA-256，同時驗證實際使用的新 UI。第二次發現 WebKit 會轉義 CSS 自訂屬性中的 URL，改取瀏覽器解析後的 backgroundImage，逐一解碼並比對 11 個 SHA-256，另確認英雄頁實際使用 PNG 邊框。重跑通過。僅測試與日誌在發布後修改，無遊戲變動。
+
+## 2027-01-02 · G02 0.6.7 · 奇幻命牌
+
+- 基準 feat/fatecards-act1 5d9a61b，公開程式 ba79829、gh-pages ebc4358。npm run check、npm test（9 套 94 項，零失敗或跳過）、npm run build 通過。Vite 提醒 JS 超過 500 kB，內含七張圖集，523.60 kB，gzip 339.19 kB。art-check 核對 40 PNG、11 介面及 7 召喚圖集。未發布預覽 HTML、舊牌組、獨立素材或指定結果。
+- tools/card-check.mjs 以合成手牌載入 320×568，52 面與一背皆比對實際 canvas 原尺寸 RGBA，含十張手牌範圍及比例。tools/summon.mjs 走新冒險、首位劍士、下注 2 金、真人操作入口選角及重載。種子 8 爆牌、217 普通、6 稀有、1 首手 21 取第二位史詩、261 抽到 21 取第三位傳奇。對照入隊 ID、職業、品質、名稱、逐格畫布及儲存結果。Chromium 390×844、WebKit 320×568 觸控模擬通過。tools/summon-guard.mjs 雙擊下注與選人、關閉音效、減少動態與正常動態、略過後等候再重載通過。tools/audio-test.mjs 另擷取 Web Audio，錄影為無聲。
+- 初版 WebKit CSS 網址跳脫造成圖集請求失敗，改用原生裁切，加入 HTTP 錯誤及畫布像素檢查。測試曾誤選所有畫布、過早讀取存檔、平行負載下首頁點按逾時，改為指定主畫布並等待真實交易及可見結果後重跑。高負載錄影及多瀏覽器同跑不作單獨效能基準。
+- gallery Chromium 寬 320/390/430/568/844、WebKit 320，court-check、decision、awakening、field、feedback、wager-ui、readability 兩引擎通過。NORMAL=1 node tools/career.mjs 由種子 382 多輪下注、裝備、三次承襲、進階與覺醒、八人自動戰鬥至通關。實機觸控、喇叭、震動與美術體感尚待使用者試玩。
+
+Chromium 390×844 同五種種子，前後皆用 Python 靜態伺服器、無截圖與錄影，從下注到結果含等候取 rAF 平均 FPS / P95 ms。單輪結果不代表真機保證。
+
+|情境|0.6.6|0.6.7|
+|---|---|---|
+|爆牌|60.1 / 16.7|58.2 / 16.8|
+|普通|60.3 / 16.7|59.7 / 16.8|
+|稀有|59.7 / 16.8|60.0 / 16.7|
+|史詩|60.3 / 16.7|60.0 / 16.8|
+|傳奇|60.1 / 16.7|60.2 / 16.7|
+
+WebKit 320×568 tools/pace.mjs 單次戰鬥平均 FPS / P95 ms，單人 1× 57.9 / 17 → 56.3 / 23，4× 51.7 / 23 → 55.8 / 19。八人 1× 57.3 / 19 → 54.7 / 19，4× 41.7 / 37 → 50.1 / 31。波動包含模擬器負載，無法保證全程 60 FPS。已檢視 31 秒錄影的連續畫面，包含飛牌、翻面、爆牌、金色法陣、四階登場及略過。未取得 iPhone 真機結果。

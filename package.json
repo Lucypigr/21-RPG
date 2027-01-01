@@ -9,8 +9,8 @@
     "build": "tsc --noEmit && vite build --base=./ --target=safari15",
     "preview": "vite preview",
     "art": "node tools/atlas.mjs && node tools/ornaments.mjs && node tools/effects.mjs",
-    "predev": "node tools/dark-ages.mjs",
-    "prebuild": "node tools/dark-ages.mjs"
+    "predev": "node tools/dark-ages.mjs && node tools/summon-art.mjs",
+    "prebuild": "node tools/dark-ages.mjs && node tools/summon-art.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

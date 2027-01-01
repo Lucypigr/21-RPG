@@ -194,3 +194,49 @@ export function sound(name: string) {
     n.start();
   }
 }
+
+// Approved short cues share the game mixer and its mute/volume controls.
+export function cue(kind: "21" | "summon" | "draw" | "bust") {
+  if (!audio || muted || !prefs.effects || document.hidden) return;
+  const ac = audio;
+  try {
+    const now = ac.currentTime;
+    function tone(
+      f: number,
+      end: number,
+      d: number,
+      v: number,
+      offset = 0,
+      type: OscillatorType = "sine",
+    ) {
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, now + offset);
+      o.frequency.exponentialRampToValueAtTime(end, now + offset + d);
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.exponentialRampToValueAtTime(v, now + offset + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + d);
+      o.connect(g).connect(bus);
+      o.start(now + offset);
+      o.stop(now + offset + d + 0.02);
+    }
+    if (kind === "draw") {
+      tone(190, 75, 0.1, 0.08, 0, "triangle");
+      tone(820, 420, 0.075, 0.045, 0.1, "triangle");
+    }
+    if (kind === "21") {
+      tone(440, 620, 0.14, 0.055);
+      tone(690, 840, 0.19, 0.045, 0.1);
+    }
+    if (kind === "summon") {
+      tone(180, 365, 0.23, 0.06);
+      tone(520, 750, 0.24, 0.045, 0.12);
+      tone(960, 780, 0.22, 0.035, 0.23);
+    }
+    if (kind === "bust") {
+      tone(150, 47, 0.28, 0.09, 0, "triangle");
+      tone(80, 32, 0.2, 0.05, 0.03, "sine");
+    }
+  } catch {}
+}

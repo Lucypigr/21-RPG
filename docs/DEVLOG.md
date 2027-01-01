@@ -156,3 +156,6 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - 9 套 94 項通過。乾淨重建比對一致，20 英雄、15 路線、41 特性、10 命契、24 裝備已查。完成正常速度五站通關及手機尺寸操作驗證。詳見 docs/ACCEPTANCE.md。待玩家確認 iPhone 真機上的可讀性、四倍速與美術手感。
 
 2027-01-02 台灣發布核對。[程式 ba79829](https://github.com/Lucypigr/21-RPG/commit/ba79829f04a5c6a699abb9bea1c71deffc2ac4ec) 已推送工作分支。[Pages ebc4358](https://github.com/Lucypigr/21-RPG/commit/ebc43587fc18dd95118350003078b6599ef7959b) 經 [Actions 53172619152](https://github.com/Lucypigr/21-RPG/actions/runs/53172619152) 成功發布。[試玩站](https://lucypigr.github.io/21-RPG/) 45/45 檔案比對一致，version.txt 對應程式提交。公開 WebKit 驗證 11 個介面元件、英雄圖鑑、20 名英雄、15 條轉職說明、全押、爆牌、舊檔遷移及八人對六敵。main 仍為 574b060。此版供主觀試玩，四倍速偶有慢幀，尚無 iPhone 真機結果。
+
+## 2027-01-02 · G02 0.6.7 · 奇幻命牌
+沿用核准預覽的七張遊戲圖集，替換牌面與背，新增飛牌、點數、21 點、爆牌、選角入隊四階演出。小螢幕結算左右分置。曾在 WebKit 發現 CSS 變數網址被跳脫，改為內嵌遊戲 JS 及原生像素裁切。無新增費用，未動 src/core、存檔及下注數值。新增逐牌像素與連點回歸、四品質實際召喚及重載測試。詳見 docs/ACCEPTANCE.md。

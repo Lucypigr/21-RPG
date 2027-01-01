@@ -1,0 +1,153 @@
+body .myth,
+main .board .spread .myth.card {
+  background: none;
+  border: 0;
+  border-image: none;
+  border-radius: 3px;
+  image-rendering: pixelated;
+  box-shadow: 2px 3px 1px #0a0d09bd;
+  aspect-ratio: 2/3;
+  width: var(--cw);
+  height: auto;
+  flex: none;
+  transform: none;
+  animation: none;
+  padding: 0;
+  margin: 0;
+}
+main .board .spread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  width: 100%;
+}
+.fan {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  max-width: calc(var(--cw) + (var(--cw) + 7px) * var(--gaps));
+  min-width: 0;
+}
+main .board .spread .fan .myth.card + .card {
+  margin-left: min(7px, calc((100% - var(--cw)) / var(--gaps) - var(--cw)));
+}
+.talon {
+  position: relative;
+  box-shadow:
+    3px 2px #bf9e62,
+    5px 4px #201815;
+}
+.talon span {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #101917ed;
+  color: #ffe5ac;
+  white-space: nowrap;
+  font: bold 12px/1.4 system-ui;
+  padding: 0 4px;
+}
+.flight {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+}
+.reading .score strong {
+  display: inline-block;
+}
+.field .summonFX {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(ellipse, #152128cf, #080a10f2);
+  isolation: isolate;
+  --cw: clamp(42px, 8svh, 78px);
+  padding: 3px 12px 8px;
+  pointer-events: none;
+}
+.field .summonFX.bust {
+  background: radial-gradient(ellipse, #501e25dc, #120a11f5);
+}
+.summonFX > canvas {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  image-rendering: pixelated;
+}
+.summonFX strong {
+  font: bold 19px/1.4 serif;
+  text-shadow: 1px 2px #090807;
+  margin-bottom: 5px;
+}
+main .field .summonFX button {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  min-width: 58px;
+  min-height: 44px;
+  pointer-events: auto;
+  font-size: 14px;
+}
+@media (max-height: 480px) {
+  .field .summonFX {
+    --cw: 38px;
+  }
+  .summonFX strong {
+    font-size: 14px;
+    margin: 0;
+  }
+}
+.reading .score strong[data-count] {
+  position: relative;
+  visibility: hidden;
+}
+.reading .score strong[data-count]::before {
+  content: attr(data-count);
+  position: absolute;
+  right: 0;
+  visibility: visible;
+}
+.field .summonFX {
+  box-shadow: inset 0 0 0 1px #997743;
+}
+.field .summonFX > canvas {
+  flex: 1 1 0;
+  height: 0;
+}
+
+.myth > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  border-radius: 3px;
+}
+@media (max-height: 680px) {
+  .field .summonFX:not(.hero) {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 2px;
+    padding: 3px 7px;
+  }
+  .field .summonFX:not(.hero) > canvas {
+    height: 100%;
+    grid-row: 1/3;
+    grid-column: 1;
+  }
+  .field .summonFX:not(.hero) .spread {
+    grid-row: 2;
+    --cw: clamp(34px, 7.4svh, 48px);
+    margin-bottom: 5px;
+  }
+  .field .summonFX:not(.hero) strong {
+    font-size: 15px;
+    text-align: left;
+    align-self: end;
+  }
+}

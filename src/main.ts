@@ -29,11 +29,14 @@ import {
   itemName,
 } from "./core/build";
 import { entries, seals } from "./core/traits";
-import { suit } from "./suit";
+
 import "./style.css";
 import "./expedition.css";
 import "./dark-ages.local.css";
 import "./court.css";
+
+import "./summon.css";
+import { cards, present, skip, paintHand } from "./summon";
 import {
   act,
   start,
@@ -129,13 +132,6 @@ const primary = (a: string, label: string, d = false) =>
 const textCard = (n: number) =>
   "♠♥♣♦"[Math.floor(n / 13)] +
   ["A", 2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K"][n % 13];
-function card(id: number, index: number) {
-  const icon = textCard(id)[0],
-    sym = suit(icon),
-    r = rank(id),
-    corner = textCard(id).slice(1) + "<br>" + sym;
-  return `<div class="card ${index === s.hand.length - 1 ? "latest" : ""} ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
-}
 const icon = (i: number) =>
   `<i class="ico" style="--i:${i}" aria-hidden="true"></i>`;
 const audioButton = () =>
@@ -338,13 +334,13 @@ function hand() {
         : "召喚一名英雄";
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
-  const spread = Math.floor(178 / (s.hand.length - 1));
+
   return `<section class="drawdock">
   <div class="ledgerTitle"><h2>命牌召喚</h2><span>${coin}${s.gold} 金　·　第 ${s.hands + 1} 手</span></div>
   <div class="altar">
   <div class="reading"><div class="score"><strong>${n}</strong> / 21 點</div>
   <div class="risk ${safe ? "safe" : ""}">下一抽爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div></div>
-  <div class="cards" style="--step:${spread}px">${s.hand.map(card).join("")}${s.hand.length === 2 ? '<div class="stockpile"><b>♠</b>' + pile.length + " 張</div>" : ""}</div>
+  ${cards(s.hand, pile.length)}
   <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
   </div>
   <div class="decision">
@@ -1056,6 +1052,7 @@ function feedback(cmd: string, id: number) {
 }
 let replaying = false;
 function render() {
+  skip();
   const top = main.querySelector(".sheet")?.scrollTop || 0;
   main.scrollTop = 0;
   let panel = "";
@@ -1148,6 +1145,7 @@ function render() {
     )
       sheet.scrollTop = top;
   }
+  if (s?.phase === "hand") paintHand(main);
   main.dataset.last = view;
   main
     .querySelectorAll<HTMLButtonElement>("button[data-act^='select:']")
@@ -1203,6 +1201,8 @@ main.onclick = async (e) => {
   }
   const el = target.closest("button");
   if (!el || el.disabled || busy) return;
+  skip();
+  if (el.dataset.act === "skipFX") return;
   unlock();
   const [a, u, v] = el.dataset.act!.split(":"),
     x = Number(u),
@@ -1393,6 +1393,7 @@ main.onclick = async (e) => {
     default: {
       busy = true;
       const transact = () => {
+        const previous = s?.hand.length ?? 0;
         if (raw !== storage.getItem(key)) {
           location.reload();
           return;
@@ -1445,6 +1446,11 @@ main.onclick = async (e) => {
           ].includes(cmd)
         )
           view = "play";
+        if (["pick", "draw", "deal"].includes(cmd)) {
+          render();
+          present(cmd, s, previous);
+          return;
+        }
         sound(
           cmd === "consume" && ceremony && ceremony.level > ceremony.old
             ? "level"

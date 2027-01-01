@@ -157,3 +157,7 @@ npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1�
 工作分支 feat/fatecards-act1，基準 027afa7，先前公開程式 0a2cbd4。首頁開始，編隊可拖曳，下注調整金額後看牌桌，編隊養成查看技能與裝備。存檔鍵、戰鬥、經濟及 RNG 不變。未進入 G03。原始碼不附授權圖集，啟動方式見 ASSET_CREDITS.md。介面共用元件在 src/court.css，建置工具 tools/dark-ages.mjs 及 tools/fetch-dark-ages.py。驗收與限制在 docs/ACCEPTANCE.md。後續每個 Goal 需保持原作美術方向、非 AI、零費用及比較證據。下一步確認 iPhone 真機、實際觸感及主觀可讀性。
 
 2027-01-02 台灣發布核對。[程式 ba79829](https://github.com/Lucypigr/21-RPG/commit/ba79829f04a5c6a699abb9bea1c71deffc2ac4ec) 已推送工作分支。[Pages ebc4358](https://github.com/Lucypigr/21-RPG/commit/ebc43587fc18dd95118350003078b6599ef7959b) 經 [Actions 53172619152](https://github.com/Lucypigr/21-RPG/actions/runs/53172619152) 成功發布。[試玩站](https://lucypigr.github.io/21-RPG/) 45/45 檔案比對一致，version.txt 對應程式提交。公開 WebKit 驗證 11 個介面元件、英雄圖鑑、20 名英雄、15 條轉職說明、全押、爆牌、舊檔遷移及八人對六敵。main 仍為 574b060。此版供主觀試玩，四倍速偶有慢幀，尚無 iPhone 真機結果。
+
+## 2027-01-02 台灣 · G02 0.6.7 奇幻命牌
+工作基準 5d9a61b，原公開程式 ba79829，原 Pages ebc4358。分支 feat/fatecards-act1，僅 gh-pages 交付，main 不動。未進 G03。開新冒險 → 選角 → 下注 → 抽牌或停牌 → 選人。21 點由實際三選一決定英雄。略過不重播交易。讀檔維持原存檔。
+src/summon.ts 在儲存成功後讀取手牌或棄牌末尾，src/seal.js 使用 party 真實職業行與原逐格圖集，src/sound.ts 沿用混音器。素材還原見 docs/ART.md。驗證與限制見 docs/ACCEPTANCE.md。請於 iPhone Safari 確認點數、翻面、震屏、音量與四階視覺差異。未經使用者確認不作主觀結案。

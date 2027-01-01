@@ -29,6 +29,11 @@ const expectedUI = new Set(
     .slice(1)
     .map((line) => line.split(" ")[0]),
 );
+const summon = new Set();
+for (const line of readFileSync("assets/SUMMON.sha256", "utf8")
+  .trim()
+  .split("\n"))
+  summon.add(line.split(" ")[0]);
 const seenUI = new Set();
 for (const path of files.filter((f) => /\.(js|css|html)$/.test(f))) {
   const text = readFileSync("dist/" + path, "utf8");
@@ -39,6 +44,7 @@ for (const path of files.filter((f) => /\.(js|css|html)$/.test(f))) {
       .update(Buffer.from(image.split(",")[1], "base64"))
       .digest("hex");
     if (path.endsWith(".css") && expectedUI.has(hash)) seenUI.add(hash);
+    else if (path.endsWith(".js") && summon.has(hash)) seenUI.add(hash);
     else
       assert(engine.includes(image), "unexpected embedded bitmap in " + path);
   }
@@ -210,5 +216,5 @@ for (const [index, [x, y, w, total, left, top, height]] of rects.entries()) {
 }
 console.log("1200 packed poses matched source pixels and foot anchors");
 
-assert.deepEqual(seenUI, expectedUI);
-console.log(seenUI.size, "verified Dark Ages UI surfaces");
+assert.deepEqual(seenUI, new Set([...expectedUI, ...summon]));
+console.log(seenUI.size, "verified Dark Ages and summon surfaces");
