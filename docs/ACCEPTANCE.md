@@ -617,3 +617,4 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 - tools/free-field.mjs Chromium 390×844、WebKit 320×568 核對實際畫面圓寬高、怪物腳點與戰鬥距離、緊貼、互換、重載和開戰。tools/field.mjs 覆蓋取消、替換與小螢幕。Chromium 觸控拖曳，WebKit 觸控點選與滑鼠拖曳。
 - WebKit 單人直達曾出現空白角色，修正為 atlas.decode() 完成才取樣。tools/range-live.mjs 在 390×844 的 WebKit 和 Chromium 驗證首次載入雙方貼圖非空、開戰、暫停及點擊取消與重新顯示。修正後另檢視連續 12 幀。無 iPhone 真機。
 - 最終 11 檔 134 項通過。WebKit 320×568，tools/pace.mjs 八人試玩先選第一人再開戰，戰鬥 12 秒取樣，1× 701 幀平均 58.9 FPS、P95 21 ms，4× 175 幀平均 59.5 FPS、P95 23 ms。另於 390×844 錄影單挑，獨立錄影 53.2 FPS，多組測試並行時曾降至 36.3 FPS。
+- [程式 5d7ca99](https://github.com/Lucypigr/21-RPG/commit/5d7ca99) 已發布至 gh-pages ab71fb1。[Actions 53202773592](https://github.com/Lucypigr/21-RPG/actions/runs/53202773592) 成功，正式 55 個檔案逐位元一致，公開站 WebKit site-check、range-live 通過，main 保持 574b060。
