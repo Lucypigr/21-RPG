@@ -130,3 +130,5 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 ### 2027-01-01 · G02 0.6.3
 
 移除裂隙石及爆牌轉混沌機制，同步清除補給、營火、抽牌與圖鑑提示。已買未使用的舊檔退回 2 金一次，既有英雄與命契不變。工作分支 feat/fatecards-act1。
+
+程式 [660e660](https://github.com/Lucypigr/21-RPG/commit/660e660) 已發布至 gh-pages d41c048。[Actions 53154359929](https://github.com/Lucypigr/21-RPG/actions/runs/53154359929) 成功，[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致。66 項測試通過，正式站 WebKit 舊檔退款、重載、25 點爆牌、圖鑑和八人戰通過。

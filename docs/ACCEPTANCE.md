@@ -406,3 +406,5 @@ Playwright 1.56.1，node tools/mixer.mjs 直接觀察 Web Audio 輸出。兩引�
 ## G02 0.6.3 · 2027-01-01
 
 npm run check、npm run build、npm test 通過，7 組 66 項。測試覆蓋舊交易拒絕、四敗保底、已使用不退款、舊英雄保留及未用退款冪等性。從 20759ad 已核對的公開檔案本機開局，種子 3 選燼刃，補給花 2 金後保留原始存檔。新版 Chromium 與 WebKit 390×844 觸控模擬續玩，核對持有 4 金、補給移除、備份與原始字串相同、重載後仍為 4 金。21 點選第一位，下一手再抽兩張至 25 點，確認失敗次數為 1 且無候選，檢查圖鑑無舊道具。無 iPhone 真機。
+
+程式 [660e660](https://github.com/Lucypigr/21-RPG/commit/660e660) 已發布至 gh-pages d41c048。[Actions 53154359929](https://github.com/Lucypigr/21-RPG/actions/runs/53154359929) 成功，[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致。66 項測試通過，正式站 WebKit 舊檔退款、重載、25 點爆牌、圖鑑和八人戰通過。
