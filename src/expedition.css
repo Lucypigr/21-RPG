@@ -1163,3 +1163,402 @@ header .back {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* One rarity scale across the roster, summons, and inventory. */
+.q0 {
+  --q: #e0e5ec;
+}
+.q1 {
+  --q: #7cd9ff;
+}
+.q2 {
+  --q: #e7a2ff;
+}
+.q3 {
+  --q: #ffcb59;
+}
+.board .tier,
+.board .named,
+.board .detail b,
+.board .routecard b,
+.board .showcase b,
+.board .preview b,
+.board .reserves button,
+.board .roster button,
+.board .gear b,
+.board .bag button div b,
+.board .vital,
+.origin .founder b,
+.origin .founder small,
+.odds span,
+.odds span b {
+  color: var(--q);
+}
+.board .tier {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  margin-inline: 4px;
+}
+.board .portrait,
+.board .face,
+.board .token,
+.squad .face,
+.board .reserves img,
+.board .roster img {
+  border: 1px solid var(--q);
+  background-color: #0c1427;
+}
+.sheet .roster button {
+  display: grid;
+  grid-template-columns: 36px auto;
+  align-items: center;
+  padding: 3px;
+  gap: 0 2px;
+  line-height: 1.15;
+}
+.sheet .roster img {
+  grid-row: 1/3;
+}
+.sheet .roster .tier {
+  font-size: 12px;
+  margin: 0;
+}
+.board .roster .active,
+.board .reserves .active {
+  background: #224552;
+}
+.sheet .team,
+.sheet .inherit,
+.sheet .book,
+.sheet .powers,
+.sheet .bag,
+.sheet .career {
+  min-width: 0;
+  max-width: 100%;
+}
+.sheet .team .detail {
+  grid-template-columns: 78px 1fr;
+  gap: 10px;
+  min-height: 0;
+  text-align: left;
+  padding: 7px 9px;
+}
+.sheet .detail .portrait {
+  width: 76px;
+  margin: 0;
+}
+.sheet .detail b {
+  margin-right: 5px;
+}
+.sheet .numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 13px;
+  color: #b8c7d6;
+  gap: 5px 0;
+  text-align: center;
+}
+.numbers b {
+  color: #fff2cf;
+  display: block;
+  font-size: 15px;
+}
+.numbers .wait {
+  grid-column: span 2;
+}
+.sheet .moves,
+.sheet .facts,
+.numbers {
+  padding: 9px;
+  background: #0a1328b8;
+  text-align: left;
+}
+.sheet .moves,
+.facts,
+.ability,
+.ordinary,
+.learned,
+.book .explain {
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  font-weight: 400;
+  color: #e9effb;
+}
+.ability strong,
+.ordinary strong,
+.facts strong {
+  color: #80e3cf;
+  margin-right: 0.25em;
+}
+.ability strong {
+  color: #ffd48c;
+}
+.ability span {
+  color: #e6c7a3;
+  font-size: 13px;
+}
+.moves .ability,
+.facts p + p,
+.pages .ability {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #8eabd032;
+}
+.sheet .ability p,
+.origin .ability p,
+.board .ability p,
+.facts p {
+  margin: 0;
+  color: #e9effb;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.sheet .moves small,
+.facts small,
+.pages small {
+  display: block;
+  margin-top: 3px;
+  color: #becbe2;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sheet .facts .bond {
+  color: #ffe1a3;
+}
+.facts .rune {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.sheet .pages {
+  grid-template-columns: 1fr;
+}
+.sheet .pages > div {
+  grid-template-columns: 68px 1fr;
+  text-align: left;
+  padding: 8px;
+  justify-items: start;
+  align-items: center;
+  gap: 3px 6px;
+}
+.sheet .pages .wanderer {
+  width: 64px;
+  grid-row: 1/3;
+}
+.sheet .pages :is(.ability, small) {
+  grid-column: 1/-1;
+  width: 100%;
+}
+.sheet .pages b {
+  color: #ffe1a8;
+}
+.sheet .career .routecard {
+  grid-template-columns: 20% 1fr;
+  text-align: left;
+  padding-block: 10px;
+}
+.sheet .routecard .ability {
+  margin-top: 4px;
+}
+.sheet .bag button,
+.sheet .gear button {
+  height: auto;
+  white-space: normal;
+  line-height: 1.45;
+  text-align: left;
+  padding: 8px;
+  border-left: 2px solid var(--q);
+}
+.sheet .bag button > div {
+  min-width: 0;
+}
+.sheet .gear {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+.sheet .gear button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 3px 5px;
+  align-items: center;
+}
+.sheet .gear button br {
+  display: none;
+}
+.sheet .gear button .ico {
+  grid-row: 1/3;
+}
+.sheet .gear button span {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.sheet .gear button b {
+  grid-column: 2;
+}
+.board .material {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 6px 9px;
+  text-align: left;
+  padding: 9px;
+}
+.material .face {
+  width: 50px;
+  align-self: start;
+}
+.material > div:nth-child(2) {
+  grid-row: 1/3;
+  grid-column: 2;
+}
+.sheet .material > .facts,
+.sheet .material .facts,
+.sheet .receipt .facts {
+  padding: 0;
+  background: none;
+}
+.sheet .material > b {
+  grid-column: 1;
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+  align-self: start;
+}
+.material small {
+  display: block;
+}
+.board .reveal .choice,
+.board .candidate {
+  border: 1px solid var(--q);
+  height: auto;
+  align-items: start;
+  text-align: left;
+  padding: 7px;
+  min-height: 0;
+}
+.board .token {
+  width: 68px;
+  align-self: center;
+}
+.board .token .wanderer {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+.board .choice {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+}
+.board .candidate .token {
+  width: 100%;
+  max-width: 98px;
+}
+.board .candidate .tier {
+  margin: 0;
+}
+.board .pickcopy small {
+  color: #d0dbee;
+  font-size: 13px;
+}
+.board .pickcopy .named {
+  display: block;
+  font-size: 15px;
+}
+.board .candidate .ability {
+  margin-top: 4px;
+}
+.board .candidate .ability span {
+  display: block;
+  font-size: 13px;
+}
+.board .reveal .receipt {
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  text-align: left;
+}
+.board .candidate .ability p {
+  font-size: 13px;
+}
+.origin .founder .ability p {
+  display: block;
+}
+@media (max-width: 355px), (max-height: 550px) and (orientation: landscape) {
+  .board .candidate {
+    padding: 5px;
+  }
+  .board .candidate .token {
+    width: 64px;
+  }
+  .board .recruits {
+    gap: 4px;
+  }
+  .sheet .team .detail {
+    grid-template-columns: 62px 1fr;
+  }
+  .sheet .team .portrait {
+    width: 62px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .choose.origin {
+    align-content: start;
+    overflow: auto;
+  }
+  .origin .founder .ability span {
+    display: block;
+  }
+}
+.sheet .routecard small {
+  display: block;
+  color: #bdcce1;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.sheet .routecard .wanderer,
+.sheet .preview .wanderer {
+  outline: 1px solid var(--q);
+}
+@media (max-width: 380px) {
+  .board .reveal .recruits {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .board .recruits .candidate {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 9px;
+    padding: 7px;
+  }
+  .board .candidate .token {
+    width: 58px;
+  }
+  .board .candidate .ability span {
+    display: inline;
+  }
+  .board .candidate .pickcopy .named {
+    display: inline;
+    margin-right: 6px;
+  }
+  .board .candidate .ability p {
+    font-size: 14px;
+  }
+}
+/* Leave room for the sticky sheet header after selecting a hero or route. */
+.sheet .team .detail,
+.sheet .career {
+  scroll-margin-top: 60px;
+}
+.sheet .career .routecard .wanderer {
+  width: 98%;
+  margin: 0;
+}

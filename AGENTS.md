@@ -45,3 +45,6 @@
 
 ## G02 0.6.4 金幣命牌
 新增結算方式需走 src/core/run.ts 的單次下注與結算，機率顯示共用 chances。禁止恢復召喚券、補給商店、裂隙石或可兌現交易。測試包含 tests/wagers.test.ts、tools/wager-ui.mjs 與 tools/wagers.ts。每次調整金額需核對多手底注、實戰與重播、零金續戰及舊檔已付手牌。
+
+## G02 0.6.5 英雄資訊驗收
+修改戰鬥、承襲、命契或裝備時，同步校對玩家文字與觸發條件。保留 skills 的「名稱 · 效果」分隔，戰場事件只取名稱。英雄主頁直接列普攻、技能和所有特性，沒有的命契不佔位。品質要同時有文字與顏色。用 npm test 和 node tools/readability.mjs chromium 390、node tools/readability.mjs webkit 320 核對全部英雄，再以 tools/feedback.mjs chromium 實際確認轉職。持續更新同場景比較與美術驗收。

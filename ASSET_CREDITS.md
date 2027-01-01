@@ -81,3 +81,6 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 
 ### G02 0.6.4
 src/main.ts 的 12×12 金幣為本專案原創 SVG 像素路徑，src/expedition.css 使用原有 trail.png、選中角框與按鈕。src/sound.ts 的調整下注短音沿用本專案 Web Audio 合成。無新增外部素材、生成圖片、付費服務或授權義務。
+
+## G02 0.6.5
+沿用上述 LuizMelo 角色、GPE 選取框及既有像素圖示。品質邊框、底色、排版及文字分隔由 src/expedition.css 繪製。本次沒有新增圖片、素材授權、生成圖或支出。

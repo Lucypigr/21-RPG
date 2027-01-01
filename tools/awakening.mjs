@@ -86,7 +86,7 @@ try {
   await p.reload();
   await tap("continue");
   await tap("team");
-  await tap("inspect");
+  assert(await p.locator(".powers .facts").isVisible());
   await shot("awakened");
   assert.deepEqual((await state()).party[0].path, [1, 2, 1]);
   console.log("PASS book, XP cap, sequential skill choices, v1 backup, reload");

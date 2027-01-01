@@ -2,9 +2,9 @@
 import {
   starters,
   careers,
+  routes,
   canPromote,
   poolFor,
-  routes,
   introduction,
 } from "./core/career";
 import { trial, storage, meter } from "./trial";
@@ -44,7 +44,6 @@ import {
   opponents,
   items,
   skills,
-  traits,
   names,
   jobs,
   chances,
@@ -193,28 +192,35 @@ function home() {
 <div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
 <div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? '<small class="save-line">' + (route[s.node] || "冒險完成") + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
 }
-function choice(k: number, a: string, h?: Hero) {
-  return btn(
-    a,
-    (h ? '<div class="face">' + actor(k) + "</div>" : face(k)) +
-      `<div><b>${names[k]}</b><em>${h ? quality[h.q] + " · " + jobs[role(k)] + " · " + purpose[role(k)] : jobs[k]}</em><p>${skills[k]}</p>${h ? badges(h, 2) + "<small>" + sealName(h) + "</small>" : ""}</div><span>›</span>`,
-    "choice job" + k + " q" + (h?.q ?? 0),
-  );
+const purpose = ["近戰", "遠程", "遠程", "近戰", "遠程"];
+const tier = (q: number) => `<span class="tier q${q}">${quality[q]}</span>`;
+const typeOfHit = (k: number) => ([1, 4].includes(role(k)) ? "魔法" : "物理");
+function ability(k: number, first = false) {
+  const [title, body] = skills[k].split(" · ");
+  return `<div class="ability"><strong>技能 · ${title}</strong> <span>${first ? "首次及" : ""}每第 3 次攻擊</span><p>${body}</p></div>`;
 }
-const purpose = ["前排近戰", "後排群攻", "遠距追擊", "前排承傷", "後排治療"];
-const introductionText = [
-  "貼近敵人連斬，適合第一次出發。",
-  "以火焰灼燒全場，需要前排保護。",
-  "先射擊弱敵，迅速減少敵人數量。",
-];
+function ordinary(k: number) {
+  const r = role(k);
+  return `<div class="ordinary"><strong>普攻</strong> 單體 · 攻擊力 100% 的${typeOfHit(k)}傷害${r === 2 ? "。優先射擊範圍內生命比例較低的敵人，也考慮距離與嘲諷。目標緩速時，下次攻擊等待縮短 10%。" : ""}</div>`;
+}
+function tactics(k: number) {
+  if (k === 10 || k === 13)
+    return "技能直接傷害與治療的共同倍率加成也會提高自身技能護盾。";
+  if (k === 18) return "優先替生命比例較低的隊友擋傷，差距小時偏向近處。";
+  return [4, 14, 19].includes(k)
+    ? "優先治療生命比例較低的友方，差距小時偏向近處，也可能選自己。"
+    : k === 21
+      ? "護盾優先給生命比例最低的友方，也可能選自己。"
+      : "";
+}
 function choose() {
   return (
     title("選擇旅伴") +
     `<section class="choose origin">
   ${rule("選一位帶隊出發")}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
-  ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + "　·　" + purpose[k] + "</small><b>" + names[k] + "</b><p>" + introductionText[k] + "</p></div><span>›</span>", "founder job" + k)).join("")}
-  <div class="trailnote"><b>隨旅程加入召喚池</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
+  ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
+  <div class="trailnote"><b>普攻對單體造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
   );
 }
 function nextGoal() {
@@ -303,7 +309,7 @@ function map() {
     full = s.party.length >= slots(s) + 6,
     bench = s.party.filter((h) => !s.slots.includes(h.id));
   const controls = moving
-    ? `<div class="lineup"><b>${label(hero(selected))}</b>${btn("done", "完成")}</div>
+    ? `<div class="lineup"><b class="named q${hero(selected).q}">${label(hero(selected))} ${tier(hero(selected).q)}</b>${btn("done", "完成")}</div>
  <small role="status">${hint || "點青色區域移動，點另一名英雄換位"}</small>
  <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
@@ -312,7 +318,7 @@ function map() {
  <div class="${n >= 3 ? "pair" : "marchbtn"}">${n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
   return `<section class="dock">${moving ? "" : journey()}<div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
- ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h), h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : "")).join("")}</div>` : ""}
+ ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
  ${controls}</section>`;
 }
 function hand() {
@@ -353,11 +359,34 @@ function hand() {
   </div></section>`;
 }
 function offer() {
-  const cards = s.offers[0].birth;
-  return `<section class="reveal q${s.offers[0].q}">
-${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 底注 ${minimum(s)}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
-<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + jobs[role(h.k)] + " · " + purpose[role(h.k)] + "</small><small>" + skills[h.k].replace(" · ", "<br>") + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
-<details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + " · " + jobs[role(h.k)] + "</b>" + facts(h) + "</div>").join("")}</details></section>`;
+  const first = s.offers[0];
+  const many = s.offers.length > 1;
+  return `<section class="reveal q${first.q}">
+${rule(s.note)}
+<div class="birth">${first.birth.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 下手底注 ${minimum(s)} 金</div>
+<small>${many ? "三選一，點選英雄加入" : "點選英雄加入"} · 普攻單體 100% 攻擊力</small>
+<div class="recruits">${s.offers
+    .map((h, i) =>
+      btn(
+        "pick:" + i,
+        '<div class="token">' +
+          actor(h.k) +
+          '</div><div class="pickcopy"><b class="named">' +
+          names[h.k] +
+          "</b>" +
+          tier(h.q) +
+          " <small>" +
+          jobs[role(h.k)] +
+          " Lv." +
+          level(h.xp) +
+          "</small>" +
+          ability(h.k) +
+          "</div>",
+        (many ? "candidate" : "choice") + " q" + h.q,
+      ),
+    )
+    .join("")}</div>
+${s.offers.map((h) => '<div class="receipt q' + h.q + '">' + (many ? '<b class="named">' + names[h.k] + "</b>" : "") + facts(h, false) + "</div>").join("")}</section>`;
 }
 let batch: number[] = [],
   stamp = 0,
@@ -365,7 +394,6 @@ let batch: number[] = [],
   sortBy = 0,
   filterBy = 0,
   showGear = false,
-  showStats = false,
   review = false;
 let ceremony:
   | { from: number[]; to: number; level: number; old: number }
@@ -380,39 +408,42 @@ const gem = (i: number) =>
     "M11 2 4 11H9L8 18 16 8H11Z",
   ][i] +
   '"/></svg>';
-const sealName = (h: Hero) =>
-  seals[mainSeal(h)].split(" ·")[0] +
-  (h.mark ? " ＋ " + seals[h.mark].split(" ·")[0] : "");
-const badges = (h: Hero, limit = 3) =>
-  tags(h)
-    .slice(0, limit)
-    .map(
-      (i) =>
-        '<span class="badge">' +
-        gem(groups.indexOf(entries[i].tag)) +
-        entries[i].name +
-        "</span>",
-    )
-    .join("");
 const groups = ["素材", "成長", "戰鬥", "探索", "取捨"];
-const facts = (h: Hero) =>
-  tags(h)
-    .map(
-      (i) => "<p>" + gem(groups.indexOf(entries[i].tag)) + traits[i] + "</p>",
-    )
-    .join("") +
-  "<p>主契　" +
-  seals[mainSeal(h)] +
-  "</p>" +
-  (h.mark ? "<p>刻印　" + seals[h.mark] + "</p>" : "") +
-  (h.birth.length
-    ? "<small>出生牌 " + h.birth.map(textCard).join(" ") + "</small>"
-    : "");
+function facts(h: Hero, birth = true) {
+  const seal = mainSeal(h);
+  return (
+    '<div class="facts">' +
+    tags(h)
+      .map((i) => {
+        const e = entries[i];
+        return (
+          "<p>" +
+          gem(groups.indexOf(e.tag)) +
+          "<strong>" +
+          e.name +
+          "</strong> " +
+          e.desc +
+          "</p>"
+        );
+      })
+      .join("") +
+    (seal
+      ? '<p class="bond"><strong>主契</strong> ' + seals[seal] + "</p>"
+      : "") +
+    (h.mark
+      ? '<p class="bond"><strong>刻印</strong> ' + seals[h.mark] + "</p>"
+      : "") +
+    (birth && h.birth.length
+      ? "<small>出生牌 " + h.birth.map(textCard).join(" ") + "</small>"
+      : "") +
+    "</div>"
+  );
+}
 function book() {
   return (
     title("旅團圖鑑", "team") +
     '<section class="book">' +
-    rule("五職 · 二十位旅伴") +
+    '<p class="explain">每第 3 次攻擊以技能取代普攻。倍率依施放者攻擊力計算，未計入敵方防禦、暴擊與其他加成。嘲諷讓敵人優先攻擊自己。持續傷害每秒結算，護盾會先吸收傷害。</p>' +
     jobs
       .map(
         (job, r) =>
@@ -431,9 +462,11 @@ function book() {
                 actor(k) +
                 "<b>" +
                 names[k] +
-                "</b><small>" +
-                skills[k] +
-                "</small></div>",
+                "</b>" +
+                ordinary(k) +
+                ability(k) +
+                (tactics(k) ? "<small>" + tactics(k) + "</small>" : "") +
+                "</div>",
             )
             .join("") +
           "</div></details>",
@@ -441,7 +474,8 @@ function book() {
       .join("") +
     rule("命契 · 每人一主契一刻印") +
     '<details><summary>出生牌判定與優先順序</summary><div class="receipt">' +
-    [6, 5, 7, 1, 2, 3, 4, 8, 9]
+    "<p>出生牌合計 18～21 點時，由上往下只套用首個符合的效果。</p>" +
+    [6, 5, 7, 1, 2, 3, 4, 8, 9, 10]
       .map(
         (i) =>
           "<p>" +
@@ -452,10 +486,11 @@ function book() {
             "♣ 三張",
             "♦ 三張",
             "三張同階",
-            "A ＋ 10 點牌",
-            "五張未爆",
+            "起手 A 加一張 10 點牌",
+            "至少五張",
             "同階對子",
-            "連續牌階，A 作 1",
+            "至少三張連號，A 算 1",
+            "舊旅程限定",
           ][i] +
           "　" +
           seals[i] +
@@ -489,7 +524,23 @@ function book() {
           "</details>",
       )
       .join("") +
-    rule("承襲紀錄") +
+    "<details><summary>裝備效果 · 24 件</summary>" +
+    equipment
+      .map(
+        (text, i) =>
+          '<div class="receipt q' +
+          Math.floor(i / 6) +
+          '">' +
+          tier(Math.floor(i / 6)) +
+          " " +
+          ["武器", "防具", "飾品"][i % 3] +
+          " · " +
+          text +
+          "</div>",
+      )
+      .join("") +
+    "</details>" +
+    (s.ledger.length ? rule("承襲紀錄") : "") +
     s.ledger
       .map(
         (x) =>
@@ -561,10 +612,13 @@ function feed(h: Hero) {
   );
   const l = level(h.xp);
   const selectedPreview = p
-    ? '<div class="preview">' +
+    ? '<div class="preview q' +
+      h.q +
+      '">' +
       actor(h.k) +
       "<div><b>" +
       label(h) +
+      tier(h.q) +
       "</b>　Lv." +
       l +
       " → " +
@@ -579,7 +633,7 @@ function feed(h: Hero) {
       p.loss +
       (p.charges ? " · 含魂爐 +" + 85 * p.charges : "") +
       "</small></div></div>"
-    : `<div class="preview target">${actor(h.k)}<div><small>承襲對象</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
+    : `<div class="preview target q${h.q}">${actor(h.k)}<div><small>承襲對象 ${tier(h.q)}</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
   if (review && p) {
     const before = stats(s, h),
       after = stats(s, { ...h, xp: p.xp, mark: p.seal || h.mark });
@@ -596,8 +650,6 @@ function feed(h: Hero) {
       " → " +
       after.atk +
       "</p><small>" +
-      skills[h.k] +
-      "<br>" +
       ([3, 5, 8]
         .filter((n) => l < n && n <= level(p.xp))
         .map((n) => "解鎖 Lv." + n + " 分支")
@@ -607,7 +659,9 @@ function feed(h: Hero) {
         .map((v) => {
           const x = xpParts(h, v);
           return (
-            '<div class="receipt"><b>' +
+            '<div class="receipt q' +
+            v.q +
+            '"><b class="named">' +
             label(v) +
             "　" +
             quality[v.q] +
@@ -616,13 +670,13 @@ function feed(h: Hero) {
             facts(v) +
             "<small>基礎 " +
             x.base +
-            "　回收 " +
+            "　繼承 " +
             x.recover +
-            " · 折損 " +
-            (v.xp - x.recover) +
             " (" +
             x.rate +
-            "%)　配對 +" +
+            "%) · 折損 " +
+            (v.xp - x.recover) +
+            "　配對 +" +
             x.bonus +
             "　合計 " +
             x.total +
@@ -631,7 +685,7 @@ function feed(h: Hero) {
               ? btn(
                   "stamp:" + v.id,
                   stamp === v.id
-                    ? "取消傳承 " + sealName(v)
+                    ? "取消傳承 " + seals[mainSeal(v)].split(" ·")[0]
                     : "傳承 " +
                         seals[mainSeal(v)] +
                         " · " +
@@ -646,13 +700,11 @@ function feed(h: Hero) {
         .join("") +
       '<div class="receipt">返還裝備　' +
       (p.returned.map(itemName).join("、") || "無") +
-      "<p>次級刻印　" +
-      (p.seal ? seals[p.seal] : h.mark ? seals[h.mark] : "無") +
-      " · 花費 " +
-      p.cost +
-      " / " +
-      s.gold +
-      ' 金</p></div><small>稀有以上、Lv.2 或信使可傳主契。每位受體一次，不覆蓋主契。素材的次級刻印不轉移。</small><p class="warn">以下 ' +
+      (p.seal || h.mark
+        ? "<p>刻印　" + seals[p.seal || h.mark!] + "</p>"
+        : "") +
+      (p.cost ? "花費 " + p.cost + " / " + s.gold + " 金" : "") +
+      '</div><small>稀有以上、Lv.2 或誓約信使可傳主契。每位英雄只能接受一次刻印，原主契不變。素材的刻印不轉移。</small><p class="warn">以下 ' +
       p.list.length +
       " 人將永久消失，無法撤回</p>" +
       (p.guard
@@ -691,16 +743,18 @@ function feed(h: Hero) {
         btn(
           "material:" + v.id,
           face(v.k) +
-            "<div><b>" +
+            '<div><b class="named">' +
             label(v) +
-            "</b>　" +
-            quality[v.q] +
-            (s.slots.includes(v.id) ? " · 上陣" : "") +
-            "<br>" +
-            badges(v) +
+            "</b> " +
+            tier(v.q) +
             "<small>" +
-            sealName(v) +
-            "</small></div><b>" +
+            jobs[role(v.k)] +
+            " Lv." +
+            level(v.xp) +
+            (s.slots.includes(v.id) ? " · 上陣" : " · 候補") +
+            "</small>" +
+            facts(v, false) +
+            "</div><b>" +
             (v.locked
               ? "已鎖定"
               : v.favorite
@@ -745,15 +799,12 @@ function training(h: Hero) {
     return (
       stages +
       `<div class="career">${rule("轉職 · 三選一")}
- <small>點選比較技能，確認後無法改選。保留品質、特性、命契與裝備。</small>
- ${list.map((k) => btn("previewJob:" + k, actor(k) + "<div><b>" + names[k] + "</b> <em>" + routes[k][0] + "</em><p>" + skills[k] + "</p><small>" + routes[k][1] + "</small></div>", "routecard job" + role(k) + (routePreview === k ? " chosen" : ""))).join("")}
- ${picked ? '<div class="showcase"><i class="skilldemo" style="--job:' + routePreview + '"></i><div><b>' + names[routePreview] + "</b><p>" + skills[routePreview] + "</p><small>射程 " + attackRange(routePreview) + " · 每三擊施技</small><small>確認後無法改選</small></div></div>" + primary("promote:" + h.id + ":" + routePreview, "確認轉職 · " + names[routePreview]) : ""}</div>`
+ <small>選擇後可預覽動作。確認後無法改選，保留品質、特性、命契與裝備。</small>
+ ${list.map((k) => btn("previewJob:" + k, actor(k) + "<div><b>" + names[k] + "</b> " + tier(h.q) + ability(k) + "<small>" + routes[k] + "</small></div>", "routecard q" + h.q + " job" + role(k) + (routePreview === k ? " chosen" : ""))).join("")}
+ ${picked ? '<div class="showcase q' + h.q + '"><i class="skilldemo" style="--job:' + routePreview + '"></i><div><b>' + names[routePreview] + "</b><p>射程 " + attackRange(routePreview) + " · " + typeOfHit(routePreview) + "攻擊</p></div></div>" + primary("promote:" + h.id + ":" + routePreview, "確認轉職 · " + names[routePreview]) : ""}</div>`
     );
   }
-  if (!target)
-    return (
-      stages + "<small>已覺醒 · " + branches[2][h.path![2] - 1] + "</small>"
-    );
+  if (!target) return stages;
   if (h.xp < xp)
     return (
       stages +
@@ -762,7 +813,7 @@ function training(h: Hero) {
       " XP 可" +
       (h.k < 5 ? "轉職" : type) +
       "　·　" +
-      (h.xp < 60 ? "命魂承襲可加速" : "擊敗精英解鎖魂爐") +
+      (s.embers ? "魂爐剩 " + s.embers + " 次" : "承襲可獲得 XP") +
       "</div>"
     );
   return (
@@ -780,39 +831,16 @@ function powers(h: Hero) {
   const st = stats(s, h),
     path = h.path || [];
   return (
-    '<div class="powers"><div class="pair">' +
-    btn("inspect", showStats ? "收合履歷" : "能力與命契") +
-    btn(
-      "bag",
-      showGear
-        ? "收合背包"
-        : "比較裝備 · " + s.gear.filter((x) => x >= 0).length,
-    ) +
-    "</div>" +
-    (showStats
-      ? '<div class="receipt">' +
-        facts(h) +
-        "<hr>生命 " +
-        st.max +
-        "　攻擊 " +
-        st.atk +
-        "　護甲 " +
-        st.armor +
-        "　抗性 " +
-        st.resist +
-        "<p>攻擊距離 " +
-        attackRange(h.k) +
-        "　暴擊 " +
-        st.crit +
-        "%　待機 " +
-        (st.interval / 20).toFixed(2) +
-        " 秒 · 每三擊施技</p>" +
-        path.map((v, i) => "<p>" + branches[i][v - 1] + "</p>").join("") +
-        (path[1] ? "<p>技能強化 · 傷害與治療 +10%</p>" : "") +
-        (h.borrow ? "<p>借光 · 下戰護盾 +35</p>" : "") +
-        "</div>"
-      : "") +
-    training(h) +
+    `<div class="powers q${h.q}">
+    <div class="numbers"><span>生命 <b>${h.hurt ? Math.ceil(st.max * 0.55) + "/" : ""}${st.max}</b></span><span>攻擊 <b>${st.atk}</b></span><span>射程 <b>${attackRange(h.k)}</b></span><span>暴擊 <b>${st.crit}%</b></span><span>護甲 <b>${st.armor}</b></span><span>魔抗 <b>${st.resist}</b></span><span class="wait">攻擊等待 <b>${(st.interval / 20).toFixed(2)} 秒</b></span></div>
+    <div class="moves">${ordinary(h.k)}${ability(h.k, path[2] === 1)}
+    <small>基礎倍率，未計敵方防禦、暴擊與其他加成。${tactics(h.k)}</small></div>
+    ${facts(h)}
+    ${path.map((v, i) => '<p class="learned">' + branches[i][v - 1] + "</p>").join("")}
+    ${path[1] ? "<p>技能強化 · 技能直接傷害與治療提高 10%</p>" : ""}
+    ${h.borrow ? "<p>借光 · 下次參戰獲得 35 點護盾</p>" : ""}
+    ${training(h)}
+    ${btn("bag", showGear ? "收合背包" : "比較裝備 · " + s.gear.filter((x) => x >= 0).length + " 件")}` +
     (showGear
       ? '<div class="bag">' +
         equipment
@@ -854,7 +882,7 @@ function powers(h: Hero) {
                 "%</small></div><b>" +
                 (owner === h.id ? "卸下" : owner ? "取自 #" + owner : "裝備") +
                 "</b>",
-              owner === h.id ? "active" : "",
+              "q" + Math.floor(i / 6) + (owner === h.id ? " active" : ""),
             );
           })
           .join("") +
@@ -875,45 +903,58 @@ function team() {
       .map((v) =>
         btn(
           "select:" + v.id,
-          img(v.k) + v.id + (canPromote(v) ? " ↑" : ""),
-          v.id === h.id ? "active" : "",
+          img(v.k) +
+            "<span>#" +
+            v.id +
+            (canPromote(v) ? " ↑" : "") +
+            "</span>" +
+            tier(v.q),
+          "q" + v.q + (v.id === h.id ? " active" : ""),
         ),
       )
       .join("")}</div>
-    ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v), v.id === h.id ? "active" : "")).join("") + "</div>" : ""}
- <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${quality[h.q]} · ${jobs[role(h.k)]}</em>
+    ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, img(v.k) + label(v) + tier(v.q), "q" + v.q + (v.id === h.id ? " active" : ""))).join("") + "</div>" : ""}
+ <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${tier(h.q)} · ${jobs[role(h.k)]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
- <p>${skills[h.k]}</p>${badges(h)}<small>${sealName(h)}</small></div>
+ </div>
 </div>${powers(h)}
- <div class="gear">${items
-   .map((_, i) => equipment[worn(s, h.id).find((j) => j % 3 === i % 3) ?? i])
-   .map((item, i) => {
-     i = equipment.indexOf(item);
-     const id = s.gear[i],
-       [name, stat] = item.split(" · ");
-     return btn(
-       "gear:" + h.id + ":" + i,
-       icon(i % 3) +
-         "<b>" +
-         name +
-         "</b><br>" +
-         stat +
-         "<br><span>" +
-         (id < 0
-           ? "未取得"
-           : id === h.id
-             ? "卸下"
-             : id
-               ? "轉移 #" + id
-               : "裝備") +
-         "</span>",
-       id === h.id ? "active" : "",
-       id < 0,
-     );
-   })
-   .join("")}</div>
+ ${
+   showGear
+     ? ""
+     : '<div class="gear">' +
+       items
+         .map(
+           (_, i) => equipment[worn(s, h.id).find((j) => j % 3 === i % 3) ?? i],
+         )
+         .map((item, i) => {
+           i = equipment.indexOf(item);
+           const id = s.gear[i],
+             [name, stat] = item.split(" · ");
+           return btn(
+             "gear:" + h.id + ":" + i,
+             icon(i % 3) +
+               "<b>" +
+               name +
+               "</b><br>" +
+               stat +
+               "<br><span>" +
+               (id < 0
+                 ? "未取得"
+                 : id === h.id
+                   ? "卸下"
+                   : id
+                     ? "轉移 #" + id
+                     : "裝備") +
+               "</span>",
+             "q" + Math.floor(i / 6) + (id === h.id ? " active" : ""),
+             id < 0,
+           );
+         })
+         .join("") +
+       "</div>"
+ }
  <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("favorite:" + h.id, h.favorite ? "★ 最愛" : "☆ 最愛", h.favorite ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
- ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑 · 特性與承襲紀錄")}</section>`
+ ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑與承襲紀錄")}</section>`
   );
 }
 function report() {
@@ -951,7 +992,7 @@ function arena() {
 <div class="squad ${crew().length > 6 ? "full" : ""} ${crew().length <= 2 ? "compact" : ""}">${crew()
     .map(
       (h) =>
-        `<div>${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
+        `<div class="q${h.q}">${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
     )
     .join("")}</div>
 <div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div>${trial ? '<small id="meter">試玩　·　測量幀率中</small>' : "<small>自動戰鬥　·　90 秒內擊倒所有敵人</small>"}</section></article>`;
@@ -1252,9 +1293,6 @@ main.onclick = async (e) => {
     case "previewJob":
       routePreview = x;
       break;
-    case "inspect":
-      showStats = !showStats;
-      break;
     case "bag":
       showGear = !showGear;
       break;
@@ -1265,7 +1303,6 @@ main.onclick = async (e) => {
     case "close":
       ceremony = undefined;
       view = "team";
-      showStats = true;
       break;
     case "home":
       moving = false;
@@ -1295,7 +1332,7 @@ main.onclick = async (e) => {
       batch = [];
       review = armed = false;
       filterBy = stamp = 0;
-      showStats = showGear = false;
+      showGear = false;
       moving = false;
       selected = hero(selected)?.id || s.party[0].id;
       break;
@@ -1305,14 +1342,14 @@ main.onclick = async (e) => {
       batch = [];
       review = armed = false;
       filterBy = stamp = 0;
-      showStats = showGear = false;
+      showGear = false;
       break;
     case "material":
       batch = batch.includes(x) ? batch.filter((i) => i !== x) : [...batch, x];
       break;
     case "select":
       selected = x;
-      showGear = showStats = false;
+      showGear = false;
       break;
     case "done":
       moving = false;
@@ -1368,7 +1405,7 @@ main.onclick = async (e) => {
         } else if (!act(s, cmd, X, Y)) return;
         if (cmd === "promote") {
           routePreview = -1;
-          showStats = showGear = false;
+          showGear = false;
         }
         if (cmd === "pick") {
           arrival = s.party[s.party.length - 1].id;
@@ -1431,12 +1468,8 @@ main.onclick = async (e) => {
   render();
   if (a === "bag" && showGear)
     main.querySelector(".bag")?.scrollIntoView({ block: "nearest" });
-  if (a === "inspect" && showStats)
-    main
-      .querySelector(".powers .receipt")
-      ?.scrollIntoView({ block: "nearest" });
   if (a === "select")
-    main.querySelector(".detail")?.scrollIntoView({ block: "nearest" });
+    main.querySelector(".detail")?.scrollIntoView({ block: "start" });
   if (a === "previewJob") {
     main.querySelector(".career")?.scrollIntoView({ block: "start" });
     if (innerHeight < 720)

@@ -140,3 +140,9 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - 74 項測試通過，另有 Chromium、WebKit 手機觸控模擬與五站正常速度錄影。詳見 docs/ACCEPTANCE.md。額外花費 NT$0，未使用生成圖。iPhone 真機及主觀手感待確認。
 
 [程式 a261bda](https://github.com/Lucypigr/21-RPG/commit/a261bda887209192e234d881aaa7350dea7952c8) 與 [Pages e58f795](https://github.com/Lucypigr/21-RPG/commit/e58f79590335ec367265c47270d77486aa085d39) 經 [Actions 53158338338](https://github.com/Lucypigr/21-RPG/actions/runs/53158338338) 成功發布。[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案與 version.txt 核對一致。WebKit 390×844 新局、舊檔、全押 20 金爆牌、首戰回復 20 金、重播不重領、6 金加 3 券折成 15 金及八人戰通過。普通與親衛各 8000 局固定策略模擬，每戰全押通關率分別 83.5%、60.8%。
+
+### G02 0.6.5 英雄說明與品質辨識 · 2027-01-01 台灣
+
+- 以 feat/fatecards-act1 的 6da11d0 為基準。編隊養成直接列能力、普攻、技能、所有特性與存在的主契、刻印。轉職可在選擇前閱讀三路效果與用途，保留動作預覽與確認。
+- 20 名英雄、15 條轉職、41 項特性、10 種命契（含舊版混沌）、24 件裝備已對照戰鬥和養成規則。名稱、邊框與品質標籤同步，窄螢幕直排候選。保留金幣下注、原戰鬥數值、存檔格式。無新增貨幣、圖像或費用。
+- 9 套 94 項測試通過，另跑 Chromium、WebKit 手機模擬、15 路轉職確認與正常速度五站通關。iPhone 真機與主觀閱讀感受待玩家確認。驗收細節見 docs/ACCEPTANCE.md。
