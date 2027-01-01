@@ -185,3 +185,4 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 - 基準 40f7e74，feat/fatecards-act1 維護程式，gh-pages 發布，main 維持 574b060。正式網址 https://lucypigr.github.io/21-RPG/ ，加 ?trial=eight 或 ?trial=solo 可在獨立試玩局操作。
 - 點英雄看範圍，點隊友改選，點地或拖曳移動，拖中心亮綠再放手換位。完成後由「完成」退出選取。候補仍走上陣或替換流程。無新增費用或圖片。存檔仍用 slots 搭配 field，未上陣欄位可以重合，召喚入隊才找落點。回舊版前注意舊版不接受擴大區域與較近間距。
 - 底層 field.ts 存空間規則與距離轉換，battle.ts 與 main.ts 共用。不要把地面顯示座標當成戰鬥距離。測試見 docs/ACCEPTANCE.md 0.7.2。保留永久碎片、成長與 20 Hz 戰鬥。後續優先收集 iPhone 實機拖曳與換位手感。
+- 0.7.2 已上線。[程式 e42b536](https://github.com/Lucypigr/21-RPG/commit/e42b536) · [Pages 4b9dd03](https://github.com/Lucypigr/21-RPG/commit/4b9dd03) · [Actions 53200230043](https://github.com/Lucypigr/21-RPG/actions/runs/53200230043) 成功。公開 55 檔逐位元一致，WebKit 驗證正式站 1、3、6、8 人布陣、重載與入戰。main 維持 574b060，真機手感待驗證。
