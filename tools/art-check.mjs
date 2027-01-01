@@ -22,12 +22,26 @@ const images = files.filter((f) =>
 assert.deepEqual(images.sort(), allowed.map((x) => x[1]).sort());
 // Phaser embeds its default textures and blend-mode probe. Require exact upstream bytes.
 const engine = readFileSync("node_modules/phaser/dist/phaser.js", "utf8");
+const expectedUI = new Set(
+  readFileSync("assets/DARK-AGES.sha256", "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((line) => line.split(" ")[0]),
+);
+const seenUI = new Set();
 for (const path of files.filter((f) => /\.(js|css|html)$/.test(f))) {
   const text = readFileSync("dist/" + path, "utf8");
   for (const [image] of text.matchAll(
     /data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+/gi,
-  ))
-    assert(engine.includes(image), "unexpected embedded bitmap in " + path);
+  )) {
+    const hash = createHash("sha256")
+      .update(Buffer.from(image.split(",")[1], "base64"))
+      .digest("hex");
+    if (path.endsWith(".css") && expectedUI.has(hash)) seenUI.add(hash);
+    else
+      assert(engine.includes(image), "unexpected embedded bitmap in " + path);
+  }
   assert.doesNotMatch(
     text,
     /\b(?:cast|actors|forest|dusk|court|effects)\.(png|webp)|\.\/[0-9]\.png/i,
@@ -195,3 +209,6 @@ for (const [index, [x, y, w, total, left, top, height]] of rects.entries()) {
   }
 }
 console.log("1200 packed poses matched source pixels and foot anchors");
+
+assert.deepEqual(seenUI, expectedUI);
+console.log(seenUI.size, "verified Dark Ages UI surfaces");

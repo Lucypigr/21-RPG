@@ -32,6 +32,8 @@ import { entries, seals } from "./core/traits";
 import { suit } from "./suit";
 import "./style.css";
 import "./expedition.css";
+import "./dark-ages.local.css";
+import "./court.css";
 import {
   act,
   start,
@@ -132,8 +134,7 @@ function card(id: number, index: number) {
     sym = suit(icon),
     r = rank(id),
     corner = textCard(id).slice(1) + "<br>" + sym;
-  const offset = index - (s.hand.length - 1) / 2;
-  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${index === s.hand.length - 1 ? "latest" : ""} ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
+  return `<div class="card ${index === s.hand.length - 1 ? "latest" : ""} ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
 }
 const icon = (i: number) =>
   `<i class="ico" style="--i:${i}" aria-hidden="true"></i>`;
@@ -201,12 +202,14 @@ function ability(k: number, first = false) {
 }
 function ordinary(k: number) {
   const r = role(k);
-  return `<div class="ordinary"><strong>普攻</strong> 單體 · 攻擊力 100% 的${typeOfHit(k)}傷害${r === 2 ? "。優先射擊範圍內生命比例較低的敵人，也考慮距離與嘲諷。目標緩速時，下次攻擊等待縮短 10%。" : ""}</div>`;
+  return `<div class="ordinary"><strong>普攻</strong> 單體 1 次 · 攻擊力 100% 的${typeOfHit(k)}傷害${r === 2 ? "。優先射擊範圍內生命比例較低的敵人，也考慮距離與嘲諷。目標緩速時，下次攻擊等待縮短 10%。" : ""}</div>`;
 }
 function tactics(k: number) {
   if (k === 10 || k === 13)
-    return "技能直接傷害與治療的共同倍率加成也會提高自身技能護盾。";
-  if (k === 18) return "優先替生命比例較低的隊友擋傷，差距小時偏向近處。";
+    return "嘲諷讓敵人優先攻擊自己。技能傷害與治療的共同加成也提高此護盾。";
+  if (k === 18)
+    return "嘲諷讓敵人優先攻擊自己。優先替生命比例較低的隊友擋傷，差距小時偏向近處。";
+  if (k === 3 || k === 23) return "嘲諷讓敵人優先攻擊自己。";
   return [4, 14, 19].includes(k)
     ? "優先治療生命比例較低的友方，差距小時偏向近處，也可能選自己。"
     : k === 21
@@ -220,7 +223,7 @@ function choose() {
   ${rule("選一位帶隊出發")}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
-  <div class="trailnote"><b>普攻對單體造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
+  <div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
   );
 }
 function nextGoal() {
@@ -287,7 +290,7 @@ function table() {
       v < floor || v > s.gold,
     );
   return `<section class="dock stakes">
- <div class="wallet">${coin}持有 ${s.gold} 金 <b>底注 ${floor} → 下手 ${floor + 1}</b></div>
+ <div class="wallet"><strong>命牌下注</strong> ${coin}${s.gold} 金 <b>底注 ${floor} → 下手 ${floor + 1}</b></div>
  <div class="chips">${option(floor, "最低")}${option(wager - 1, "−1")}<strong aria-live="polite">${wager} 金</strong>${option(wager + 1, "+1")}${option(wager + 5, "+5")}${option(s.gold, "全押")}</div>
  <div class="points" aria-label="切換點數查看召喚機率">${[18, 19, 20, 21].map((n) => btn("points:" + n, n + " 點", previewPoints === n ? "active" : "")).join("")}</div>
  ${oddsRow(previewPoints, wager)}
@@ -313,13 +316,13 @@ function map() {
  <small role="status">${hint || "點青色區域移動，點另一名英雄換位"}</small>
  <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
- <div class="pair">${btn("wager", icon(3) + "下注 · " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
+ <div class="pair">${btn("wager", "下注 " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
  <div class="${n >= 3 ? "pair" : "marchbtn"}">${n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
-  return `<section class="dock">${moving ? "" : journey()}<div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
+  return `<section class="dock">${moving ? "" : journey()}<div class="travellers"><div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
- ${controls}</section>`;
+ ${controls}</div></section>`;
 }
 function hand() {
   const pile = s.deck.length ? s.deck : s.discard;
@@ -335,13 +338,17 @@ function hand() {
         : "召喚一名英雄";
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
-  return `<section class="drawdock"><div class="altar"><div class="score" style="--arc:${(n / 21) * 360}deg"><strong>${n}</strong><small>點 · 注 ${s.stake}</small></div>
-  <div class="cards" style="--step:${Math.min(99, 129 / (s.hand.length - 1))}px">${s.hand.map(card).join("")}</div></div>
-  <div class="decision">
-  <div class="risk ${safe ? "safe" : ""}"><div>再抽一張的爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div>
-  <div class="track"><i style="width:${100 * odds.probability}%"></i></div>
-  <small>餘 ${s.gold} 金 · 下手最低 ${minimum(s) + 1} 金 · ${odds.busts}/${odds.total} 張爆牌</small></div>
+  const spread = Math.floor(178 / (s.hand.length - 1));
+  return `<section class="drawdock">
+  <div class="ledgerTitle"><h2>命牌召喚</h2><span>${coin}${s.gold} 金　·　第 ${s.hands + 1} 手</span></div>
+  <div class="altar">
+  <div class="reading"><div class="score"><strong>${n}</strong> / 21 點</div>
+  <div class="risk ${safe ? "safe" : ""}">下一抽爆牌率 <b>${(odds.probability * 100).toFixed(1)}%</b></div></div>
+  <div class="cards" style="--step:${spread}px">${s.hand.map(card).join("")}${s.hand.length === 2 ? '<div class="stockpile"><b>♠</b>' + pile.length + " 張</div>" : ""}</div>
   <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
+  </div>
+  <div class="decision">
+  <div class="stakeLine"><strong>已押 ${s.stake} 金</strong><span>下手底注 ${minimum(s) + 1} 金 · ${odds.busts}/${odds.total} 張爆牌</span></div>
   ${
     n >= 18
       ? '<div class="odds">' +
@@ -355,7 +362,7 @@ function hand() {
       : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"
   }
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
-  <small>連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
+  <small class="handHelp">連敗 ${s.fails} 次，第四敗保底普通 · A=1或11，JQK=10</small>
   </div></section>`;
 }
 function offer() {
@@ -364,7 +371,7 @@ function offer() {
   return `<section class="reveal q${first.q}">
 ${rule(s.note)}
 <div class="birth">${first.birth.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 下手底注 ${minimum(s)} 金</div>
-<small>${many ? "三選一，點選英雄加入" : "點選英雄加入"} · 普攻單體 100% 攻擊力</small>
+<small>${many ? "三選一，點選英雄加入" : "點選英雄加入"} · 普攻單體 1 次，100% 攻擊力</small>
 <div class="recruits">${s.offers
     .map((h, i) =>
       btn(
@@ -819,7 +826,7 @@ function training(h: Hero) {
   return (
     stages +
     rule("Lv." + target + " " + type + " · 二選一") +
-    (step === 1 ? "<small>技能傷害與治療 +10%，再選一項強化</small>" : "") +
+    (step === 1 ? "<small>技能直接傷害與治療 +10%，再選一項強化</small>" : "") +
     '<div class="pair">' +
     branches[step]
       .map((v, i) => btn("branch:" + h.id + ":" + (i + 1), v))
@@ -832,7 +839,7 @@ function powers(h: Hero) {
     path = h.path || [];
   return (
     `<div class="powers q${h.q}">
-    <div class="numbers"><span>生命 <b>${h.hurt ? Math.ceil(st.max * 0.55) + "/" : ""}${st.max}</b></span><span>攻擊 <b>${st.atk}</b></span><span>射程 <b>${attackRange(h.k)}</b></span><span>暴擊 <b>${st.crit}%</b></span><span>護甲 <b>${st.armor}</b></span><span>魔抗 <b>${st.resist}</b></span><span class="wait">攻擊等待 <b>${(st.interval / 20).toFixed(2)} 秒</b></span></div>
+    <div class="numbers"><span>生命 <b>${h.hurt ? Math.ceil(st.max * 0.55) + "/" : ""}${st.max}</b></span><span>攻擊 <b>${st.atk}</b></span><span>射程 <b>${attackRange(h.k)}</b></span><span>暴擊 <b>${st.crit}%</b></span><span>護甲 <b>${st.armor}</b></span><span>魔抗 <b>${st.resist}</b></span><span class="wait">攻擊後等待 <b>${(st.interval / 20).toFixed(2)} 秒</b></span></div>
     <div class="moves">${ordinary(h.k)}${ability(h.k, path[2] === 1)}
     <small>基礎倍率，未計敵方防禦、暴擊與其他加成。${tactics(h.k)}</small></div>
     ${facts(h)}
@@ -916,7 +923,7 @@ function team() {
     ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, img(v.k) + label(v) + tier(v.q), "q" + v.q + (v.id === h.id ? " active" : ""))).join("") + "</div>" : ""}
  <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${tier(h.q)} · ${jobs[role(h.k)]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
- </div>
+ ${worn(s, h.id).length ? '<small class="wear">已裝備 · ' + worn(s, h.id).map(itemName).join("、") + "</small>" : ""}</div>
 </div>${powers(h)}
  ${
    showGear
@@ -977,7 +984,7 @@ ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</sm
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
     .map(
       (h, i) =>
-        `<div style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span>${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
+        `<div class="q${h.q}" style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span class="named">${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
     )
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
@@ -1023,11 +1030,18 @@ function feedback(cmd: string, id: number) {
                   : cmd === "pick"
                     ? s.note
                     : "";
+  if (cmd === "consume")
+    pulse(ceremony && ceremony.level > ceremony.old ? 22 : 12);
   if (cmd === "deal")
     message = "−" + s.stake + " 金" + (message ? " · " + message : "");
   if (bust && offer) message = "爆牌　·　保底召喚";
+  if (cmd === "draw" && !message) pulse(8);
   if (!message) return;
-  if (offer || bust || cmd === "promote" || cmd === "branch")
+  if (
+    offer ||
+    bust ||
+    ["promote", "branch", "pick", "draw", "deal"].includes(cmd)
+  )
     pulse(offer?.q ? 22 : 14);
   const panel = main.querySelector(".sheet");
   const note = document.createElement("div");
@@ -1219,6 +1233,7 @@ main.onclick = async (e) => {
   }
   if (a === "speed") {
     el.textContent = "▶　" + player.faster() + "×";
+    sound("tap");
     return;
   }
   if (a !== "previewJob" && a !== "promote") routePreview = -1;

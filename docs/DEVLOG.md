@@ -148,3 +148,9 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - 9 套 94 項測試通過，另跑 Chromium、WebKit 手機模擬、15 路轉職確認與正常速度五站通關。iPhone 真機與主觀閱讀感受待玩家確認。驗收細節見 docs/ACCEPTANCE.md。
 
 2027-01-02 台灣發布核對。[程式 0a2cbd4](https://github.com/Lucypigr/21-RPG/commit/0a2cbd44316b3d8777c392ae5f214ee8a2026287) 已推送工作分支。[Pages 04f02de](https://github.com/Lucypigr/21-RPG/commit/04f02dea381077eeb9ce90c8805f6dd1c3d1b140) 經 [Actions 53163070459](https://github.com/Lucypigr/21-RPG/actions/runs/53163070459) 成功發布。[公開站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，version.txt 對應程式提交。WebKit 390×844 公開站新局、舊檔八對六、20 名英雄、15 條轉職說明與圖鑑檢查通過。四倍速模擬偶有慢幀，見驗收紀錄。公開 Chromium 受測試環境憑證信任錯誤限制，iPhone 真機待驗證。main 仍為 574b060。
+
+### G02 0.6.6 · Dark Ages 手機介面 · 2027-01-02 台灣
+
+- feat/fatecards-act1 由 027afa7 接續。用 Sites 取得認可預覽的專案截圖，從 Hypnobius 免費下載 Dark Ages UI v1.0，採用實際 PNG 的九宮格框、三段量表、低飽和藍色與古銅按鈕、羊皮紙牌面。授權與建置流程見 ASSET_CREDITS.md。沒有上傳原包、圖集或單獨圖塊。額外支出 NT$0，無生成式圖片。
+- 首頁、旅程、佈陣、下注、抽牌、召喚、編隊、圖鑑、裝備、承襲、轉職、營火、戰鬥、結算、設定共用新風格。點數與風險並列，下注前調額，停牌前看結果。英雄頁保留四品質文字，補普攻次數、嘲諷、治療與裝備提示。未改傷害、金幣、召喚、成長、存檔與戰鬥規則。
+- 9 套 94 項通過。乾淨重建比對一致，20 英雄、15 路線、41 特性、10 命契、24 裝備已查。完成正常速度五站通關及手機尺寸操作驗證。詳見 docs/ACCEPTANCE.md。待玩家確認 iPhone 真機上的可讀性、四倍速與美術手感。

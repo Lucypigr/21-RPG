@@ -48,3 +48,6 @@
 
 ## G02 0.6.5 英雄資訊驗收
 修改戰鬥、承襲、命契或裝備時，同步校對玩家文字與觸發條件。保留 skills 的「名稱 · 效果」分隔，戰場事件只取名稱。英雄主頁直接列普攻、技能和所有特性，沒有的命契不佔位。品質要同時有文字與顏色。用 npm test 和 node tools/readability.mjs chromium 390、node tools/readability.mjs webkit 320 核對全部英雄，再以 tools/feedback.mjs chromium 實際確認轉職。持續更新同場景比較與美術驗收。
+
+## G02 0.6.6 · 永久介面規範
+後續每個 Goal 保留 Dark Ages 雕花面板、炭黑底、古銅框、低飽和藍色主按鈕、羊皮紙牌面與文字品質標記。使用現有共用元件並同步精進美術。避免以漸層模擬原畫、退回原型控制項或新增生成式圖片。以 ASSET_CREDITS.md 所列授權為準，禁止提交 Dark Ages 圖集、原包、獨立裁片或本機樣式。首次 npm run dev / build 使用 Python 3 取得作者的免費依賴，也可在專案外提供 DARK_AGES_PNG。變更後驗證 npm run check、npm test、npm run build、node tools/art-check.mjs 及手機觸控。tools/gallery.mjs 留同場景對照，tools/court-check.mjs 比較兩個靜態站的版面、載入與記憶體，tools/pace.mjs 單獨量測。保留真機與玩家視覺驗收欄位。

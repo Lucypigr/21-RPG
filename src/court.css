@@ -1,0 +1,854 @@
+/* Dark Ages • shared surfaces. Explicit pixel widths preserve corners at different sizes. */
+:root {
+  --ink: #151916;
+  --night: #191e1b;
+  --gold: #eed18b;
+  --teal: #a9d7bc;
+  --paper: #e8dfc8;
+  --muted: #c4bfaa;
+  --line: #68583f;
+  --window: var(--da-court) 24 fill / 24px round;
+  --well: var(--da-inset) 12 fill / 12px round;
+  --rim: var(--da-slot) 6 fill / 6px stretch;
+  --raised: var(--da-focus) 7 fill / 7px stretch;
+  --action: var(--da-blue) 7 11 fill / 14px 22px stretch;
+  --key: var(--da-bronze) 7 10 fill / 14px 20px stretch;
+}
+body {
+  background: #101611;
+  color: var(--paper);
+}
+main,
+main > article:not(.home),
+main > .origin,
+main .sheet,
+dialog.options,
+.report > section {
+  background: var(--night);
+  color: var(--paper);
+}
+main :is(header, .scene header, .sheet header),
+dialog.options h2 {
+  background: #161c19;
+  color: var(--gold);
+  border-color: var(--line);
+  box-shadow: none;
+}
+main :is(h2, .rule, .lineup, .wallet, .ledgerTitle),
+.options h2 {
+  color: var(--gold);
+  text-shadow: 0 2px #120f0b;
+}
+main small,
+main .board small:not(.pawn small),
+dialog.options small {
+  color: var(--muted);
+}
+main .rule:before,
+main .rule:after {
+  background: var(--da-divider) center/100% 100% no-repeat;
+  image-rendering: pixelated;
+  height: 16px;
+  max-width: 88px;
+  border: 0;
+  clip-path: none;
+}
+main .rule:after {
+  transform: scaleX(-1);
+}
+/* Button caps scale separately from the label. */
+body :is(main, dialog) button:not(.pawn, .mute, .settings, .back) {
+  position: relative;
+  image-rendering: pixelated;
+  isolation: isolate;
+  clip-path: none;
+  box-shadow: none !important;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  border-image: var(--key);
+  color: #f4e6c7;
+  text-shadow: 0 1px #14110c;
+  transition:
+    filter 0.1s,
+    translate 0.1s;
+}
+body :is(main, dialog) button:is(.primary, .deal):not(:disabled) {
+  border-image: var(--action);
+  color: #fff3d4;
+  text-shadow: 0 2px #1b3147;
+  overflow: visible;
+}
+body :is(main, dialog) button:is(.primary, .deal):not(:disabled):after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -10px;
+  bottom: auto;
+  width: 39px;
+  height: 14px;
+  pointer-events: none;
+  background: var(--da-clasp) center/100% 100% no-repeat;
+  animation: none;
+}
+body main button:is(.candidate, .choice, .material, .routecard, .founder),
+body
+  main
+  :is(
+    .roster,
+    .reserves,
+    .gear,
+    .bag,
+    .points,
+    .chips,
+    .fire,
+    .utilities,
+    .career
+  )
+  button:not(.primary),
+body main button[data-act^="branch:"],
+body .options button[role="switch"] {
+  border-image: var(--rim);
+  padding-inline: 9px;
+}
+body main :is(.roster, .reserves, .points, .chips) button:not(.primary) {
+  padding-inline: 5px;
+}
+body main button:not(.pawn):is(.active, .chosen, .arrive),
+body dialog button[aria-checked="true"] {
+  border-image: var(--raised);
+  color: #fff4d7;
+}
+body main button:not(.pawn):is(.active, .chosen, .candidate, .founder):after,
+body main .detail .portrait:after,
+body main .ritual:after {
+  content: none;
+}
+body :is(main, dialog) button:not(.pawn):active:not(:disabled) {
+  filter: brightness(1.32);
+  translate: 0 2px;
+  transform: none;
+}
+body :is(main, dialog) button:disabled:not(.pawn) {
+  filter: grayscale(0.65);
+  opacity: 0.56;
+}
+body :is(main, dialog) button:focus-visible {
+  outline: 2px solid #fce29a;
+  outline-offset: -3px;
+}
+body main .controls,
+body main .controls button,
+body main .back {
+  background: transparent;
+  box-shadow: none;
+  color: var(--gold);
+}
+main .home footer {
+  gap: 13px;
+}
+main .home .sigil i {
+  background: none;
+  border: 0;
+  border-image: var(--da-vellum) 12 fill / 6px round;
+  color: #20211c;
+  image-rendering: pixelated;
+}
+main .home .sigil i:nth-child(2) {
+  color: #932936;
+}
+main .home .save-line,
+main .scene .scout,
+main .scene .enemy {
+  background: #101512d6;
+  color: #eee0bd;
+}
+main .scene header h2 {
+  font-weight: bold;
+}
+main .scene .pawn small {
+  border: 1px solid var(--q);
+  background: #101512;
+  color: var(--q);
+}
+main .board .base > section,
+main .battle > section {
+  border-top: 2px solid #947248;
+  background: #191f1b;
+  color: var(--paper);
+  image-rendering: pixelated;
+}
+main .travellers,
+main .board .drawdock .altar,
+dialog.options,
+main .board .detail,
+main .ritual,
+main .report .stats {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  border-image: var(--window);
+  image-rendering: pixelated;
+}
+main .travellers {
+  display: grid;
+  gap: 9px;
+  padding: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+main .travellers .stock,
+main .travellers .notice,
+main .journey,
+main .decision .pair,
+main .ledgerTitle,
+main .stakeLine,
+main .drawdock .forecast,
+main .board .odds {
+  background: none;
+  box-shadow: none;
+  color: var(--paper);
+  border: 0;
+}
+main .travellers .notice {
+  margin: 0;
+  color: #f4d99d;
+}
+main .board .dock:not(.stakes, .trial) {
+  gap: 6px;
+  padding-top: 4px;
+}
+main .travellers .stock {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 7px;
+}
+main .journey span {
+  color: #b4ae9d;
+}
+main .journey .here,
+main .wallet b,
+main .stakeLine strong {
+  color: var(--gold);
+}
+main .travellers .pair,
+main .travellers .marchbtn {
+  margin: 0;
+}
+main .board .base:not([inert]) {
+  --deck: clamp(268px, 38svh, 355px);
+}
+main .board.betting .base {
+  --deck: clamp(324px, 46svh, 397px);
+}
+main .board.hand .base {
+  --deck: clamp(340px, 52svh, 490px);
+}
+main .board.offer .base {
+  --deck: 56svh;
+}
+main .board .stakes .chips strong {
+  color: var(--gold);
+  background: none;
+}
+main .board .stakes .payout,
+main .stats,
+main
+  .sheet
+  :is(
+    .numbers,
+    .moves,
+    .powers > .facts,
+    .receipt,
+    .preview,
+    .pages > div,
+    .showcase,
+    .learned
+  ),
+main .trailnote,
+main details,
+main .battle .squad > div {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: var(--well);
+  image-rendering: pixelated;
+}
+main .board .stakes .payout {
+  padding: 10px 4px;
+}
+main .board .stakes .payout span,
+main .report .stats .named {
+  color: var(--q);
+}
+main .board .base .drawdock {
+  --cw: clamp(62px, 10svh, 94px);
+  padding: 6px 11px calc(6px + env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.ledgerTitle,
+.reading,
+.stakeLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 14px;
+}
+.ledgerTitle h2 {
+  font-size: 20px;
+  margin: 0;
+}
+main .board .drawdock .altar {
+  padding: 14px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  flex: 0 0 auto;
+}
+main .board .reading .score {
+  box-shadow: none;
+  background: none;
+  width: auto;
+  aspect-ratio: auto;
+  display: block;
+  font: 14px system-ui;
+  color: var(--muted);
+}
+main .board .score strong {
+  font-size: 36px;
+  color: #f3d689;
+}
+main .board .reading .risk {
+  display: block;
+  background: none;
+  padding: 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--paper);
+}
+main .board .reading .risk b {
+  display: block;
+  color: #ffaf8b;
+}
+main .board .reading .safe b {
+  color: #b8ddba;
+}
+main .drawdock .cards {
+  filter: none;
+  gap: 0;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+main .drawdock .cards .card,
+main .stockpile {
+  transform: none;
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 3px 3px #100f0ba3;
+  background: none;
+  border-image: var(--da-vellum) 12 fill / 10px round;
+  image-rendering: pixelated;
+  width: var(--cw);
+  aspect-ratio: 2/3;
+  height: auto;
+}
+main .drawdock .cards .card {
+  color: #171914;
+}
+main .drawdock .cards .red {
+  color: #942a24;
+}
+main .drawdock .cards .card:after {
+  content: none;
+}
+main .drawdock .cards .card b {
+  font-size: 16px;
+  left: 5px;
+  top: 6px;
+}
+main .drawdock .cards .card + .card {
+  margin-left: calc(min(var(--step), var(--cw) + 7px) - var(--cw));
+}
+main .stockpile {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  border-image: var(--rim);
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.stockpile b {
+  font-size: 32px;
+}
+main .drawdock .altar .forecast {
+  padding: 7px 0 0;
+  border-top: 1px solid #655b40;
+  text-align: center;
+}
+main .forecast b {
+  color: var(--gold);
+}
+main .board .drawdock .decision {
+  gap: 8px;
+}
+main .stakeLine strong {
+  font-size: 17px;
+}
+main .stakeLine span {
+  font-size: 13px;
+}
+main .board .drawdock .decision .pair {
+  margin-top: 5px;
+}
+main .board .decision .odds {
+  justify-content: space-between;
+}
+/* Consistent insets in the roster, result panels and camp. */
+main .board .sheet,
+main .board .base .reveal,
+main .board .inherit .dock,
+main .board .book,
+main .board .team,
+main .board .fire,
+main .report section,
+main .report,
+main .board .inherit,
+main .board .ascend,
+main .board .bag,
+main .board .review,
+main .battle .enemy {
+  background: var(--night);
+  border-color: var(--line);
+}
+main .board .sheet .detail {
+  padding: 14px 17px;
+  gap: 13px;
+}
+main .board .sheet .detail em,
+main .sheet .milestones span,
+main .sheet .pages,
+main .sheet .gear,
+main .board .receipt .facts {
+  background: none;
+}
+main .board .detail .wear {
+  display: block;
+  color: var(--gold);
+  font-size: 13px;
+}
+main .board .sheet .detail .portrait,
+main .board .face,
+main .board .token,
+main .board :is(.reserves, .roster) img,
+main .battle .squad .face {
+  background: #171c19;
+  border: 1px solid var(--q);
+  border-radius: 0;
+}
+main
+  .board
+  .sheet
+  :is(
+    .powers .moves,
+    .numbers,
+    .powers > .facts,
+    .receipt,
+    .pages > div,
+    .preview
+  ),
+main .board .reveal .receipt {
+  padding: 13px 14px;
+}
+main .board .sheet .powers :is(.ability p, .ordinary, .facts p),
+main .origin .ability p,
+main .board .ability p,
+main .board .book p,
+main .board .inherit p {
+  color: var(--paper);
+}
+main .board .book summary,
+main .report summary,
+main .board .receipt,
+main .board .sheet .learned {
+  background: none;
+  color: var(--paper);
+  border: 0;
+  border-image: var(--well);
+  padding: 13px;
+  image-rendering: pixelated;
+}
+main .board .sheet .moves small,
+main .board .sheet .facts small,
+main .board .sheet .pages small,
+main .board .sheet .routecard small {
+  color: #c8c4b5;
+}
+main .board .sheet .milestones span {
+  color: #dfd6bf;
+  border-color: #7b674e;
+}
+main .board .sheet .milestones .active {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+main .sheet .lineup button {
+  min-width: 96px;
+}
+main .sheet .lineup b {
+  color: var(--gold);
+}
+main .board .sheet :is(.tier, .named, .roster button, .reserves button),
+main .board .recruits .tier,
+main .board .recruits .named,
+main .board .sheet .preview b,
+main .board .sheet .gear button b {
+  color: var(--q);
+}
+main .board .reveal .receipt {
+  background: none;
+  border-image: var(--well);
+}
+body main .board .recruits button,
+body main .sheet .career .routecard,
+body main .sheet .material,
+body main .origin .founder {
+  border-image: var(--rim);
+  padding: 11px;
+}
+body main .sheet .material.active,
+body main .sheet .career .chosen {
+  border-image: var(--raised);
+}
+main .board .recruits .token {
+  max-width: 80px;
+}
+main .board .base .reveal {
+  gap: 7px;
+}
+main .board .recruits .candidate .ability p {
+  font-size: 13px;
+}
+body main .travellers .pair .deal:not(:disabled) {
+  border-image: var(--key);
+  color: var(--gold);
+}
+body main .travellers .pair .deal:not(:disabled):after {
+  content: none;
+}
+body main .travellers .pair button {
+  font-size: 15px;
+}
+body main .battle .pair button,
+body main .pair.dock button,
+body main .sheet .pair button {
+  border-image: var(--key);
+  padding-inline: 14px;
+}
+body main .battle .pair button[data-act="speed"],
+body main .sheet .pair button.primary:not(:disabled) {
+  border-image: var(--action);
+}
+body main .board .sheet button[data-act^="branch:"],
+body main .sheet .pair button[data-act^="branch:"] {
+  border-image: var(--rim);
+  padding: 11px;
+}
+body main .sheet .gear button,
+body main .sheet .bag button,
+body main .board .sheet .material {
+  padding: 10px 12px;
+}
+main .report .stats {
+  padding: 18px 12px;
+}
+main .report .stats > div:first-child {
+  color: var(--gold);
+  background: none;
+}
+main .report .stats img {
+  border: 1px solid var(--q);
+}
+main .report .vista:after,
+main .origin .trailnote:before {
+  content: "";
+  display: block;
+  background: var(--da-flourish) no-repeat center / 58px 21px;
+  width: 58px;
+  height: 21px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+main .report .vista:after {
+  position: absolute;
+  left: calc(50% - 29px);
+  bottom: 0;
+}
+main .origin .trailnote {
+  padding: 11px;
+}
+main .battle .enemy .health {
+  border: 0;
+  background: none;
+  border-image: var(--da-gauge) 0 12 fill / 0 12px stretch;
+  image-rendering: pixelated;
+  overflow: hidden;
+  box-shadow: none;
+  border-radius: 0;
+  height: 9px;
+}
+main .battle .squad .health,
+main .battle .vital {
+  background: #151815;
+}
+main .battle .squad .health i {
+  background: #88c98a;
+}
+main .battle .squad .wounded .health i {
+  background: #e98255;
+}
+main .battle .squad .vital span {
+  color: #e5ddc9;
+}
+main .battle .squad .wounded .vital span {
+  color: #ffb388;
+}
+main .battle #status {
+  color: var(--gold);
+}
+main .board .stakes .payout span,
+main .board .odds span {
+  background: none;
+}
+main .board .stakes .wallet {
+  justify-content: space-between;
+}
+main .board .stakes .wallet b {
+  margin: 0;
+}
+main .board .stakes .wallet strong {
+  font-size: 17px;
+}
+main .board .base .stakes {
+  padding: 10px 13px calc(10px + env(safe-area-inset-bottom));
+  gap: 8px;
+}
+main .board .stakes .pair {
+  margin-top: 6px;
+}
+main .board .base .drawdock {
+  --cw: clamp(58px, 9.8svh, 94px);
+  gap: 6px;
+}
+main .board .drawdock .decision {
+  gap: 6px;
+}
+main .board .drawdock .card div {
+  margin-top: 4px;
+}
+main .board .drawdock .card i {
+  font-size: clamp(9px, 1.5svh, 13px);
+}
+main .board .drawdock .card b {
+  font-size: 15px;
+}
+main .board .drawdock .cards .card + .card {
+  margin-left: calc(min(var(--step), var(--cw) + 8px) - var(--cw));
+}
+main .board .drawdock .score {
+  font-size: 14px;
+}
+main .board .drawdock .decision small {
+  font-size: 13px;
+}
+main .board .drawdock .decision .handHelp {
+  font-size: 12px;
+}
+main .feedback,
+main .battle.stopped #arena:after {
+  background: none;
+  color: var(--gold);
+  border: 0;
+  border-image: var(--rim);
+  image-rendering: pixelated;
+  box-shadow: none;
+}
+main .feedback.rare {
+  color: var(--q);
+}
+main .feedback.failed {
+  color: #ffad8d;
+}
+dialog.options {
+  padding: 19px;
+}
+dialog.options h2 {
+  background: none;
+}
+dialog.options .optionsList {
+  padding: 2px;
+}
+dialog.options [aria-checked="true"] b {
+  color: #ffe5a6;
+}
+dialog.options input {
+  accent-color: #dbb06f;
+}
+@media (max-height: 740px), (max-width: 355px) {
+  main .board .base .drawdock {
+    --cw: 60px;
+    gap: 4px;
+    padding: 5px 9px calc(5px + env(safe-area-inset-bottom));
+  }
+  main .board .drawdock .altar {
+    padding: 10px 17px;
+    gap: 3px;
+  }
+  main .board .drawdock .decision {
+    gap: 3px;
+  }
+  main .board .score strong {
+    font-size: 28px;
+  }
+  main .ledgerTitle h2 {
+    font-size: 17px;
+  }
+  main .ledgerTitle,
+  .reading,
+  .stakeLine {
+    font-size: 13px;
+  }
+  main .board .drawdock .decision small {
+    font-size: 12px;
+  }
+  main .board .drawdock .decision .handHelp {
+    font-size: 11.5px;
+  }
+  main .board .drawdock .forecast {
+    font-size: 13px;
+    padding: 3px 0 0;
+  }
+  main .board .drawdock .reading .risk b {
+    font-size: 17px;
+  }
+  main .board .drawdock .reading .risk {
+    font-size: 12px;
+  }
+  main .board .drawdock .cards .card b {
+    font-size: 13px;
+  }
+  main .board .drawdock .card i {
+    font-size: 9px;
+  }
+  main .board .base .stakes {
+    padding: 6px 9px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  main .travellers {
+    gap: 5px;
+    padding: 14px;
+  }
+  main .travellers .stock {
+    font-size: 13px;
+  }
+  body main .travellers .pair button {
+    font-size: 14px;
+    padding-inline: 3px;
+  }
+  main .travellers small {
+    font-size: 12px;
+  }
+  main .board .sheet .detail {
+    padding: 14px 16px;
+  }
+  main .board .base .recruits .candidate {
+    padding: 8px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  main .board .base section {
+    justify-content: safe center;
+  }
+  main .board .drawdock .cards {
+    max-width: 100%;
+  }
+  main .board .base .drawdock {
+    --cw: 56px;
+  }
+}
+@keyframes revealTile {
+  from {
+    opacity: 0.25;
+    transform: translateY(6px);
+  }
+}
+@keyframes mantle {
+  from {
+    filter: brightness(1.75);
+  }
+}
+@keyframes verdict {
+  from {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .board .candidate {
+    animation: revealTile 0.22s both;
+  }
+  html:not(.still) .candidate:nth-child(2) {
+    animation-delay: 0.045s;
+  }
+  html:not(.still) .candidate:nth-child(3) {
+    animation-delay: 0.09s;
+  }
+  html:not(.still) .board .showcase,
+  html:not(.still) .board .ascend h2,
+  html:not(.still) .board .attuned {
+    animation: mantle 0.45s ease-out;
+  }
+  html:not(.still) .report .vista h1 {
+    animation: verdict 0.38s ease-out both;
+  }
+  html:not(.still) .report.defeat .vista h1 {
+    animation-direction: normal;
+    animation-duration: 0.65s;
+  }
+}
+main .board .drawdock .decision .handHelp {
+  line-height: 1.25;
+}
+@media (max-width: 355px) {
+  main .board .drawdock .decision .handHelp {
+    font-size: 11px;
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  main .board .base .drawdock {
+    gap: 2px;
+    --cw: 50px;
+    padding-block: 3px;
+  }
+  main .board .drawdock .altar {
+    gap: 1px;
+  }
+}
+/* Keep frequent HP text changes local to the HUD. The portrait already
+   carries a quality frame, so avoid tiling a second inset under each bar. */
+main .battle > section {
+  contain: layout paint;
+  transform: translateZ(0);
+}
+main .battle .squad > div {
+  border-image: none;
+  background: #171c19;
+}
+main .battle .squad .vital {
+  contain: layout paint;
+}

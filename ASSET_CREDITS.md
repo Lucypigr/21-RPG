@@ -84,3 +84,11 @@ src/main.ts 的 12×12 金幣為本專案原創 SVG 像素路徑，src/expeditio
 
 ## G02 0.6.5
 沿用上述 LuizMelo 角色、GPE 選取框及既有像素圖示。品質邊框、底色、排版及文字分隔由 src/expedition.css 繪製。本次沒有新增圖片、素材授權、生成圖或支出。
+
+## G02 0.6.6 · 2027-01-02 台灣 · Dark Ages UI
+
+作者 Hypnobius，[Dark Ages UI - Pixel Art Asset Pack](https://hypnobius.itch.io/dark-ages-ui)，免費檔 DarkAgesUi_v1.0.zip，itch.io 上傳 17979126。作者頁標示「No generative AI was used」。已讀包內 LICENSE.txt、README.txt 以及作者關於公開專案檔與 CC 授權的回覆。
+- 專用授權允許個人、商用、免費或收費遊戲使用及修改，署名自願。LICENSE.txt 結尾明確允許使用此素材的遊戲依自身授權發行。禁止轉售或再散布原包或改包、放入其他下載素材包、NFT、區塊鏈遊戲、AI 訓練。作者不允許把素材檔隨公開專案分享。遊戲授權不涵蓋獨立圖塊，不得轉授為 CC 或 MIT。
+- 原 ZIP SHA-256 為 `a66df9c2af0e8867f55a12955a94aa790aef26c5ab85c8c61d8b8c6960bea360`。原 384×352 圖集 SHA-256 為 `dfa3c1127feb17e7625c3a5826bf12ec75f9525c5da0d0ba7c22997b70435850`。原 ZIP、原 PNG、獨立圖塊均不提交。公開工作分支提供程式、雜湊、文件，不附素材。Pages 僅發布可執行遊戲，使用的少量圖塊已依夕景調色，編入成品樣式，無獨立下載檔。公開遊戲的瀏覽器資源仍可被檢視。
+- tools/dark-ages.mjs 依圖集座標取用雕花窗、羊皮紙、內嵌框、深色與藍色按鈕、扣飾、小框與選中框、分隔線、花飾、量表。src/court.css 使用九宮格與三段伸縮。assets/DARK-AGES.sha256 固定本機衍生樣式及 11 組 PNG 雜湊。public/THIRD_PARTY.txt 保留作者和授權提示。其餘角色、圖示、背景、音訊來源維持先前紀錄。
+- 啟動或建置時優先讀 DARK_AGES_PNG 指向的原版圖集，或使用家目錄 .local/share/fatecards/32x32-Tilesheet.png。無原圖時重用通過雜湊檢查的忽略檔 src/dark-ages.local.css，否則以 Python 3 的 tools/fetch-dark-ages.py 直接從作者免費頁讀取指定版本至記憶體。若來源或版本改變即停止，勿強制納入忽略檔、散布 ZIP 或改用仿製圖。

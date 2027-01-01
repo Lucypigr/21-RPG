@@ -152,3 +152,6 @@ npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1�
 從 6da11d0 接續。開局選青羽獵手，編隊養成查看穿心與特性，Lv.3 直接看三路，旅團圖鑑看其他英雄、命契、裝備。src/core/run.ts、traits.ts、career.ts、build.ts 維護說明，src/main.ts 共用技能及特性畫面，src/expedition.css 管理配色和小螢幕。前版操作與存檔規則保留，沒有修改 main 或開始 G03。測試指令與限制見 docs/ACCEPTANCE.md。下一步由玩家確認真機可讀性及手感。
 
 2027-01-02 台灣發布核對。[程式 0a2cbd4](https://github.com/Lucypigr/21-RPG/commit/0a2cbd44316b3d8777c392ae5f214ee8a2026287) 已推送工作分支。[Pages 04f02de](https://github.com/Lucypigr/21-RPG/commit/04f02dea381077eeb9ce90c8805f6dd1c3d1b140) 經 [Actions 53163070459](https://github.com/Lucypigr/21-RPG/actions/runs/53163070459) 成功發布。[公開站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，version.txt 對應程式提交。WebKit 390×844 公開站新局、舊檔八對六、20 名英雄、15 條轉職說明與圖鑑檢查通過。四倍速模擬偶有慢幀，見驗收紀錄。公開 Chromium 受測試環境憑證信任錯誤限制，iPhone 真機待驗證。main 仍為 574b060。
+
+## G02 0.6.6 · Dark Ages · 2027-01-02 台灣
+工作分支 feat/fatecards-act1，基準 027afa7，先前公開程式 0a2cbd4。首頁開始，編隊可拖曳，下注調整金額後看牌桌，編隊養成查看技能與裝備。存檔鍵、戰鬥、經濟及 RNG 不變。未進入 G03。原始碼不附授權圖集，啟動方式見 ASSET_CREDITS.md。介面共用元件在 src/court.css，建置工具 tools/dark-ages.mjs 及 tools/fetch-dark-ages.py。驗收與限制在 docs/ACCEPTANCE.md。後續每個 Goal 需保持原作美術方向、非 AI、零費用及比較證據。下一步確認 iPhone 真機、實際觸感及主觀可讀性。

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 const [engine = "chromium", w = "390", url = "http://127.0.0.1:4173/"] =
   process.argv.slice(2);
-const dir = "evidence/read65-" + engine + w;
+const dir = "evidence/read66-" + engine + w;
 mkdirSync(dir, { recursive: true });
 const b = await { chromium, webkit }[engine].launch();
 try {
