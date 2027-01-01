@@ -103,3 +103,4 @@
 ### 0.5.8 全隊冒險
 
 從 1a12788 接續，?trial=eight、?trial=solo 都有遇敵前約 3.9 秒行進，獲勝後再走約 2.45 秒再結算（1×）。勿恢復人數限制或依人數縮放。啟動 npm run preview 後執行 node tools/march.mjs 驗證步態、視差、暫停、倍速、遇敵停止與勝利後再出發。未改動戰鬥核心與存檔。手機真機體驗待玩家驗收。
+程式 1c16b2f、gh-pages e9f8f5c，Actions 53085281690 成功。正式站單人及八人行進已驗證。WebKit 曾中斷一次，見 docs/ACCEPTANCE.md。

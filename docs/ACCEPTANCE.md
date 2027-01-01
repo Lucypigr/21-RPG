@@ -318,3 +318,4 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - node tools/march.mjs 使用 390×844 觸控頁面與受控時鐘。八對六及一對一都從真實按鈕開始，開頭尚無敵人入鏡。每名英雄均使用八個不同的步行畫格，第一秒遠、中、近景取樣位移分別為 5、24、66 像素。檢查暫停、加速、接戰時背景固定、勝利後再次移動及戰報出現。此項不衡量幀率。
 - tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
 - tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 56.3、52.7 FPS，P95 17、33 ms。WebKit 320×568 平均 35.7、22.9 FPS，P95 55、116 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。
+- 正式站 gh-pages e9f8f5c，程式 1c16b2f，Actions 53085281690 成功。45/45 檔案一致。tools/site-check.mjs 確認 index-CS3csxgD.js 及 journey.png 等圖集。node tools/march.mjs https://lucypigr.github.io/21-RPG/ webkit 首次擷取再出發時遇到 Target page, context or browser has been closed，原因未明。原命令重跑，滿編與單人皆通過。另檢視 Chromium 390×844 全程 1× 八對六試玩錄影，戰報平均 55.8 FPS、P95 17 ms，包含開場至戰鬥結束，未含勝利後行進。
