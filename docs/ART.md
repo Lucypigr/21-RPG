@@ -100,3 +100,8 @@ tools/atlas.mjs 依原始動作圖的特定顏色查找相連的效果區塊。�
 ## G02 0.6.7 · 奇幻命牌
 只用核准附件的新版 2080×1200 圖集及六張動畫圖集。來源與限制見 ASSET_CREDITS.md。不要上傳 HTML、拆出 PNG 或提交本地封裝。首次建置可用 `FATE_PREVIEW_HTML=/path/to/Fatecards-Approved-Preview.html npm run build`。缺附件時先 fetch origin gh-pages，tools/summon-art.mjs 會從整合版 JS 比對 assets/SUMMON.sha256，七筆全部吻合才接受。保留 Dark Ages 建置條件。node tools/art-check.mjs 核對成品。
 每張撲克牌依黑桃、紅心、梅花、方塊分行，A 到 K 依序 160×240，牌背為第五行第一格。先用 Canvas 整數裁切再等比顯示，避免 WebKit 將 CSS 內大圖集轉義成錯誤請求。對照測試需看翻面、落位、爆牌、完美及四種真實英雄登場。後續 Goal 繼續提升手機畫質，禁止 AI 圖及衍生品。
+
+## 五境遠征 0.7.0
+核對 ASSET_CREDITS.md。將指定免費素材解壓到同一目錄，依 assets/REALMS.sha256 還原路徑，先在來源根目錄以 sha256sum -c 核對清單，再從專案執行 FATE_ART=/path/to/sources node tools/realms.mjs。日常 npm run build 直接使用已提交圖集。每列 24 格，每格 96×80，三段各 8 格，短循環重採樣，不代表 552 幅不同手繪原畫。不同首領有獨立輪廓、出手、技能事件。佈陣縮圖與戰鬥取自同一張區域圖，戰鬥沿用 240×300 視差裁切與前景移動，分區載入。工坊複用命牌 160×240 畫布。所有新圖必須通過 PUBLISHED.sha256、非空影格及手機實際渲染檢查。
+
+已核對 Notion 技術索引與 [Sprite Atlas & 2D Batching](https://app.notion.com/p/43e20ea5ce8b81039862cb57f89e6084)。沿用目前的 Canvas 與共用工作圖集，每個魔物依列號與姿勢取固定矩形，場景隨區域載入。沒有更換引擎或宣稱 GPU 自動合批。單幀以腳底中心定位。來源幀數較少的飛行、浮游怪物搭配位移、命中震退與消散，不保證每列有獨立攻擊原畫。後續每個 Goal 仍需驗收素材授權、手機動態與可讀性。

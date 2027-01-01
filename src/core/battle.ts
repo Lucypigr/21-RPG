@@ -1,3 +1,15 @@
+import {
+  beasts,
+  enemies,
+  fork,
+  area,
+  depth,
+  boss,
+  elite,
+  hasRelic,
+  endNode,
+  pick,
+} from "./voyage";
 import { enemyPoint, distance } from "./field";
 import { itemName } from "./build";
 import {
@@ -69,6 +81,8 @@ type Event = {
   y: number;
 };
 export function battle(s: Run) {
+  const types = fork(s) ? enemies(s) : [];
+  const boon = s.voyage?.boon ?? -1;
   const ids = s.slots
     .filter((i) => i > 0)
     .concat(opponents(s).map((k, i) => -k - i * 10));
@@ -90,21 +104,61 @@ export function battle(s: Run) {
           crit: 0,
           interval: [29, 31, 35, 35, 34][k - 5],
         };
+    const spec = types[i - ids.length + types.length] ?? -1;
+    const suits = h ? h.birth.map((c) => Math.floor(c / 13)) : [];
+    const relic = (n: number) => !!h && hasRelic(s, n);
+    if (spec >= 0) {
+      const tier = area(s),
+        d = depth(s);
+      const tough = spec >= 19 ? 4.8 : spec >= 12 ? 1.85 : 1;
+      st.max = Math.round(
+        (490 + tier * 230 + d * 50) * tough * (boon === 3 ? 1.25 : 1),
+      );
+      st.atk = Math.round(
+        (9 +
+          tier * 3 +
+          d * 0.7 +
+          Math.max(0, tier - 1) * (spec >= 12 ? 3 : 1)) *
+          (spec >= 19 ? 1.55 : spec >= 12 ? 1.24 : 1) *
+          (boon === 1 || boon === 11 ? 1.2 : 1),
+      );
+      st.armor = Math.max(
+        0,
+        (tier === 1 ? 32 : 10) + (k === 5 ? 10 : 0) - (boon === 14 ? 20 : 0),
+      );
+      st.resist = tier === 2 ? 24 : 8;
+    } else if (h && relic(14) && ids.length - types.length <= 4)
+      st.atk = Math.round(st.atk * 1.3);
+    const solo = relic(14) && ids.length - types.length <= 4;
     return {
+      spec,
+      name: spec >= 0 ? beasts[spec][0] : names[k],
+      skill: spec >= 0 ? beasts[spec][2] : skills[k].split(" ·")[0],
+      thorns: relic(3) && suits.includes(0),
+      flame: relic(4) && r === 1,
+      frost: relic(10) && r === 3,
+      mirror: relic(12) && suits.includes(3),
+      leaf: relic(13) && suits.includes(2),
+      opening: relic(8) && new Set(suits).size < suits.length,
       id,
       k,
       r,
       p,
       ...st,
-      hp: h?.hurt ? Math.ceil(st.max * 0.55) : st.max,
+      hp: Math.ceil(
+        st.max * (h?.hurt ? 0.55 : 1) * (h && boon === 12 ? 0.85 : 1),
+      ),
       ts: h ? tags(h) : [],
       gear: h ? worn(s, id) : [],
       seals: h ? [mainSeal(h), h.mark || 0] : [],
       path: h?.path || [],
       shield: h
-        ? (h.borrow ? 35 : 0) +
+        ? (solo ? 95 : 0) +
+          (boon === 0 ? 75 : 0) +
+          (relic(2) && suits.includes(1) ? 45 : 0) +
+          (h.borrow ? 35 : 0) +
           (h.scar && has(h, 19) ? 25 : 0) +
-          (s.flags.includes("醫護") ? 12 : 0) +
+          (!fork(s) && s.flags.includes("醫護") ? 12 : 0) +
           (s.gear[11] === id ? 60 : 0)
         : 0,
       x: point.x * 1.5 - 20,
@@ -128,7 +182,7 @@ export function battle(s: Run) {
       toxin: 0,
       poison: 0,
       slow: 0,
-      haste: 0,
+      haste: h && boon === 7 ? 160 : 0,
       spirit: 0,
       exposed: 0,
       revived: false,
@@ -148,7 +202,7 @@ export function battle(s: Run) {
     rng: (s.seed ^ Math.imul(s.node + 1, 0x9e3779b1)) >>> 0,
     rev: s.rev,
     node: s.node,
-    lore: s.flags.includes("藏書"),
+    lore: !fork(s) && s.flags.includes("藏書"),
   };
 }
 export type Fight = ReturnType<typeof battle>;
@@ -305,15 +359,22 @@ export function tick(b: Fight) {
       u.stuck = 0;
       if (--u.wait > 0) continue;
       u.count++;
-      u.special = u.count % 3 === 0 || (u.count === 1 && u.path[2] === 1);
+      u.special =
+        u.count % 3 === 0 || (u.count === 1 && (u.path[2] === 1 || u.opening));
       u.wind = u.special ? (u.k === 9 ? 27 : 13) : 7;
       if (u.special) {
         u.casts++;
         if (u.r === 3) u.block = u.k === 13 ? 92 : 56;
         if (u.path[1] === 2) shield(u, 30);
+        if (u.leaf) shield(low, 20);
+        if (u.frost) enemy.forEach(chill);
+        if (u.flame) {
+          target.burn = 100;
+          target.burner = u.id;
+        }
         if (t(21)) shield(low, 12);
         if ((t(23) && u.casts === 1) || eq(6)) chill(target);
-        emit(u, target, 0, skills[u.k].split(" ·")[0]);
+        emit(u, target, 0, u.skill);
       }
       continue;
     }
@@ -356,7 +417,7 @@ export function tick(b: Fight) {
     const hit = (
       enemy: Unit,
       power: number,
-      why = special ? skills[u.k].split(" ·")[0] : "普攻",
+      why = special ? u.skill : "普攻",
     ) => {
       if (!enemy.hp || !u.hp) return;
       const w = enemy.protect
@@ -372,6 +433,14 @@ export function tick(b: Fight) {
       const crit = roll < u.crit;
       const mult =
         boost *
+        (u.mirror && w.slow ? 1.3 : 1) *
+        (w.spec === 19 && b.units.some((a) => a !== w && a.id < 0 && a.hp)
+          ? 0.67
+          : 1) *
+        (w.spec === 22 &&
+        ((w.casts % 3 === 0 && !magic) || (w.casts % 3 === 1 && magic))
+          ? 0.55
+          : 1) *
         (crit
           ? eq(18)
             ? 2.1
@@ -409,6 +478,7 @@ export function tick(b: Fight) {
       }
       if (eq(21)) w.exposed = 100;
       if (!special && eq(14)) heal(u, u.atk * 0.15);
+      if (w.hp && w.thorns) hurt(w, u, Math.ceil(w.atk * 0.2), "鐵棘");
       if (w.hp && (w.gear.includes(4) || (w.k === 10 && w.block)))
         hurt(w, u, Math.ceil(w.atk * (w.k === 10 ? 0.8 : 0.25)), "反擊");
       if (w.k === 23 && w.block) {
@@ -420,7 +490,128 @@ export function tick(b: Fight) {
     const area = (n: number) =>
       enemy.forEach((e) => hit(e, n * (eq(15) ? 1.25 : 1)));
     if (!special) hit(v, 1);
-    else
+    else if (u.spec >= 0) {
+      const burn = (a: Unit) => {
+        a.burn = 105;
+        a.burner = u.id;
+      };
+      switch (u.spec) {
+        case 0:
+          shield(low, 90);
+          hit(v, 1);
+          break;
+        case 1:
+          v.bleed = 80;
+          v.bleeder = u.id;
+          hit(v, 1);
+          break;
+        case 2:
+          heal(low, u.atk * 5);
+          hit(v, 1);
+          break;
+        case 3:
+          hit(enemy.sort(weak)[0], 1.7);
+          break;
+        case 4:
+          for (const a of enemy) {
+            a.toxin = u.id;
+            a.poison = 60;
+          }
+          area(0.45);
+          break;
+        case 5:
+          chill(v);
+          shield(u, 90);
+          hit(v, 1);
+          break;
+        case 6:
+          enemy.forEach(burn);
+          area(0.45);
+          break;
+        case 7:
+          hit(enemy.find((a) => a.burn) || v, 1.8);
+          break;
+        case 8:
+          v.exposed = 110;
+          hit(v, 1.45);
+          break;
+        case 9:
+          v.wait += 22;
+          hit(v, 1);
+          break;
+        case 10:
+          friends.forEach((a) => (a.haste = 60));
+          hit(v, 1);
+          break;
+        case 11:
+          v.shield = 0;
+          hit(v, 1.3);
+          break;
+        case 12:
+          u.block = 45;
+          area(0.65);
+          break;
+        case 13:
+          shield(u, v.shield);
+          v.shield = 0;
+          hit(v, 1.5);
+          break;
+        case 14:
+          enemy.forEach(chill);
+          hit(v, 1.55);
+          break;
+        case 15:
+          for (const a of friends) {
+            heal(a, u.atk * 2);
+            a.haste = 45;
+          }
+          break;
+        case 16:
+          for (const a of enemy) {
+            hit(a, a.burn ? 1.35 : 0.55);
+            a.burn = 0;
+          }
+          break;
+        case 17:
+          for (const a of enemy) {
+            burn(a);
+            a.exposed = 80;
+          }
+          area(0.4);
+          break;
+        case 18:
+          enemy
+            .sort(weak)
+            .slice(0, 2)
+            .forEach((a) => hit(a, 1.15));
+          break;
+        case 19:
+          friends.forEach((a) => shield(a, 100));
+          area(0.65);
+          break;
+        case 20:
+          for (const a of enemy) {
+            if (u.casts % 2) {
+              chill(a);
+              if (a.slow) a.slow = 210;
+              hit(a, 0.6, "冰封");
+            } else hit(a, a.slow ? 1.55 : 0.55, "碎冰");
+          }
+          break;
+        case 21:
+          for (const a of enemy) {
+            hit(a, hp(u) < 0.5 && a.burn ? 1.5 : 0.65);
+            burn(a);
+            a.burn = 185;
+          }
+          break;
+        case 22:
+          if (u.casts % 3 === 0) enemy.forEach((a) => (a.shield = 0));
+          area(1);
+          emit(u, u, 0, ["物理屏障", "法術屏障", "屏障破碎"][u.casts % 3]);
+          break;
+      }
+    } else
       switch (u.k) {
         case 0:
           hit(v, 1);
@@ -596,7 +787,7 @@ export function finish(s: Run, b: Fight) {
     " 人生還" +
     (cause ? " · 末次受擊 " + cause.reason : "") +
     " · " +
-    team.map((u) => skills[u.k].split(" ·")[0] + " ×" + u.casts).join("、");
+    team.map((u) => u.skill + " ×" + u.casts).join("、");
   s.summary = team
     .map(
       (u) =>
@@ -626,6 +817,28 @@ export function finish(s: Run, b: Fight) {
       h.scar = u.taken > 0;
       h.borrow = false;
     }
+    if (fork(s)) {
+      const v = s.voyage!,
+        major = boss(s),
+        danger = elite(s, v.side);
+      const gold = major ? 25 : danger ? 17 + Number(hasRelic(s, 11)) * 6 : 11;
+      s.gold += gold;
+      s.note = b.units.find((u) => u.id < 0)!.name + " 討伐 · 金 +" + gold;
+      const loot = equipmentIndex(s);
+      if (loot >= 0 && (major || danger || depth(s) === 2)) {
+        s.gear[loot] = 0;
+        s.note += " · " + itemName(loot);
+      }
+      if (major) s.party.forEach((h) => (h.hurt = false));
+      else if (hasRelic(s, 7)) {
+        const h = s.party.find((h) => h.hurt);
+        if (h) h.hurt = false;
+      }
+      Object.assign(v, { side: -1, done: false, boon: -1, roll: 0 });
+      s.phase = ++s.node === endNode ? "won" : "report";
+      s.rev++;
+      return true;
+    }
     s.note = [
       "解鎖守衛 · 取得杉甲",
       "解鎖祭司 · 七人上陣",
@@ -645,9 +858,14 @@ export function finish(s: Run, b: Fight) {
         s.note += " · " + itemName(loot);
       }
     }
-    s.phase = ++s.node === 5 ? "won" : "report";
+    s.phase = ++s.node === 5 && !s.voyage ? "won" : "report";
     unlockCamp(s);
   }
   s.rev++;
   return true;
+}
+
+function equipmentIndex(s: Run) {
+  const free = s.gear.map((g, i) => (g < 0 ? i : -1)).filter((i) => i >= 0);
+  return free[pick(s, 950, free.length)] ?? -1;
 }

@@ -104,3 +104,8 @@ src/main.ts 的 12×12 金幣為本專案原創 SVG 像素路徑，src/expeditio
 - ChrisPpop, [Skull Enemy](https://chrisppop.itch.io/skeleton-head), CC0；使用 32x32 Idle sprite sheet。
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativecommons.org/publicdomain/zero/1.0/
 52 張牌面、紋章背與六組特效沿用原 PNG 位元組。改為原生像素裁切，動態染色、縮放及合成，英雄改用本作 party 圖集。沿用預覽 Web Audio 短音與演出邏輯。未使用舊版 Caz Wolf 牌面、預覽角色、AI 圖片或音樂。
+
+## G03 五境遠征 · 2027-01-02
+- [Luis Zuno / Ansimuz，Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 免費包 17896595。沿用上文核實的無生成式 AI 聲明及 [CC0 原授權](assets/studio/Ansimuz-license.pdf)。Gothicvania 的 Old Dark Castle、Rocky Pass、Lava Background、Living Tissue 供四個戰場。角色使用 Ghost、WereWolf、Fire Skull、Hell Hound、Crow、Nightmare、Enemy Ghost、Ogre、Mutant Toad、Meerman、Hell Beast、Flying Eye Demon、Terrible Knight、Grotto Dragon、Demon 與 Death。
+- LuizMelo 的 [Monsters Creatures Fantasy](https://luizmelo.itch.io/monsters-creatures-fantasy)、[Monsters Creatures Fantasy 2](https://luizmelo.itch.io/monsters-creatures-fantasy-2) 及 [EVil Wizard 2](https://luizmelo.itch.io/evil-wizard-2) 分別提供 Skeleton、Mushroom、Flying Eye，Rat、Slime、Mimic，以及獄火術士。作者頁標示 No generative AI was used 及 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。免付費，允許商用、修改與散布。
+- 原始輸入完整相對路徑與 SHA-256 在 assets/REALMS.sha256。tools/realms.mjs 裁去透明留白，依比例對齊腳底、抽取動作影格、調整方向、合成分層地面及色調。輸出 public/art/adversaries.png、land1～4.png、view1～4.png。relics.png 為專案自訂像素圖樣，地磚、日蝕、光點和氣候使用程式繪製，音效由 src/sound.ts 即時合成。無新增授權費。部署包附 THIRD_PARTY.txt。

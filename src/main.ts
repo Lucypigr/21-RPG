@@ -36,6 +36,22 @@ import "./dark-ages.local.css";
 import "./court.css";
 
 import "./summon.css";
+import { codex, monster, remember, roadMap, roads } from "./roads";
+import {
+  area,
+  beasts,
+  boss,
+  depth,
+  enemies,
+  fork,
+  lands,
+  marker,
+  ready,
+  hasRelic,
+} from "./core/voyage";
+let shortRun = false,
+  rune = -1;
+
 import { cards, present, skip, paintHand } from "./summon";
 import {
   act,
@@ -113,7 +129,15 @@ function save() {
       !storage.getItem(key + "-before-g02")
     )
       storage.setItem(key + "-before-g02", raw);
+    if (
+      raw &&
+      s.voyage &&
+      !JSON.parse(raw).voyage &&
+      !storage.getItem(key + "-before-g03")
+    )
+      storage.setItem(key + "-before-g03", raw);
     storage.setItem(key, next);
+    remember(s);
     raw = next;
     return true;
   } catch {
@@ -159,6 +183,23 @@ const actor = (k: number) =>
   `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
 const face = (k: number) => `<div class="face">${img(k)}</div>`;
 function journey() {
+  if (fork(s))
+    return (
+      '<div class="journey">' +
+      lands
+        .map(
+          (name, i) =>
+            '<span class="' +
+            (i === area(s) ? "here" : i < area(s) ? "visited" : "") +
+            '">' +
+            icon([0, 3, 1, 5, 8][i]) +
+            name.slice(-2) +
+            "</span>",
+        )
+        .join("") +
+      "</div>"
+    );
+
   return (
     '<div class="journey" aria-label="冒險進度">' +
     route
@@ -187,7 +228,7 @@ const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs>
 function home() {
   return `<article class="home">${motes()}<aside>${mute()}</aside>
 <div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? '<small class="save-line">' + (route[s.node] || "冒險完成") + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("五境遠征　·　低語森林")}</footer></article>`;
 }
 const purpose = ["近戰", "遠程", "遠程", "近戰", "遠程"];
 const tier = (q: number) => `<span class="tier q${q}">${quality[q]}</span>`;
@@ -216,13 +257,18 @@ function choose() {
   return (
     title("選擇旅伴") +
     `<section class="choose origin">
-  ${rule("選一位帶隊出發")}
+  ${btn("length", shortRun ? "森林短途　·　切換五境遠征" : "五境遠征　·　切換森林短途", "length")}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
   <div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
   );
 }
 function nextGoal() {
+  if (fork(s) && crew().some(canPromote))
+    return "隊員可轉職 · 編隊養成選擇路線";
+  if (fork(s))
+    return beasts[enemies(s)[0]][2] + " · " + beasts[enemies(s)[0]][3];
+
   const guest = introduction(s);
   if (guest !== undefined) return "新職業 · 下次召喚成功可選" + jobs[guest];
   if (s.party.some(canPromote)) return "可轉職 · 打開編隊養成選擇路線";
@@ -243,16 +289,17 @@ let arrival = 0,
   hint = "";
 function field() {
   const foes = opponents(s),
-    active = s.phase === "map" && view === "play";
+    active = s.phase === "map" && view === "play" && ready(s);
+  const pack = fork(s) ? enemies(s) : [];
   const at = (p: Point) => `left:${p.x / 4.8}%;top:${p.y / 6}%`;
   const focus = moving && active ? hero(selected) : null;
   const origin = focus ? s.field[s.slots.indexOf(focus.id)] : null;
-  return `<div class="scene">${title(route[s.node], "home")}
- <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
- <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
+  return `<div class="scene">${title(fork(s) ? marker(s) : route[s.node], "home")}
+ <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : fork(s) ? (!ready(s) ? "整備旅團 · 依路線決定遭遇" : beasts[pack[0]][0] + " · " + beasts[pack[0]][3]) : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
+ <div ${fork(s) ? 'style="--biome:url(' + new URL("./art/view" + area(s) + ".png", document.baseURI).href + ')"' : ""} class="field ${fork(s) ? "realm" : ""} ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
  ${focus && origin ? `<div class="reach" style="${at(origin)};width:${attackRange(focus.k) / 2.4}%;height:${attackRange(focus.k) / 3}%"></div>` : ""}
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
- ${foes.map((k, i) => `<div class="pawn hostile ${focus && origin && Math.hypot(enemyPoint(i, foes.length).x - origin.x, enemyPoint(i, foes.length).y - origin.y) <= attackRange(focus.k) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${actor(k)}</div>`).join("")}
+ ${(!ready(s) && s.voyage?.side === -1 ? [] : foes).map((k, i) => `<div class="pawn hostile ${focus && origin && Math.hypot(enemyPoint(i, foes.length).x - origin.x, enemyPoint(i, foes.length).y - origin.y) <= attackRange(focus.k) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${pack.length ? monster(pack[i]) : actor(k)}</div>`).join("")}
  ${crew()
    .map(
      (h) =>
@@ -295,6 +342,7 @@ function table() {
  <div class="pair">${btn("back", "返回")}${primary("deal", "下注 " + wager + " 金")}</div></section>`;
 }
 function map() {
+  if (!ready(s)) return roads(s, rune);
   if (view === "wager") return table();
   if (trial)
     return `<section class="dock trial">
@@ -314,7 +362,7 @@ function map() {
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
  <div class="pair">${btn("wager", "下注 " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
- <div class="${n >= 3 ? "pair" : "marchbtn"}">${n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
+ <div class="${n >= 3 ? "pair" : "marchbtn"}">${fork(s) ? btn("routeMap", icon(8) + "路線遺物") : n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", fork(s) && boss(s) ? "挑戰首領" : n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
   return `<section class="dock">${moving ? "" : journey()}<div class="travellers"><div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
@@ -330,8 +378,12 @@ function hand() {
         ? ""
         : "無英雄"
       : n === 17
-        ? "碎片 +1"
-        : "召喚一名英雄";
+        ? hasRelic(s, 6)
+          ? "碎片 +2"
+          : "碎片 +1"
+        : n === 18 && hasRelic(s, 0)
+          ? "二選一"
+          : "召喚一名英雄";
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
 
@@ -358,7 +410,7 @@ function hand() {
       : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"
   }
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
-  <small class="handHelp">連敗 ${s.fails} 次，第四敗保底普通 · A=1或11，JQK=10</small>
+  <small class="handHelp">連敗 ${s.fails} 次，第四敗保底普通 · ${s.voyage?.edits.some(([, op, id]) => op === 15 && s.hand.includes(id)) ? "薪火生效 · 成功 +25 XP" : "A=1或11，JQK=10"}</small>
   </div></section>`;
 }
 function offer() {
@@ -367,7 +419,7 @@ function offer() {
   return `<section class="reveal q${first.q}">
 ${rule(s.note)}
 <div class="birth">${first.birth.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 下手底注 ${minimum(s)} 金</div>
-<small>${many ? "三選一，點選英雄加入" : "點選英雄加入"} · 普攻單體 1 次，100% 攻擊力</small>
+<small>${many ? (s.offers.length === 2 ? "二選一，點選英雄加入" : "三選一，點選英雄加入") : "點選英雄加入"} · 普攻單體 1 次，100% 攻擊力</small>
 <div class="recruits">${s.offers
     .map((h, i) =>
       btn(
@@ -446,6 +498,7 @@ function book() {
   return (
     title("旅團圖鑑", "team") +
     '<section class="book">' +
+    codex() +
     '<p class="explain">每第 3 次攻擊以技能取代普攻。倍率依施放者攻擊力計算，未計入敵方防禦、暴擊與其他加成。嘲諷讓敵人優先攻擊自己。持續傷害每秒結算，護盾會先吸收傷害。</p>' +
     jobs
       .map(
@@ -920,7 +973,7 @@ function team() {
  <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${tier(h.q)} · ${jobs[role(h.k)]}</em>
  <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
  ${worn(s, h.id).length ? '<small class="wear">已裝備 · ' + worn(s, h.id).map(itemName).join("、") + "</small>" : ""}</div>
-</div>${powers(h)}
+</div>${fork(s) && s.gear.some((v, i) => v === 0 && crew().some((h) => !worn(s, h.id).some((j) => j % 3 === i % 3))) ? btn("outfit", "全隊配裝 · 只填上陣空位") : ""}${powers(h)}
  ${
    showGear
      ? ""
@@ -966,9 +1019,11 @@ function report() {
     1,
     ...rows.map((row) => Number(row.match(/\d+/)?.[0]) || 0),
   );
-  return `<article class="report ${s.phase === "lost" ? "defeat" : ""}"><div class="vista">${mute()}${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? "破曉之誓" : "戰鬥勝利"}</h1>${
+  return `<article class="report ${s.phase === "lost" ? "defeat" : ""}"><div class="vista">${mute()}${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? (s.voyage ? "五境凱旋" : "破曉之誓") : "戰鬥勝利"}</h1>${
     s.phase === "lost"
-      ? '<div class="fallen">' + actor(opponents(s)[0]) + "</div>"
+      ? '<div class="fallen">' +
+        (fork(s) ? monster(enemies(s)[0]) : actor(opponents(s)[0])) +
+        "</div>"
       : '<div class="survivors">' +
         crew()
           .filter((h) => !h.hurt)
@@ -985,11 +1040,11 @@ ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</sm
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
 ${trial ? primary("retryTrial", "重新佈陣") + btn("home", "回遊戲首頁") : s.replay ? btn("replay", "重播戰鬥") : ""}
-${trial ? "" : s.phase === "report" ? primary("next", "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}</section></article>`;
+${trial ? "" : s.phase === "report" ? primary("next", fork(s) ? "前往" + marker(s) : "回到森林") : primary("new", "再啟冒險") + btn("home", "回首頁")}${s.voyage && ["won", "lost"].includes(s.phase) ? codex() : ""}</section></article>`;
 }
 function arena() {
-  return `<article class="battle"><div class="scene"><header><div id="clock">0 s</div><h2>${route[s.node]}</h2>${mute()}</header>
-<div class="enemy"><span>${names[opponents(s)[0]]}</span><div class="health"><i id="enemyhp"></i></div><span id="foepercent"></span></div>
+  return `<article class="battle"><div class="scene"><header><div id="clock">0 s</div><h2>${fork(s) ? marker(s) : route[s.node]}</h2>${mute()}</header>
+<div class="enemy"><span>${fork(s) ? beasts[enemies(s)[0]][0] : names[opponents(s)[0]]}</span><div class="health"><i id="enemyhp"></i></div><span id="foepercent"></span></div>
 <div id="arena"></div></div>
 <section><div id="status" aria-live="off">自動戰鬥　·　接敵中</div>
 <div class="squad ${crew().length > 6 ? "full" : ""} ${crew().length <= 2 ? "compact" : ""}">${crew()
@@ -1017,7 +1072,7 @@ function feedback(cmd: string, id: number) {
           ? ["專精已定", "技能強化", "覺醒完成"][(h.path?.length || 1) - 1]
           : cmd === "gear" && h
             ? names[h.k] + "　裝備已更新"
-            : cmd === "camp"
+            : cmd === "camp" || cmd === "outfit"
               ? s.note
               : cmd === "arrange"
                 ? "已重新佈陣"
@@ -1059,6 +1114,7 @@ function render() {
   if (view === "home") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
   else if (view === "book") panel = book();
+  else if (view === "routeMap") panel = title("五境遠征") + roadMap(s);
   else if (view === "fire") panel = fire();
   else if (ceremony) {
     panel =
@@ -1135,7 +1191,7 @@ function render() {
       ground.classList.remove("ready");
       ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
     } else
-      main.innerHTML = `<article class="map board ${s.phase} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+      main.innerHTML = `<article class="map board ${s.phase} ${!ready(s) ? "choosing" : ""} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
     arrival = 0;
     const sheet = main.querySelector(".sheet");
     if (
@@ -1145,7 +1201,8 @@ function render() {
     )
       sheet.scrollTop = top;
   }
-  if (s?.phase === "hand") paintHand(main);
+  if (s?.phase === "hand" || main.querySelector(".runeGrid canvas"))
+    paintHand(main);
   main.dataset.last = view;
   main
     .querySelectorAll<HTMLButtonElement>("button[data-act^='select:']")
@@ -1200,7 +1257,7 @@ main.onclick = async (e) => {
     return;
   }
   const el = target.closest("button");
-  if (!el || el.disabled || busy) return;
+  if (!el || el.disabled || busy || !el.isConnected) return;
   skip();
   if (el.dataset.act === "skipFX") return;
   unlock();
@@ -1324,7 +1381,18 @@ main.onclick = async (e) => {
       hint = "";
       view = "home";
       break;
+    case "routeMap":
+      view = "routeMap";
+      break;
+    case "rune":
+      rune = x;
+      break;
+    case "length":
+      shortRun = !shortRun;
+      break;
     case "new":
+      shortRun = false;
+      rune = -1;
       moving = false;
       view = "choose";
       break;
@@ -1406,6 +1474,7 @@ main.onclick = async (e) => {
               ? Number(fixed) >>> 0
               : crypto.getRandomValues(new Uint32Array(1))[0],
             x,
+            !shortRun,
           );
           selected = 1;
         } else if (cmd === "consume") {
@@ -1431,8 +1500,10 @@ main.onclick = async (e) => {
           hint = "";
         }
         if (!save()) return;
+        rune = -1;
         if (
           ![
+            "outfit",
             "gear",
             "move",
             "arrange",

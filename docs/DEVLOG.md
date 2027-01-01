@@ -164,3 +164,6 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 
 [程式 0db2e72](https://github.com/Lucypigr/21-RPG/commit/0db2e7243dba3927a2b36a119b00724e8715a747) · [Pages 79d3b49](https://github.com/Lucypigr/21-RPG/commit/79d3b49a8a27383a8a0b2cb84c2cbf072e8828af) · [部署 53177560075](https://github.com/Lucypigr/21-RPG/actions/runs/53177560075) 成功。https://lucypigr.github.io/21-RPG/ 逐檔比對 45/45，version.txt 指向程式提交。main 留在 574b060。空白快取從 origin/gh-pages 重建七張整合圖集，產物位元組吻合。WebKit 390×844 公開站 site-check、五局召喚與重新載入、種子 3 連押至 17 點再爆牌通過。公開站截圖確認真實牌面和四品質演出。此後的文件提交不改變正式程式。
 WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見驗收紀錄。待 iPhone 實測與玩家美術確認。
+
+## 2027-01-02 台灣 · 0.7.0 五境遠征
+從 0.6.7 擴充原戰場、下注與養成。低語森林後解鎖亡者古堡、永凍山脈、熔火地脈與命運深淵。合計 15 普通、8 精英、5 首領、15 奇遇、15 遺物、16 工坊操作、24 裝備。新增岔路預告、快速配裝、牌組記錄、圖鑑及備份。沿用作者 CC0 素材，來源與產物清單見 ASSET_CREDITS.md。新區域套用分層場景、天候與 23 列魔物姿勢。修復工坊點擊範圍、巢狀資源路徑與森林限定加成。118 項自動測試、1002 局六策略與手機尺寸驗收見 docs/ACCEPTANCE.md。額外支出 NT$0。

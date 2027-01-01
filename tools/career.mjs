@@ -70,7 +70,7 @@ try {
   };
   await seq("new");
   await shot("starter");
-  await seq("start:0", "team", "gear:1:0", "back");
+  await seq("length", "start:0", "team", "gear:1:0", "back");
   let choice = false;
   for (let n = 0; n < 5; n++) {
     assert.equal((await state()).node, n);

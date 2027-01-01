@@ -51,3 +51,8 @@
 
 ## G02 0.6.6 · 永久介面規範
 後續每個 Goal 保留 Dark Ages 雕花面板、炭黑底、古銅框、低飽和藍色主按鈕、羊皮紙牌面與文字品質標記。使用現有共用元件並同步精進美術。避免以漸層模擬原畫、退回原型控制項或新增生成式圖片。以 ASSET_CREDITS.md 所列授權為準，禁止提交 Dark Ages 圖集、原包、獨立裁片或本機樣式。首次 npm run dev / build 使用 Python 3 取得作者的免費依賴，也可在專案外提供 DARK_AGES_PNG。變更後驗證 npm run check、npm test、npm run build、node tools/art-check.mjs 及手機觸控。tools/gallery.mjs 留同場景對照，tools/court-check.mjs 比較兩個靜態站的版面、載入與記憶體，tools/pace.mjs 單獨量測。保留真機與玩家視覺驗收欄位。
+
+## G03 0.7.0 五境遠征
+- 新局預設五境，原森林短途及沒有 voyage 的存檔維持原結局。分流、支付、改牌及結算走 act / finish。隨機預覽不可推進抽牌、英雄或特性亂數。圖鑑僅記發現，不發獎。
+- 遠征戰保留 20 Hz、90 秒、1/2/4 倍與玩家自由佈陣。monster spec 是持久列號，勿以舊 k 推斷敵名或能力。新增列同步註冊場景、待機移動攻擊、來源雜湊及圖鑑。
+- 每個 Goal 同步改進非生成式像素美術、動畫、音效、操作、UI。保留命牌原圖、逐格召喚和偏好設定。跑 tools/art-check.mjs、tools/card-check.mjs、tests/voyage.test.ts、tools/voyages.ts、tools/quest.mjs 與 tools/roads.mjs。區分帶存檔的場景測試、完整新局、無錄影效能及真機。

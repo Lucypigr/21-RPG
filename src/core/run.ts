@@ -1,3 +1,15 @@
+import {
+  embark,
+  type Voyage,
+  hasRelic,
+  validVoyage,
+  travel,
+  ready,
+  endNode,
+  fork,
+  enemies,
+  beasts,
+} from "./voyage";
 import { starters, poolFor, introduction, canPromote, careers } from "./career";
 import { formation, validField } from "./field";
 import { rollTraits, entries } from "./traits";
@@ -151,10 +163,11 @@ function extension(seed: number) {
     replay: "",
   };
 }
-export function start(seed: number, k: number) {
+export function start(seed: number, k: number, long = false) {
   if (!starters.some((id) => id === k)) throw Error("Unavailable starter");
   const s = {
     ...extension(seed),
+    voyage: long ? embark() : (undefined as Voyage | undefined),
     version: 1,
     seed,
     streams: { deck: seed ^ 38745, recruit: seed ^ 76539, trait: seed ^ 955 },
@@ -238,7 +251,13 @@ function settle(s: Run) {
   s.hands++;
   const result = outcome(s.hand.map(rank));
   const ok = result === "summon" || result === "choice";
-  if (result === "shard") s.shards++;
+  if (result === "shard") s.shards += hasRelic(s, 6) ? 2 : 1;
+  const cup =
+    result === "bust" && hasRelic(s, 1) && s.voyage!.lastBust !== s.node;
+  if (cup) {
+    s.voyage!.lastBust = s.node;
+    s.shards++;
+  }
   s.fails = ok ? 0 : s.fails + 1;
   const pity = s.fails === 4;
   s.note =
@@ -259,9 +278,26 @@ function settle(s: Run) {
     const q = pity
       ? 0
       : chances(score(s), s.stake).findIndex((w) => (r -= w) < 0);
-    s.offers = recruit(s, q, result === "choice" ? 3 : 1);
-    if (!pity) for (const hero of s.offers) hero.xp = training(s.stake);
+    s.offers = recruit(
+      s,
+      q,
+      result === "choice"
+        ? 3
+        : !pity && score(s) === 18 && hasRelic(s, 0)
+          ? 2
+          : 1,
+    );
+    if (!pity)
+      for (const hero of s.offers)
+        hero.xp =
+          training(s.stake) +
+          (s.voyage?.edits.some(
+            ([, op, id]) => op === 15 && s.hand.includes(id),
+          )
+            ? 25
+            : 0);
   }
+  if (cup || (result === "shard" && hasRelic(s, 6))) s.note += " · 遺物碎片 +1";
   s.note += " · 注 " + s.stake + " 金";
   s.discard.push(...s.hand);
   s.hand = [];
@@ -304,6 +340,11 @@ export function act(
   } else if (s.phase === "map") {
     const h = s.party.find((v) => v.id === x);
 
+    if (!ready(s)) {
+      if (!travel(s, a, x, y)) return false;
+      s.rev++;
+      return true;
+    }
     switch (a) {
       case "arrange":
         s.field = formation();
@@ -331,6 +372,24 @@ export function act(
         s.note = "碎片兌換";
         s.phase = "offer";
         break;
+      case "outfit": {
+        if (!fork(s)) return false;
+        let count = 0;
+        s.gear.forEach((owner, i) => {
+          if (owner !== 0) return;
+          const target = s.slots.find(
+            (id) =>
+              id > 0 && !s.gear.some((v, j) => j % 3 === i % 3 && v === id),
+          );
+          if (target) {
+            s.gear[i] = target;
+            count++;
+          }
+        });
+        if (!count) return false;
+        s.note = "已為上陣英雄穿戴 " + count + " 件裝備";
+        break;
+      }
       case "favorite":
         if (!h) return false;
         h.favorite = !h.favorite;
@@ -509,7 +568,7 @@ export function restore(raw: string): Run {
       (id, i) =>
         id > 0 && s.gear.some((v, j) => j < i && j % 3 === i % 3 && v === id),
     ) ||
-    (s.node === 5) !== (s.phase === "won") ||
+    (s.node === (s.voyage ? endNode : 5)) !== (s.phase === "won") ||
     (s.phase === "fight" && s.node === 3) ||
     (s.phase === "hand") !== s.hand.length >= 2 ||
     (s.phase === "offer") !== s.offers.length > 0 ||
@@ -522,9 +581,7 @@ export function restore(raw: string): Run {
     ![s.gold, s.shards, s.stake, s.hands, s.rev, s.serial, s.node].every(
       valid,
     ) ||
-    s.node > 5 ||
-    cards.length !== 52 ||
-    new Set(cards).size !== 52 ||
+    !validVoyage(s, cards) ||
     cards.some((c) => !valid(c) || c >= 52) ||
     ![3, equipment.length].includes(s.gear.length) ||
     s.gear.some((i) => i !== 0 && i !== -1 && !ids.has(i)) ||
@@ -563,4 +620,8 @@ export function restore(raw: string): Run {
 }
 
 export const opponents = (s: Run) =>
-  s.guarded && s.node === 4 ? [9, 6, 7, 5, 8, 5] : foes[s.node];
+  fork(s)
+    ? enemies(s).map((i) => beasts[i][1])
+    : s.guarded && s.node === 4
+      ? [9, 6, 7, 5, 8, 5]
+      : foes[s.node];

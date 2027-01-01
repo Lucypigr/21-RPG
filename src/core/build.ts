@@ -96,7 +96,9 @@ export function preview(s: Run, id: number, ids: number[], stamp = 0) {
   const cost = stamp ? (list.some((h) => has(h, 11)) ? 1 : 2) : 0;
   const charges = Math.min(s.embers, list.length);
   const total =
-    charges * 85 + list.reduce((a, h) => a + xpParts(to, h).total, 0);
+    charges * 85 +
+    (s.voyage?.artifacts.includes(5) ? 12 * list.length : 0) +
+    list.reduce((a, h) => a + xpParts(to, h).total, 0);
   const xp = Math.min(520, to.xp + total);
   return {
     to,

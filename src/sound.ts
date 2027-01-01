@@ -89,6 +89,11 @@ export function unlock() {
 }
 const noiseBuffers = new Map<number, AudioBuffer>();
 const sounds: Record<string, number[]> = {
+  road: [255, 660, 0.32],
+  forge: [1390, 270, 0.44, 1],
+  take: [495, 1490, 0.43],
+  refresh: [800, 1140, 0.14],
+  pass: [370, 235, 0.18],
   promote: [255, 2160, 0.94],
   rare: [442, 1540, 0.64],
   legend: [294, 2640, 1.3],

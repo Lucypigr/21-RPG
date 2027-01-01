@@ -1,0 +1,219 @@
+.beast {
+  display: inline-block;
+  width: 72px;
+  aspect-ratio: 96/80;
+  flex: none;
+  background: url(/art/adversaries.png) 0 calc(var(--row) * 100% / 22) / 2400%
+    2300%;
+  image-rendering: pixelated;
+  animation: creature 1s steps(8) infinite;
+}
+@keyframes creature {
+  to {
+    background-position-x: 34.78261%;
+  }
+}
+.pawn .beast {
+  position: absolute;
+  bottom: 0;
+  width: 148%;
+  left: -24%;
+}
+.pawn .arch {
+  width: 182%;
+  left: -41%;
+}
+.still .beast {
+  animation: none;
+}
+.field.realm {
+  background: var(--biome) center/100% 100%;
+  image-rendering: pixelated;
+}
+main .board.choosing .base:not([inert]) {
+  --deck: clamp(284px, 51svh, 465px);
+}
+.roads,
+.chronicle {
+  padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+  color: #efe3c2;
+  font: 15px/1.4 system-ui;
+  background: #191e1c;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.roads {
+  border-top: 2px solid #ad854d;
+}
+.horizon,
+.landmark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #ffdb86;
+}
+.horizon {
+  padding: 2px 0 8px;
+  font-size: 18px;
+}
+.roads small,
+.chronicle small {
+  display: block;
+  color: #d7d4bc;
+  font: 13px/1.42 system-ui;
+}
+body main .roads button:not(.pawn) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+  min-height: 48px;
+  padding: 9px 12px;
+  margin: 5px 0;
+  white-space: normal;
+  height: auto;
+  line-height: 1.35;
+}
+.roads button b,
+.loreLine b {
+  color: #ffdd97;
+  font-size: 15px;
+}
+.roads .beast {
+  width: 64px;
+}
+.forkrail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(#8b7042, #8b7042) center/100% 2px no-repeat;
+  margin: 0 3px 8px;
+}
+.forkrail span {
+  background: #19201f;
+  border: 1px solid #997442;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  text-align: center;
+  color: #d4bc89;
+}
+.forkrail .now {
+  background: #ffd680;
+  color: #211709;
+  box-shadow: 0 0 10px #c38a37;
+}
+.forkrail .past {
+  background: #376859;
+}
+.runeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+body main .roads .runeGrid button:not(.pawn) {
+  margin: 0;
+  text-align: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 8px 4px;
+  gap: 2px;
+}
+.sigil {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  background: url(/art/relics.png) calc(var(--glyph) * 100% / 14) 0 /1500% 100%;
+  image-rendering: pixelated;
+}
+.landmark {
+  padding: 12px;
+  margin: 0 0 4px;
+  min-height: 64px;
+  background-size: cover;
+  background-position: center 8%;
+  box-shadow: inset 0 0 0 500px #090b1190;
+  text-shadow: 1px 2px 1px #000;
+}
+.landmark.here {
+  border: 2px solid #ffd388;
+  box-shadow: inset 0 0 0 500px #10101844;
+}
+.chronicle h3 {
+  color: #f6cd85;
+}
+.loreLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #79674d;
+}
+.archives {
+  padding: 8px 0;
+}
+.archives summary {
+  color: #ffdc94;
+  min-height: 44px;
+  padding: 10px 0;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  main .board.choosing .base:not([inert]) {
+    --deck: 52svh;
+  }
+}
+main .board.choosing .scene {
+  isolation: isolate;
+  overflow: hidden;
+}
+main .board.choosing .base > .roads {
+  position: relative;
+  z-index: 2;
+  overflow-y: auto;
+}
+main .board .base .scene:has(.realm),
+main .board .base .field.realm {
+  background: var(--biome, #131621) center/100% 100% !important;
+}
+main .board .field.realm:before {
+  background: transparent;
+}
+body main .board.choosing .base > section.roads {
+  display: block;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scroll-behavior: auto;
+}
+body main .roads button:not(.pawn) {
+  padding-inline: 16px;
+}
+body main .roads .runeGrid button:not(.pawn) {
+  padding: 12px 8px;
+}
+.runeGrid canvas {
+  width: 36px;
+  height: 54px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.roads button span {
+  min-width: 0;
+}
+.roadTitle,
+.roads .horizon {
+  color: #ffdc89;
+}
+.roads button:disabled canvas {
+  opacity: 0.5;
+}
+@media (max-width: 360px) {
+  body main .roads .runeGrid button:not(.pawn) {
+    padding-inline: 6px;
+  }
+}

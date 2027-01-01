@@ -218,3 +218,16 @@ console.log("1200 packed poses matched source pixels and foot anchors");
 
 assert.deepEqual(seenUI, new Set([...expectedUI, ...summon]));
 console.log(seenUI.size, "verified Dark Ages and summon surfaces");
+const bank = await loadImage("dist/art/adversaries.png");
+assert.deepEqual([bank.width, bank.height], [96 * 24, 80 * 23]);
+const poseCanvas = createCanvas(96, 80).getContext("2d");
+for (let i = 0; i < 23 * 24; i++) {
+  poseCanvas.clearRect(0, 0, 96, 80);
+  poseCanvas.drawImage(bank, -(i % 24) * 96, -Math.floor(i / 24) * 80);
+  assert(
+    poseCanvas
+      .getImageData(0, 0, 96, 80)
+      .data.some((v, j) => j % 4 === 3 && v > 80),
+    "empty pose " + i,
+  );
+}

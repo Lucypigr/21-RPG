@@ -1,3 +1,4 @@
+import { area, fork } from "./core/voyage";
 import { bounds } from "./bounds";
 import { battle, tick, type Fight } from "./core/battle";
 import { names, type Run } from "./core/run";
@@ -310,14 +311,14 @@ export function stage(
       );
       if (opener)
         status.textContent =
-          names[opener.u.k] +
+          opener.u.name +
           (opener.u.r === 2 ? "　·　先手射擊" : "　·　遠程施法");
     }
     for (const e of b.events) {
       const u = ids.get(e.who)!.u;
       if (e.value || e.reason === "護盾抵擋") contact(e);
       else {
-        status.textContent = names[u.k] + "　·　" + e.label;
+        status.textContent = u.name + "　·　" + e.label;
         sound(
           u.k === 9
             ? "danger"
@@ -412,11 +413,12 @@ export function stage(
     a.py = snap(y);
   }
   async function start() {
-    const [im, hitsheet, bolts, bg] = await Promise.all([
+    const [im, hitsheet, bolts, bg, monsterSheet] = await Promise.all([
       sheet("./art/troupe.png"),
       sheet("./art/impacts.png"),
       sheet("./art/bolts.png"),
-      sheet("./art/journey.png"),
+      sheet(fork(s) ? "./art/land" + area(s) + ".png" : "./art/journey.png"),
+      fork(s) ? sheet("./art/adversaries.png") : null,
     ]);
     if (!arena.isConnected) return;
 
@@ -435,6 +437,32 @@ export function stage(
     function model(a: Actor) {
       const { u, scale, px, py, z, pose } = a;
       if (a.death >= 0 && now - a.death > 635) return;
+      if (monsterSheet && u.spec >= 0) {
+        const cycle = pose < 24 ? pose : pose % 8;
+        const t = a.death < 0 ? 0 : clamp((now - a.death) / 600);
+        const glide =
+          [2, 6, 8, 9, 11, 18, 20, 21].includes(u.spec) && !reduce
+            ? round(4 * Math.sin(now / 211))
+            : 0;
+        g.save();
+        g.globalAlpha = 1 - t;
+        g.translate(px + round(clamp(1 - (now - a.hit) / 115) * 9), py + glide);
+        g.scale(-scale * z, scale);
+        if (t) g.rotate(t * 1.3);
+        g.drawImage(
+          monsterSheet,
+          cycle * 96,
+          u.spec * 80,
+          96,
+          80,
+          -48,
+          -72,
+          96,
+          80,
+        );
+        g.restore();
+        return;
+      }
       const spell = pose >= 16 && pose < 24 && u.special;
       const [sx, sy, w, h, ox, oy, body] =
         bounds[u.k * 48 + (spell ? pose + 24 : pose)];
@@ -534,6 +562,21 @@ export function stage(
         landscape.drawImage(bg, column, 408, 240, 300, 0, 0, 240, 300);
       }
       g.drawImage(landscape.canvas, 0, 0, 480, 600);
+      if (monsterSheet && !reduce) {
+        const a = area(s);
+        g.fillStyle = ["", "#ffe69488", "#d7f4ffad", "#ff9e5799", "#e697ffa1"][
+          a
+        ];
+        for (let j = 0; j < 24; j++) {
+          const x =
+            (j * 163 +
+              Math.floor(now / 68) +
+              Math.round(12 * Math.sin(j + now / 500))) %
+            480;
+          const y = (j * 187 + Math.floor(now / (a === 2 ? 16 : 29))) % 600;
+          g.fillRect(x, a === 2 ? y : 600 - y, 2, a === 3 ? 4 : 2);
+        }
+      }
       g.translate(
         round(4 * shake * Math.sin(now * 0.16)),
         round(3 * shake * Math.cos(now * 0.12)),
@@ -849,8 +892,8 @@ export function stage(
           clock.textContent = (shown / 10).toFixed(1) + " s";
           const foe = foes.find((a) => a.u.hp)?.u,
             ratio = foe ? foe.hp / foe.max : 0;
-          if (foe && enemy.textContent !== names[foe.k])
-            enemy.textContent = names[foe.k];
+          if (foe && enemy.textContent !== foe.name)
+            enemy.textContent = foe.name;
           const hp = Math.ceil(ratio * 100) + "%";
           if (percent.textContent !== hp) percent.textContent = hp;
           if (lastRatio !== ratio) {

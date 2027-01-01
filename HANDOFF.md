@@ -166,3 +166,10 @@ src/summon.ts 在儲存成功後讀取手牌或棄牌末尾，src/seal.js 使用
 
 [程式 0db2e72](https://github.com/Lucypigr/21-RPG/commit/0db2e7243dba3927a2b36a119b00724e8715a747) · [Pages 79d3b49](https://github.com/Lucypigr/21-RPG/commit/79d3b49a8a27383a8a0b2cb84c2cbf072e8828af) · [部署 53177560075](https://github.com/Lucypigr/21-RPG/actions/runs/53177560075) 成功。https://lucypigr.github.io/21-RPG/ 逐檔比對 45/45，version.txt 指向程式提交。main 留在 574b060。空白快取從 origin/gh-pages 重建七張整合圖集，產物位元組吻合。WebKit 390×844 公開站 site-check、五局召喚與重新載入、種子 3 連押至 17 點再爆牌通過。公開站截圖確認真實牌面和四品質演出。此後的文件提交不改變正式程式。
 WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見驗收紀錄。待 iPhone 實測與玩家美術確認。
+
+## 2027-01-02 台灣 · Goal 3 / 0.7.0
+起點 e85fdf4（公開程式 0db2e72）。工作分支 feat/fatecards-act1，靜態產物只發 gh-pages，main 保持 574b060。禁止移除已確認命牌演出、改用付費或生成式圖片、恢復補給券或裂隙石。技術索引讀取結果見 docs/ART.md。
+
+開啟新冒險 → 選英雄（預設五境）→ 森林 4 戰與休整 → 每區 7 站 → 命運裁決者 → 結算再啟。舊局可直接在原網址繼續森林短途。遠征狀態見 src/core/voyage.ts；舊檔無 voyage，首次轉入新長途時保留 fatecards-act1-v1-before-g03。fc-atlas-v1 為跨局發現清單，與戰利品分開。整備選「路線遺物」看牌庫、圖鑑與改牌。編隊內「全隊配裝」只填空位。
+
+驗收指令與限制見 docs/ACCEPTANCE.md。tools/quest.mjs 可從 evidence/quest-chromium-390/pointN.json 的既有站前存檔以 RESUME=N 續跑。無指定檔時直接新局。若大量重複王印達到同階 8 張上限，點「返回工坊」改選升階。未驗證 iPhone 實機熱負載、真人節奏及玩家主觀美術。先收集 iPhone 試玩結果，勿自行開始下一目標。
