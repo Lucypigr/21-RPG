@@ -173,6 +173,7 @@ try {
     readFileSync("tests/saves/goal2-eight.json", "utf8"),
   );
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   await tap("fire");
   await tap("challenge");

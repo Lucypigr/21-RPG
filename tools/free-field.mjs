@@ -132,6 +132,7 @@ try {
       [key, fixture],
     );
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
     assert.equal(await field.locator("button.pawn").count(), n);
     await tap("pawn:1");
@@ -221,6 +222,7 @@ try {
     await shot(n + "-set");
     const final = await state();
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
     assert.deepEqual(await state(), final);
     await tap("pawn:1");
@@ -236,6 +238,7 @@ try {
     console.log(n, "PASS", final.slots, final.field[0]);
   }
   await p.reload();
+  await tap("playMenu");
   await tap("new");
   await tap("start:0");
   await tap("pawn:1");

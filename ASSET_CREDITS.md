@@ -109,3 +109,7 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativeco
 - [Luis Zuno / Ansimuz，Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 免費包 17896595。沿用上文核實的無生成式 AI 聲明及 [CC0 原授權](assets/studio/Ansimuz-license.pdf)。Gothicvania 的 Old Dark Castle、Rocky Pass、Lava Background、Living Tissue 供四個戰場。角色使用 Ghost、WereWolf、Fire Skull、Hell Hound、Crow、Nightmare、Enemy Ghost、Ogre、Mutant Toad、Meerman、Hell Beast、Flying Eye Demon、Terrible Knight、Grotto Dragon、Demon 與 Death。
 - LuizMelo 的 [Monsters Creatures Fantasy](https://luizmelo.itch.io/monsters-creatures-fantasy)、[Monsters Creatures Fantasy 2](https://luizmelo.itch.io/monsters-creatures-fantasy-2) 及 [EVil Wizard 2](https://luizmelo.itch.io/evil-wizard-2) 分別提供 Skeleton、Mushroom、Flying Eye，Rat、Slime、Mimic，以及獄火術士。作者頁標示 No generative AI was used 及 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。免付費，允許商用、修改與散布。
 - 原始輸入完整相對路徑與 SHA-256 在 assets/REALMS.sha256。tools/realms.mjs 裁去透明留白，依比例對齊腳底、抽取動作影格、調整方向、合成分層地面及色調。輸出 public/art/adversaries.png、land1～4.png、view1～4.png。relics.png 為專案自訂像素圖樣，地磚、日蝕、光點和氣候使用程式繪製，音效由 src/sound.ts 即時合成。無新增授權費。部署包附 THIRD_PARTY.txt。
+
+## v0.8.0 永痕（2027-01-02）
+- 本專案原創，src/eternal-ui.ts 的 glyph 以程式逐格定義 15 個像素符號與碎片，SVG 連線及 src/eternal.css 的光暈與登場動效。沿用專案授權範圍，未引入外部圖示、字型、生成圖或新增第三方條款。
+- 星圖沿用既有 art/view2.png，加上 CSS 暗色漸層。牌面、角色、按鈕及音效沿用既有資產與上列署名。無新增費用。

@@ -74,6 +74,7 @@ try {
       readFileSync(dir + "/point" + checkpoint + ".json", "utf8"),
     );
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
   } else {
     await seq("new");
@@ -129,7 +130,7 @@ try {
         assert.equal(await p.locator("[data-act='branch:1:1']").count(), 0);
         await shot("promoted");
         await p.reload();
-        await seq("continue");
+        await seq("playMenu", "continue");
         assert.deepEqual(await state(), r);
         for (const id of r.party
           .filter((h) => !r.slots.includes(h.id))
@@ -195,6 +196,7 @@ try {
     if (n === 7) {
       const paid = await state();
       await p.reload();
+      await tap("playMenu");
       await tap("continue");
       assert.deepEqual(await state(), paid);
     }

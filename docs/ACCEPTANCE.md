@@ -618,3 +618,13 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 - WebKit 單人直達曾出現空白角色，修正為 atlas.decode() 完成才取樣。tools/range-live.mjs 在 390×844 的 WebKit 和 Chromium 驗證首次載入雙方貼圖非空、開戰、暫停及點擊取消與重新顯示。修正後另檢視連續 12 幀。無 iPhone 真機。
 - 最終 11 檔 134 項通過。WebKit 320×568，tools/pace.mjs 八人試玩先選第一人再開戰，戰鬥 12 秒取樣，1× 701 幀平均 58.9 FPS、P95 21 ms，4× 175 幀平均 59.5 FPS、P95 23 ms。另於 390×844 錄影單挑，獨立錄影 53.2 FPS，多組測試並行時曾降至 36.3 FPS。
 - [程式 5d7ca99](https://github.com/Lucypigr/21-RPG/commit/5d7ca99) 已發布至 gh-pages ab71fb1。[Actions 53202773592](https://github.com/Lucypigr/21-RPG/actions/runs/53202773592) 成功，正式 55 個檔案逐位元一致，公開站 WebKit site-check、range-live 通過，main 保持 574b060。
+
+## 0.8.0 永痕 V1 · 2027-01-02
+基準 feat/fatecards-act1 d7ed470，公開 v0.7.4 程式 5d7ca99，保留主分支 574b060。Node 24、Vite 6.4.3。npm run check、npm test（12 檔 149 項全過）、npm run build 通過。Vite 主 JS 564.32 kB 含原牌圖，仍提示超過 500 kB。node tools/art-check.mjs 核對 1,200 姿勢和 18 個表面。tools/card-check.mjs 加網址參數和遊玩步驟，使用舊版渲染樣本顯示超 21 點的十張牌，53/53 RGBA 及比例相同。
+
+- node tools/eternal-earn.mjs chromium URL。隔離新帳戶自然戰敗四次各 6，共 24。雙頁同按購買只解鎖一次，餘 4。次局偷看符合實抽且未退注。開發版流程，另在正式建置測試兩分頁同時接續舊版戰鬥，只發一次 5 枚並備份舊局。
+- VIDEO=1 node tools/eternal-ui.mjs chromium URL 及 webkit URL。新玩家首頁只有遊玩、設定，實際入帳才有永痕。重載與回放結算前普通存檔未增額。獨立 1000 枚測試錢包覆蓋樹展開、開局複製至 53 張、指定撿碎片、偷看與交換。指定 22 點測試局重載再取消或接受，未退款。Chromium 390×844 以 CDP 觸控長按、雙指縮放及單指平移，WebKit 320×568 點按用觸控，長按用滑鼠。曾重現長按放開誤關及縮放後返回失效，已修正並重測。
+- ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12。均衡、主核、反擊、法術、速召、承襲各 12 種子，奇數種子選撿碎片。森林後按短局同公式估算 7/9/11/13 枚各 5/4/31/32 場，未在遠征中途發放。61 場完整通關的死亡無加成 67（24）、死亡有加成 93（10）、無死亡 107（8）、無死亡有加成 133（19）。11 場中後段落敗 9～61。此為六種策略分布，非玩家勝率預測。
+- tools/quest.mjs Chromium 全程 33 關過關，tools/roads.mjs WebKit 讀取存檔測路線、敗北與重開。tools/field.mjs 和 tools/free-field.mjs 兩引擎驗證 1/3/6/8 人移動、射程與開戰。tools/affix-audit.ts 747 組 14,940 場極端壓力對照，不作通關率證據。
+- 八人戰 390×844，不錄影，node tools/eternal-perf.mjs 4380 4381 4381 4380 4380 4381。舊公開檔案對候選 dist，?trial=eight 選第一人再開戰，遊戲 1 秒後各 240 個 rAF 間隔，三輪中位。Chromium 57.37 → 59.02 FPS，P95 16.8 → 16.8 ms。WebKit 60.67 → 61.62 FPS，P95 19 → 18 ms。量到的是瀏覽器回呼，非面板刷新率。Canvas 估算兩版皆 450,000 bytes，Chromium 候選 JS heap 結束 3823～4748 KiB（舊 3595～4111），非整機記憶體，WebKit 無堆量測。不同本機伺服器導航時間波動，另用同一 Python 靜態伺服器、每次新 context 交替五組首頁，loadEventEnd 中位 Chromium 168.7 → 165 ms，WebKit 211 → 191 ms。不是行動網路與 iPhone 實測。
+- tools/growth-ui.mjs WebKit 第一次進隊伍後頁面關閉（Target page, context or browser has been closed，無確定原因），重跑相同建置完整通過遷移、首領獎勵、重播、兩次升級和新召喚經驗。

@@ -94,6 +94,30 @@ import { settings } from "./settings";
 import { pulse, reduced } from "./preferences";
 import { muted, unlock, toggle, sound } from "./sound";
 
+import {
+  tree,
+  bindTree,
+  welcome,
+  editor,
+  skillBar,
+  glyph,
+  camera,
+} from "./eternal-ui";
+import {
+  begin,
+  buy,
+  claim,
+  emptyWallet,
+  hasNode,
+  wallet,
+} from "./core/eternal";
+const purseKey = "fatecards-eternal-v1";
+let purse = emptyWallet(),
+  purseRaw: string | null = null,
+  intro = 0,
+  focusMark = -1,
+  operation = 4,
+  cardPick = -1;
 const main = document.querySelector("main")!;
 const key = "fatecards-act1-v1";
 let raw: string | null = null,
@@ -107,7 +131,7 @@ function error() {
     "<section>存檔無法讀寫，已停止操作。請保留原始資料並檢查瀏覽器儲存空間或版本。</section>";
 }
 function save() {
-  if (storage.getItem(key) !== raw) {
+  if (storage.getItem(key) !== raw || storage.getItem(purseKey) !== purseRaw) {
     location.reload();
     return false;
   }
@@ -153,7 +177,29 @@ function save() {
       storage.setItem(key + "-before-g03", raw);
     if (raw && !prior.growth && !storage.getItem(key + "-before-growth"))
       storage.setItem(key + "-before-growth", raw);
+    if (
+      raw &&
+      !prior.trace &&
+      s.trace &&
+      !storage.getItem(key + "-before-eternal")
+    )
+      storage.setItem(key + "-before-eternal", raw);
+    // Journal only transactions that change both records. A crash after writing
+    // the run leaves an exact matching snapshot for recovery, never a new credit.
+    const updated = JSON.stringify(purse);
+    const changes =
+      !trial && updated !== (purseRaw ?? JSON.stringify(emptyWallet()));
+    if (changes)
+      storage.setItem(
+        purseKey + "-journal",
+        JSON.stringify({ before: purseRaw, after: updated, next }),
+      );
     storage.setItem(key, next);
+    if (changes) {
+      storage.setItem(purseKey, updated);
+      purseRaw = updated;
+      localStorage.removeItem(purseKey + "-journal");
+    }
     remember(s);
     raw = next;
     return true;
@@ -163,7 +209,7 @@ function save() {
   }
 }
 window.addEventListener("storage", (e) => {
-  if (!trial && e.key === key) location.reload();
+  if (!trial && (e.key === key || e.key === purseKey)) location.reload();
 });
 const img = (k: number) => `<img src="./art/unit${k}.png" alt="${names[k]}">`;
 const btn = (a: string, label: string, c = "", disabled = false) =>
@@ -243,9 +289,9 @@ const motes = () =>
   "</div>";
 const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs><path id="wing" d="M101 23 90 14H5L23 18H83L90 22H35L53 26H80L86 30H59L73 34H92L105 26ZM88 11 93 6 98 11 93 16Z"/></defs><use href="#wing"/><use href="#wing" transform="translate(240 0) scale(-1 1)"/><path fill="none" stroke="currentColor" stroke-width="2" d="m120 3 18 20-18 20-18-20Z"/><path d="m120 7 3 13 10 3-10 3-3 12-3-12-10-3 10-3Z"/></svg>`;
 function home() {
-  return `<article class="home">${motes()}<aside>${mute()}</aside>
+  return `<article class="home">${motes()}<aside>${mute().replace(audioButton(), "")}</aside>
 <div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("五境遠征　·　低語森林")}</footer></article>`;
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${view === "menu" ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : s.phase === "lost" ? "旅途終止" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") + btn("home", "返回", "back") : primary(raw ? "playMenu" : "new", "遊玩") + (purse.earned ? btn("eternal", glyph(15) + " 永痕") : "")}</footer></article>`;
 }
 const purpose = ["近戰", "遠程", "遠程", "近戰", "遠程"];
 const tier = (q: number) => `<span class="tier q${q}">${quality[q]}</span>`;
@@ -287,7 +333,7 @@ function choose() {
   ${btn("length", shortRun ? "森林短途　·　切換五境遠征" : "五境遠征　·　切換森林短途", "length")}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
-  ${growthPanel()}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.5 選擇轉職。</p></div></section>`
+  ${s?.growth?.earned ? growthPanel() : ""}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.5 選擇轉職。</p></div></section>`
   );
 }
 function nextGoal() {
@@ -455,18 +501,31 @@ function hand() {
   const pile = s.deck.length ? s.deck : s.discard;
   const odds = bustOdds(s.hand.map(rank), pile.map(rank))!,
     n = score(s);
+  if (s.trace?.pending)
+    return `<section class="drawdock"><div class="ledgerTitle"><h2>${n} 點 · 即將爆牌</h2><span>已押 ${s.stake} 金</span></div><div class="altar">${cards(s.hand, pile.length)}<p>棄掉最後一張，保留原注與其餘手牌。</p></div><div class="decision">${skillBar(s)}</div></section>`;
   const result =
-    n < 17
-      ? s.fails === 3
-        ? ""
-        : "無英雄"
-      : n === 17
-        ? hasRelic(s, 6)
-          ? "碎片 +2"
-          : "碎片 +1"
-        : n === 18 && hasRelic(s, 0)
-          ? "二選一"
-          : "召喚一名英雄";
+    n >= 18 && s.hand.length >= 5 && hasNode(s, 9)
+      ? n === 18 && hasRelic(s, 0)
+        ? "三選一"
+        : "二選一"
+      : n < 17
+        ? s.fails === 3
+          ? ""
+          : "無英雄"
+        : n === 17
+          ? hasRelic(s, 6)
+            ? "碎片 +2"
+            : "碎片 +1"
+          : n === 18 && hasRelic(s, 0)
+            ? "二選一"
+            : "召喚一名英雄";
+  if (s.trace?.seen) {
+    odds.probability = Number(
+      bustOdds(s.hand.map(rank), [rank(s.deck[s.deck.length - 1])])!.busts,
+    );
+    odds.total = 1;
+    odds.busts = odds.probability;
+  }
   const safe = odds.probability < 0.33;
   const guaranteed = n < 18 && s.fails === 3;
 
@@ -1009,6 +1068,7 @@ function powers(h: Hero) {
     ${path.map((v, i) => '<p class="learned">' + branches[i][v - 1] + "</p>").join("")}
     ${path[1] ? "<p>技能強化 · 技能直接傷害與治療提高 10%</p>" : ""}
     ${h.borrow ? "<p>借光 · 下次參戰獲得 35 點護盾</p>" : ""}
+    ${s.trace?.enabled ? btn("carrier:" + h.id, (s.trace.carrier === h.id ? "取消" : "啟用") + "撿碎片 · 攻擊 −15%", "", s.phase !== "map") + "<small>指定一人，出戰造成傷害後結算加成 20%，不疊加。" + (s.trace.worked ? "本局已生效" : "") + "</small>" : ""}
     ${training(h)}
     ${btn("bag", showGear ? "收合背包" : "比較裝備 · " + s.gear.filter((x) => x >= 0).length + " 件")}` +
     (showGear
@@ -1146,6 +1206,7 @@ function report() {
         "</div>"
   }</div><section>
 ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</small>" : rule(s.note) + "<small>召喚 " + s.hits + " / " + s.draws + "　·　承襲 " + s.fed + " 次</small>"}
+${s.trace?.receipt ? `<div class="income"><b>${glyph(15)} 永痕碎片 ＋${s.trace.receipt[3]}</b><small>進度 +${s.trace.receipt[0]}　無死亡 +${s.trace.receipt[1]}　撿碎片 +${s.trace.receipt[2]}${s.trace.worked ? " (#" + s.trace.worked + ")" : ""}</small></div>` : ""}
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
     .map(
       (h, i) =>
@@ -1175,7 +1236,7 @@ function feedback(cmd: string, id: number) {
   const bust = ["draw", "stand"].includes(cmd) && s.note.includes("爆牌");
   const offer = s.phase === "offer" ? s.offers[0] : null;
   let message = offer
-    ? offer.birth.length && s.offers.length === 3
+    ? offer.birth.length && s.offers.length === 3 && s.note.startsWith("21 點")
       ? "21 點　✦　三選一"
       : quality[offer.q] + "旅伴現身"
     : bust
@@ -1226,7 +1287,22 @@ function render() {
   const top = main.querySelector(".sheet")?.scrollTop || 0;
   main.scrollTop = 0;
   let panel = "";
-  if (view === "home") main.innerHTML = home();
+  if (view === "eternal") {
+    main.innerHTML = tree(purse, focusMark);
+    bindTree(main, (i) => {
+      // The release of the opening touch must not activate the new dialog.
+      main.addEventListener("click", suppressDrag, true);
+      focusMark = i;
+      sound("tap");
+      render();
+    });
+    return;
+  }
+  if (view === "play" && s?.phase === "map" && s.trace?.edit) {
+    main.innerHTML = editor(s, operation, cardPick);
+    return;
+  }
+  if (view === "home" || view === "menu") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
   else if (view === "book") panel = book();
   else if (view === "routeMap") panel = title("五境遠征") + roadMap(s);
@@ -1273,7 +1349,10 @@ function render() {
             location.reload();
             return;
           }
-          if (finish(s, b) && save()) {
+          if (!finish(s, b)) return;
+          const first = !purse.earned;
+          if (!trial && claim(purse, s) && first) intro = s.trace!.receipt![3];
+          if (save()) {
             pulse(22);
             sound(s.phase === "lost" ? "lost" : "won");
             render();
@@ -1289,6 +1368,7 @@ function render() {
     main.innerHTML = report();
   if (
     view !== "home" &&
+    view !== "menu" &&
     view !== "choose" &&
     ["map", "hand", "offer"].includes(s.phase)
   ) {
@@ -1310,6 +1390,14 @@ function render() {
       ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
     } else
       main.innerHTML = `<article class="map board ${s.phase} ${!ready(s) ? "choosing" : ""} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+    main.querySelector(".trickRail")?.remove();
+    if (s.phase === "hand" && !s.trace?.pending && skillBar(s))
+      main
+        .querySelector(".scene")
+        ?.insertAdjacentHTML(
+          "beforeend",
+          '<div class="trickRail">' + skillBar(s) + "</div>",
+        );
     const viewport = main.querySelector(".fieldView");
     if (viewport) fitField.observe(viewport);
     if (!panel) mountStrips();
@@ -1324,6 +1412,8 @@ function render() {
   }
   if (s?.phase === "hand" || main.querySelector(".runeGrid canvas"))
     paintHand(main);
+  if (intro && view === "play")
+    main.insertAdjacentHTML("beforeend", welcome(intro));
   main.dataset.last = view;
   main
     .querySelectorAll<HTMLButtonElement>("button[data-act^='select:']")
@@ -1432,6 +1522,62 @@ main.onclick = async (e) => {
     return;
   }
   switch (a) {
+    case "node":
+      return;
+    case "understood":
+      intro = 0;
+      break;
+    case "playMenu":
+      view = "menu";
+      break;
+    case "eternal":
+      if (!purse.earned) return;
+      view = "eternal";
+      focusMark = -1;
+      Object.assign(camera, {
+        x: 0,
+        y: 0,
+        z: Math.min(1, (main.clientWidth - 10) / 375),
+      });
+      break;
+    case "closeMark":
+      focusMark = -1;
+      break;
+    case "buyMark": {
+      if (view !== "eternal" || focusMark !== x || trial) return;
+      busy = true;
+      try {
+        await exclusive(() => {
+          if (
+            purseRaw !== storage.getItem(purseKey) ||
+            raw !== storage.getItem(key)
+          ) {
+            location.reload();
+            return;
+          }
+          if (!buy(purse, x)) return;
+          const next = JSON.stringify(purse);
+          storage.setItem(purseKey, next);
+          purseRaw = next;
+          focusMark = -1;
+          sound("level");
+          pulse(20);
+          render();
+        });
+      } catch {
+        error();
+      } finally {
+        busy = false;
+      }
+      return;
+    }
+    case "operation":
+      operation = x;
+      cardPick = -1;
+      break;
+    case "selectCard":
+      cardPick = x;
+      break;
     case "replay":
       s = restore(s.replay);
       replaying = true;
@@ -1601,6 +1747,16 @@ main.onclick = async (e) => {
             !shortRun,
             s?.growth,
           );
+          const id = fixed
+            ? ""
+            : Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+          if (id) {
+            purse.active = id;
+            purse.seed = s.seed;
+          }
+          s.trace = begin(id, purse.owned, !!purse.earned);
+          operation = 4;
+          cardPick = -1;
           selected = 1;
         } else if (cmd === "upgrade") {
           if (!["choose", "team"].includes(view) || !upgrade(s, X)) return;
@@ -1620,6 +1776,10 @@ main.onclick = async (e) => {
           batch = [];
           stamp = 0;
         } else if (!act(s, cmd, X, Y)) return;
+        if (cmd === "imprint") {
+          operation = 4;
+          cardPick = -1;
+        }
         if (cmd === "promote") {
           routePreview = -1;
           showGear = false;
@@ -1635,6 +1795,7 @@ main.onclick = async (e) => {
         rune = -1;
         if (
           ![
+            "carrier",
             "outfit",
             "gear",
             "move",
@@ -1649,9 +1810,15 @@ main.onclick = async (e) => {
           ].includes(cmd)
         )
           view = "play";
-        if (["pick", "draw", "deal"].includes(cmd)) {
+        if (
+          ["pick", "draw", "deal", "replaceCard", "acceptBust"].includes(cmd)
+        ) {
           render();
-          present(cmd, s, previous);
+          present(
+            cmd,
+            s,
+            previous - Number(cmd === "replaceCard" || cmd === "acceptBust"),
+          );
           return;
         }
         sound(
@@ -1716,8 +1883,32 @@ try {
     storage.setItem(key, JSON.stringify(s));
   }
   raw = storage.getItem(key);
+  purseRaw = storage.getItem(purseKey);
+  const journal = storage.getItem(purseKey + "-journal");
+  if (journal && !trial) {
+    const j = JSON.parse(journal);
+    if (j.next === raw && j.before === purseRaw) {
+      wallet(j.after);
+      storage.setItem(purseKey, j.after);
+      purseRaw = j.after;
+    }
+  }
+  purse = wallet(purseRaw);
   if (raw) {
     s = restore(raw);
+    // Only an existing pre-V1, unfinished adventure may migrate on this device.
+    if (
+      !trial &&
+      !s.trace &&
+      !purseRaw &&
+      !["lost", "won"].includes(s.phase) &&
+      !new URLSearchParams(location.search).has("seed")
+    ) {
+      purse.active = "legacy-" + s.seed;
+      purse.seed = s.seed;
+      s.trace = begin(purse.active, [], false);
+      s.trace.died = s.node > 0 || s.party.some((h) => h.hurt);
+    }
   }
   render();
 } catch {
@@ -1832,6 +2023,16 @@ main.onpointerdown = (e) => {
   tapPoint = undefined;
   if (drag || busy) return;
   const target = document.elementFromPoint(e.clientX, e.clientY);
+  const treeBack = target?.closest<HTMLElement>(".treeBar button");
+  if (treeBack) {
+    tapPoint = {
+      id: e.pointerId,
+      target: treeBack,
+      x: e.clientX,
+      y: e.clientY,
+    };
+    return;
+  }
   let el = target?.closest<HTMLElement>(".ready .pawn[data-act]");
   // Overlapping hit boxes must not let the selected sprite capture its neighbour.
   if (el) {

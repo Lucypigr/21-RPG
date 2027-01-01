@@ -1,3 +1,4 @@
+import { begin, payout } from "../src/core/eternal";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { start, act, score, minimum, restore, type Run } from "../src/core/run";
 import { inherit, slots, level, role } from "../src/core/build";
@@ -27,6 +28,8 @@ for (let plan = 0; plan < 6; plan++) {
       rank,
       earned: [0, 8, 28][rank],
     });
+    const trace = process.env.ECONOMY;
+    if (trace) s.trace = begin("sim", [], true);
     const reached = new Set<number>();
     let turns = 0,
       time = 0,
@@ -146,12 +149,22 @@ for (let plan = 0; plan < 6; plan++) {
           reached.add(step);
           stages[step].push(s.node - Number(s.node >= 4));
         }
+      if (
+        trace &&
+        seed % 2 &&
+        !s.trace!.worked &&
+        team().length &&
+        s.trace!.carrier !== team()[0].id
+      )
+        play("carrier", team()[0].id);
       play("go");
       if (s.phase !== "fight") continue;
       if (seed === 1) s = restore(JSON.stringify(s));
       const b = battle(s);
       while (!b.end) tick(b);
       assert(finish(s, b));
+      if (trace && b.node === 4)
+        console.log("FOREST", plan, seed, s.phase, ...payout(s.trace!));
       time += b.time / 20;
       assert(!finish(s, b));
       if (seed === 1) {
@@ -167,6 +180,17 @@ for (let plan = 0; plan < 6; plan++) {
           );
       }
     }
+    if (trace)
+      console.log(
+        "INCOME",
+        plan,
+        seed,
+        s.phase,
+        s.node,
+        Number(s.trace!.died),
+        Number(!!s.trace!.worked),
+        ...payout(s.trace!),
+      );
     if (s.phase === "won") {
       won++;
       lengths.push(Math.round(time));

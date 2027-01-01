@@ -1,3 +1,4 @@
+import { edit, hasNode, validateTrace, type Trace } from "./eternal";
 import {
   embark,
   type Voyage,
@@ -172,6 +173,7 @@ export type Hero = {
 };
 function extension(seed: number) {
   return {
+    trace: undefined as Trace | undefined,
     careerVersion: 1,
     field: formation(),
     gold: 4,
@@ -281,7 +283,17 @@ function join(s: Run, h: Hero) {
 }
 export const rank = (id: number) => ((id % 13) + 1) as Rank;
 export const score = (s: Run) => points(s.hand.map(rank));
+function reveal(s: Run, n: number) {
+  if (s.deck.length < n) {
+    const top = s.deck;
+    s.deck = s.discard;
+    s.discard = [];
+    shuffle(s);
+    s.deck.push(...top);
+  }
+}
 function draw(s: Run) {
+  if (s.trace?.seen) s.trace.seen--;
   if (!s.deck.length) {
     s.deck = s.discard;
     s.discard = [];
@@ -290,6 +302,16 @@ function draw(s: Run) {
   s.hand.push(s.deck.pop()!);
 }
 function settle(s: Run) {
+  const e = s.trace;
+  const near = e && hasNode(s, 7) && score(s) === 22 && e.round >= e.nearAt;
+  if (e) {
+    e.pending = false;
+    e.seen = 0;
+    if (near) {
+      s.shards++;
+      e.nearAt = e.round + 3;
+    }
+  }
   s.hands++;
   const result = outcome(s.hand.map(rank));
   const ok = result === "summon" || result === "choice";
@@ -325,9 +347,9 @@ function settle(s: Run) {
       q,
       result === "choice"
         ? 3
-        : !pity && score(s) === 18 && hasRelic(s, 0)
-          ? 2
-          : 1,
+        : 1 +
+            Number(!pity && score(s) === 18 && hasRelic(s, 0)) +
+            Number(!pity && s.hand.length >= 5 && hasNode(s, 9)),
     );
     if (
       !pity &&
@@ -335,6 +357,7 @@ function settle(s: Run) {
     )
       for (const hero of s.offers) hero.spark = true;
   }
+  if (near) s.note += " · 差一點 碎片 +1";
   if (cup || (result === "shard" && hasRelic(s, 6))) s.note += " · 遺物碎片 +1";
   s.note += " · 注 " + s.stake + " 金";
   s.discard.push(...s.hand);
@@ -359,10 +382,87 @@ export function act(
   y = 0,
   approved = false,
 ): boolean {
+  const e = s.trace;
+  if (e?.edit && s.phase === "map") {
+    if (a !== "imprint" || !edit(s, x, y)) return false;
+    if (x === 1) {
+      shuffle(s);
+    }
+    return true;
+  }
+  if (
+    a === "carrier" &&
+    e?.enabled &&
+    s.phase === "map" &&
+    s.party.some((h) => h.id === x)
+  ) {
+    e.carrier = e.carrier === x ? 0 : x;
+    s.rev++;
+    return true;
+  }
   if (s.phase === "hand") {
-    if (a === "draw") draw(s);
-    else if (a !== "stand") return false;
-    if (a === "stand" || score(s) >= 21) settle(s);
+    if (e?.pending) {
+      if (
+        a === "undoBust" &&
+        !e.modified &&
+        e.undos < 1 + Number(hasNode(s, 8))
+      ) {
+        e.pending = false;
+        e.modified = true;
+        e.undos++;
+        s.discard.push(s.hand.pop()!);
+      } else if (a === "acceptBust") settle(s);
+      else return false;
+    } else if (a === "peek" && e && hasNode(s, 0) && e.round >= e.peekAt) {
+      e.seen = hasNode(s, 1) ? 2 : 1;
+      reveal(s, e.seen);
+      e.peekAt = e.round + (hasNode(s, 4) ? 2 : 3);
+    } else if (
+      a === "skipTop" &&
+      e?.seen &&
+      !e.modified &&
+      hasNode(s, 2) &&
+      s.gold >= 2
+    ) {
+      s.gold -= 2;
+      s.discard.push(s.deck.pop()!);
+      e.seen--;
+      e.modified = true;
+    } else if (
+      a === "flipTop" &&
+      e?.seen === 2 &&
+      !e.modified &&
+      hasNode(s, 3)
+    ) {
+      const i = s.deck.length - 1;
+      [s.deck[i], s.deck[i - 1]] = [s.deck[i - 1], s.deck[i]];
+      e.modified = true;
+    } else {
+      if (
+        a === "replaceCard" &&
+        e &&
+        hasNode(s, 5) &&
+        !e.modified &&
+        e.round >= e.replaceAt &&
+        score(s) < 21
+      ) {
+        const removed = s.hand.pop()!;
+        draw(s);
+        s.discard.push(removed);
+        e.modified = true;
+        e.replaceAt = e.round + 3;
+      } else if (a === "draw") draw(s);
+      else if (a !== "stand") return false;
+      if (
+        score(s) > 21 &&
+        e &&
+        !e.modified &&
+        hasNode(s, 6) &&
+        e.undos < 1 + Number(hasNode(s, 8))
+      )
+        e.pending = true;
+      else if (a === "stand" || score(s) >= 21) settle(s);
+    }
   } else if (s.phase === "offer" && a === "pick" && s.offers[x]) {
     const h = s.offers[x];
     join(s, h);
@@ -398,6 +498,10 @@ export function act(
         s.gold -= x;
         s.stake = x;
         s.draws++;
+        if (e) {
+          e.modified = false;
+          e.seen = 0;
+        }
         s.phase = "hand";
         draw(s);
         draw(s);
@@ -625,6 +729,12 @@ export function restore(raw: string): Run {
     ![s.gold, s.shards, s.stake, s.hands, s.rev, s.serial, s.node].every(
       valid,
     ) ||
+    !validateTrace(s) ||
+    (s.trace &&
+      s.phase === "hand" &&
+      (s.trace.pending
+        ? score(s) <= 21 || points(s.hand.slice(0, -1).map(rank)) >= 21
+        : score(s) >= 21)) ||
     !validVoyage(s, cards) ||
     cards.some((c) => !valid(c) || c >= 52) ||
     ![3, equipment.length].includes(s.gear.length) ||

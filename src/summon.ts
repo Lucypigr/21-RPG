@@ -39,7 +39,15 @@ export function present(cmd: string, s: Run, previous: number) {
     ? s.hand
     : s.discard.slice(-(deal ? 2 : previous + 1));
   const total = points(ids.map(rank));
-  const kind = hero ? "hero" : total === 21 ? "21" : total > 21 ? "bust" : null;
+  const kind = s.trace?.pending
+    ? null
+    : hero
+      ? "hero"
+      : total === 21
+        ? "21"
+        : total > 21
+          ? "bust"
+          : null;
   const field = document.querySelector<HTMLElement>(".board .field")!;
   const overlay = document.createElement("div");
   overlay.className = "summonFX " + (kind || "");

@@ -45,7 +45,7 @@ try {
       ),
     );
   };
-  await p.goto(url);
+  await p.goto(url + "?seed=1");
   async function load(n, weak = false) {
     const s = JSON.parse(
       readFileSync(process.env.SNAP + "/1-" + n + ".json", "utf8"),
@@ -58,6 +58,7 @@ try {
       [key, s],
     );
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
     assert.equal((await state()).node, n);
   }
@@ -78,6 +79,7 @@ try {
       await p.locator("[data-act=wager]").waitFor();
       const saved = await state();
       await p.reload();
+      await tap("playMenu");
       await tap("continue");
       assert.deepEqual(await state(), saved);
       await tap("routeMap");

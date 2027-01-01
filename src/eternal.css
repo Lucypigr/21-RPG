@@ -1,0 +1,315 @@
+.sig {
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  vertical-align: middle;
+  color: #93f3ea;
+  pointer-events: none;
+}
+.skyTree,
+.veil {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #080e21;
+  isolation: isolate;
+}
+.skyTree:before,
+.engrave:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(#08112ac9, #11112af0 58%, #120d23a6),
+    url(/art/view2.png) center bottom / cover;
+  image-rendering: pixelated;
+}
+.skyTree:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 72%, #4ca7b42b, transparent 56%),
+    radial-gradient(circle, #d4ffcbb0 1px, transparent 1.5px) 10px 6px/129px
+      157px,
+    radial-gradient(circle, #bac8ea61 0.9px, transparent 1.4px) 17px 2px/59px
+      73px;
+}
+.treeBar {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  background: linear-gradient(#080d20, transparent);
+  pointer-events: none;
+}
+.treeBar button {
+  pointer-events: auto;
+  font-size: 18px;
+  color: #f7da8e;
+}
+.treeBar b {
+  color: #ffebae;
+  font:
+    bold 20px Georgia,
+    serif;
+}
+.pan {
+  position: absolute;
+  inset: 44px 0 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+}
+.branches {
+  position: absolute;
+  width: 360px;
+  height: 490px;
+  left: 50%;
+  top: 50%;
+  margin: -245px -180px;
+  transform-origin: center;
+  will-change: transform;
+}
+.thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  filter: drop-shadow(0 1px 3px #100812);
+}
+body main .skyTree .pan button.mark[data-act] {
+  position: absolute;
+  width: 41px;
+  height: 41px;
+  min-height: 0;
+  margin: -20.5px;
+  padding: 0;
+  background: #161932 !important;
+  border: 2px solid #97784c;
+  border-image: none;
+  box-shadow:
+    0 0 0 3px #0f0f1c,
+    inset 0 0 0 3px #282b45 !important;
+  transform: rotate(45deg);
+  border-radius: 6px;
+  overflow: visible;
+}
+.mark .sig {
+  transform: rotate(-45deg);
+  width: 27px;
+  height: 27px;
+  color: var(--tone);
+  opacity: 0.74;
+}
+body main .skyTree .pan button.mark.lit[data-act] {
+  background: #333551 !important;
+  border-color: #ffdf90;
+  box-shadow:
+    inset 0 0 10px var(--tone),
+    0 0 19px var(--tone) !important;
+}
+.mark.lit .sig {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px var(--tone));
+}
+.mark:active .sig {
+  scale: 1.16;
+}
+.veil {
+  z-index: 80;
+  background: #050619ca;
+  display: grid;
+  place-items: center;
+}
+.jewel,
+.income {
+  border-image: var(--window);
+  color: #ffe2a1;
+  text-align: center;
+  padding: 28px 22px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.jewel {
+  width: min(88%, 340px);
+  background: #141b24;
+  box-shadow: 0 0 80px #83ffd51a;
+}
+.jewel p,
+.income small {
+  color: #efe7d4;
+}
+.jewel button {
+  width: 100%;
+}
+.jewel > .sig {
+  width: 54px;
+  height: 54px;
+  filter: drop-shadow(0 0 14px #66ffe7);
+}
+.intro {
+  background: radial-gradient(ellipse at center, #203949cc, #080519f5);
+}
+.intro .jewel {
+  animation: etRise 0.48s ease-out;
+}
+.intro .sig {
+  animation: etStar 1.25s ease-out;
+}
+@keyframes etRise {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+@keyframes etStar {
+  0% {
+    transform: scale(0.25) rotate(-60deg);
+  }
+  45% {
+    transform: scale(1.3);
+    filter: drop-shadow(0 0 21px #fff) brightness(2.5);
+  }
+}
+.income {
+  padding: 12px;
+  gap: 4px;
+  border-image: var(--well);
+}
+.income small {
+  font-size: 13px;
+}
+.board .scene {
+  position: relative;
+}
+.trickRail {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+}
+.tricks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: auto;
+  position: relative;
+  background: #090e1cf2;
+  padding: 3px;
+  border-radius: 6px;
+}
+body main .tricks button[data-act] {
+  min-width: 42px;
+  width: auto;
+  font-size: 13px;
+  padding: 3px 8px;
+  min-height: 42px;
+  gap: 3px;
+}
+.tricks .sig {
+  width: 18px;
+  height: 18px;
+}
+.tricks span {
+  font-size: 12px;
+}
+.peek {
+  position: absolute;
+  bottom: 100%;
+  padding: 4px 16px;
+  background: #090e1cf2;
+  color: #ffedaf;
+  white-space: nowrap;
+  border-radius: 6px 6px 0 0;
+}
+.engrave {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: calc(16px + env(safe-area-inset-top)) 10px
+    calc(20px + env(safe-area-inset-bottom));
+  text-align: center;
+  gap: 10px;
+}
+.engrave > div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.engrave .deckGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  overflow: auto;
+  max-height: 52svh;
+  align-content: start;
+}
+body main .engrave button[data-act] {
+  padding: 4px 7px;
+  font-size: 15px;
+  min-height: 43px;
+  min-width: 38px;
+  width: auto;
+  flex: 1;
+}
+body main .engrave .deckGrid button[data-act] {
+  padding: 0;
+  font-size: 15px;
+  border-image: var(--well);
+}
+body main .engrave .deckGrid button.primary[data-act] {
+  border-image: var(--raised);
+  color: var(--teal);
+}
+body main .engrave button.primary:after {
+  display: none;
+}
+.engrave h2,
+.engrave p {
+  color: #ffdc90;
+}
+@media (max-height: 650px) {
+  .engrave .deckGrid {
+    max-height: 42svh;
+  }
+  .home footer .back {
+    min-height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro .jewel,
+  .intro .sig {
+    animation: none;
+  }
+}
+
+body main .engrave > div:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+body main .engrave > div:first-of-type button {
+  min-height: 38px;
+}
+body main .tricks button[data-act] {
+  font-size: 12px;
+  padding: 2px 6px;
+}
+body main .trickRail .tricks button[data-act] {
+  border-image: var(--raised);
+}
+body main .trickRail .tricks button:disabled {
+  opacity: 0.72;
+}

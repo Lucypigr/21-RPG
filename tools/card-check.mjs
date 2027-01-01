@@ -45,7 +45,7 @@ try {
       .locator('[data-act="' + a + '"]')
       .first()
       .tap();
-  await p.goto("http://127.0.0.1:4173/?seed=2");
+  await p.goto((process.argv[2] || "http://127.0.0.1:4173/") + "?seed=2");
   await tap("new");
   await tap("start:0");
   await tap("wager");
@@ -65,6 +65,7 @@ try {
   ]) {
     const s = {
       ...original,
+      trace: undefined, // Legacy render fixture includes hands already above 21.
       hand: ids,
       deck: [...original.deck, ...original.hand].filter(
         (v) => !ids.includes(v),
@@ -75,6 +76,7 @@ try {
       [key, s],
     );
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
     await p.waitForFunction(
       () =>

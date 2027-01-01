@@ -54,7 +54,7 @@ export function stats(s: Run, h: Hero) {
     ) + (gear.includes(1) ? 45 : 0);
   return {
     max: hp,
-    atk: a,
+    atk: s.trace?.carrier === h.id ? Math.floor(a * 0.85) : a,
     armor: [8, 1, 4, 14, 3][r] + (gear.includes(10) ? 18 : 0),
     resist: [3, 12, 5, 7, 10][r] + (gear.includes(7) ? 18 : 0),
     crit: has(h, 22)
@@ -196,6 +196,7 @@ export function battle(s: Run) {
     time: 0,
     end: "" as "" | "win" | "loss",
     events: [] as Event[],
+    fallen: false,
     history: [] as Event[],
     seed: s.seed,
     rng: (s.seed ^ Math.imul(s.node + 1, 0x9e3779b1)) >>> 0,
@@ -253,6 +254,7 @@ export function tick(b: Fight) {
     v.shield -= absorbed;
     const amount = Math.min(v.hp, n - absorbed);
     v.hp -= amount;
+    if (v.id > 0 && !v.hp) b.fallen = true;
     v.taken += amount;
     u.dealt += amount;
     if (amount) emit(u, v, amount, "−" + amount, why, spiritOwner);
@@ -768,6 +770,19 @@ export function finish(s: Run, b: Fight) {
     return false;
   s.replay = JSON.stringify({ ...s, replay: "", summary: "", log: "" });
   const team = b.units.filter((u) => u.id > 0);
+  const e = s.trace;
+  if (e && b.time > 0) {
+    e.round++;
+    e.died ||= b.fallen || team.some((u) => !u.hp || u.revived);
+    if (team.some((u) => u.id === e.carrier && u.dealt > 0))
+      e.worked = e.carrier;
+    if (b.end === "win") {
+      e.progress += fork(s)
+        ? 1 + area(s) + (boss(s) ? 3 : elite(s, s.voyage!.side) ? 1 : 0)
+        : 1 + Number(s.node === 4 && s.guarded);
+      if (s.node === 4 && s.voyage && e.skills.includes(14)) e.edit = true;
+    }
+  }
   const leader = team.slice().sort((a, b) => b.dealt - a.dealt)[0];
   const cause = b.history.filter((e) => e.value > 0 && e.to > 0).pop();
   s.log =

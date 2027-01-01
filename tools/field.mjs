@@ -82,6 +82,7 @@ for (const engine of [chromium, webkit]) {
     const old = readFileSync("tests/saves/goal2-eight.json", "utf8");
     await page.evaluate(([k, s]) => localStorage.setItem(k, s), [key, old]);
     await page.reload();
+    await tap("playMenu");
     await tap("continue");
     await shot("eight");
     const before = await state();
@@ -125,6 +126,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(moved.slots.filter((x) => x > 0).length, 8);
     assert.notDeepEqual(moved.field, swapped.field);
     await page.reload();
+    await tap("playMenu");
     await tap("continue");
     assert.deepEqual(await state(), moved);
     await tap("fire");

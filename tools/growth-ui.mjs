@@ -55,8 +55,7 @@ try {
   };
   await p.goto(base + "?seed=261");
   await tap("new");
-  await open();
-  assert(await el("upgrade:1").isDisabled());
+  assert.equal(await p.locator(".growth").count(), 0);
   await tap("start:0", "wager", "deal", "draw");
   await el("pick:0").waitFor();
   const offers = (await state()).offers;
@@ -72,6 +71,7 @@ try {
   await snap("hero");
   const old = JSON.parse(readFileSync("tests/saves/goal2-eight.json"));
   await inject(old);
+  await tap("playMenu");
   await tap("continue", "team", "lock:1");
   const migrated = await state();
   assert.deepEqual(await state("-before-growth"), old);
@@ -79,11 +79,13 @@ try {
   assert.deepEqual(migrated.gear, old.gear);
   assert.deepEqual(migrated.streams, old.streams);
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   assert.deepEqual(await state(), migrated);
   const final = JSON.parse(readFileSync(process.env.SNAP + "/1-32.json"));
   assert.deepEqual(final.growth, { version: 1, rank: 0, earned: 8 });
   await inject(final);
+  await tap("playMenu");
   await tap("continue", "road:0", "take:0", "go");
   await p.waitForSelector("#arena canvas");
   await tap("speed", "speed");
@@ -115,7 +117,7 @@ try {
   assert.deepEqual(bought.party, paid.party);
   assert.equal(bought.shards, paid.shards);
   await p.reload();
-  await tap("new", "start:1", "wager", "deal", "draw");
+  await tap("playMenu", "new", "start:1", "wager", "deal", "draw");
   await el("pick:0").waitFor();
   assert((await state()).offers.every((h) => h.xp === 25));
   await snap("rank2");
@@ -126,6 +128,7 @@ try {
   const fixture = await state();
   fixture.growth.earned = 28;
   await inject(fixture);
+  await tap("playMenu");
   await tap("continue", "team");
   await open();
   await tap("upgrade:2");
@@ -137,7 +140,7 @@ try {
   await snap("maximum");
   assert.equal(await p.locator("[data-act^='upgrade:']").count(), 0);
   await p.reload();
-  await tap("new", "start:2", "wager", "deal", "draw");
+  await tap("playMenu", "new", "start:2", "wager", "deal", "draw");
   await el("pick:0").waitFor();
   assert((await state()).offers.every((h) => h.xp === 60 && h.initial === 60));
   assert.deepEqual(errors, []);

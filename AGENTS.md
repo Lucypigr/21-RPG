@@ -64,3 +64,7 @@
 ## 0.7.2 自由布陣
 - 只有上陣者參與佔位。新英雄上陣用 freeSpawn 解決提示點衝突，不准因空欄而拒絕玩家落點。0.7.4 起布陣與戰鬥共用正方形戰鬥空間及 core/field 的 axis、radius、combatDistance，射程由 attackRange 提供。不得加入僅供顯示的角色推移或雷達。
 - 回歸 tests/field.test.ts、tests/range.test.ts、tools/field.mjs、tools/free-field.mjs chromium 與 webkit。要覆蓋點選不換位、拖放換位、取消、留選、重開、空欄、新增成員與戰鬥判定。WebKit 點「完成」後不得穿透至編隊。
+
+## 0.8.0 永痕
+- 永痕錢包和冒險分開，沿用 exclusive、雙版本比對及交易恢復。只在真正終局 finish 成功時 claim。禁止從冒險存檔導入錢包或未消耗資格。首局不展示永痕。新內容繼續改進非 AI 美術和手機操作，不預建英雄或地圖永痕頁。
+- 規則回歸 tests/eternal.test.ts、ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12。另跑 tools/eternal-earn.mjs 及 tools/eternal-ui.mjs，參數為引擎及含尾斜線的網址，隔離測試資料與正常遊玩。

@@ -374,8 +374,19 @@ export function travel(s: Run, cmd: string, x: number, y: number) {
 }
 export function validVoyage(s: Run, cards: number[]) {
   const v = s.voyage;
+  const count = Array(52).fill(1);
+  for (const [, op, id] of s.trace?.changes ?? []) {
+    if (!count[id]) return false;
+    if (op !== 1) count[id]--;
+    const to = change(id, op);
+    if (to >= 0) count[to]++;
+  }
   if (!v)
-    return cards.length === 52 && new Set(cards).size === 52 && s.node <= 5;
+    return (
+      s.node <= 5 &&
+      cards.every((id) => --count[id] >= 0) &&
+      count.every((n) => n === 0)
+    );
   const index = (n: number, max: number) =>
     Number.isInteger(n) && n >= 0 && n < max;
   if (
@@ -401,7 +412,7 @@ export function validVoyage(s: Run, cards: number[]) {
     (!ready(s) && ["fight", "hand", "offer", "lost"].includes(s.phase))
   )
     return false;
-  const count = Array(52).fill(1);
+
   let last = 4;
   for (const [node, k, id] of v.edits) {
     if (
