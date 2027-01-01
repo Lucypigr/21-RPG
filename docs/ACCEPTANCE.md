@@ -451,3 +451,7 @@ WebKit 320×568，無錄影，tools/pace.mjs，讀取戰鬥時鐘大於零到 12
 程式差異核對顯示戰鬥中只為既有頭像容器加品質樣式，未改動畫幀、模擬步長、傷害、速度與戰場繪製。兩輪八人測速差異方向不一致，單人加速有明顯波動。追加兩份靜態包、同一 WebKit 程序、每次新頁面、輪替先後順序的四倍速測量。4195 為舊版，4196 為新版。
 
 八人四倍速各跑四次，逐輪 FPS 及 P95 的中位數，舊版 50.7 / 26.5，新版 50.5 / 35.5。新版平均幀率接近基準，慢幀仍較長。此為短時、雲端模擬的觀察，不能排除四倍速掉幀，待實機複核。原始紀錄與交錯測試腳本列入驗收封包。
+
+交錯單人四倍速各三次，FPS 與 P95 中位數由 52.1 / 24 至 49.3 / 25。保留所有原始數據，無法由這些短樣本推論實機穩定性。公開 Chromium 直接連線出現 net::ERR_CERT_AUTHORITY_INVALID，未停用憑證驗證，改用 WebKit 核對公開網址。Chromium 的操作結果為本地建置。
+
+2027-01-02 台灣發布核對。[程式 0a2cbd4](https://github.com/Lucypigr/21-RPG/commit/0a2cbd44316b3d8777c392ae5f214ee8a2026287) 已推送工作分支。[Pages 04f02de](https://github.com/Lucypigr/21-RPG/commit/04f02dea381077eeb9ce90c8805f6dd1c3d1b140) 經 [Actions 53163070459](https://github.com/Lucypigr/21-RPG/actions/runs/53163070459) 成功發布。[公開站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，version.txt 對應程式提交。WebKit 390×844 公開站新局、舊檔八對六、20 名英雄、15 條轉職說明與圖鑑檢查通過。四倍速模擬偶有慢幀，見驗收紀錄。公開 Chromium 受測試環境憑證信任錯誤限制，iPhone 真機待驗證。main 仍為 574b060。

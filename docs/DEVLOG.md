@@ -146,3 +146,5 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - 以 feat/fatecards-act1 的 6da11d0 為基準。編隊養成直接列能力、普攻、技能、所有特性與存在的主契、刻印。轉職可在選擇前閱讀三路效果與用途，保留動作預覽與確認。
 - 20 名英雄、15 條轉職、41 項特性、10 種命契（含舊版混沌）、24 件裝備已對照戰鬥和養成規則。名稱、邊框與品質標籤同步，窄螢幕直排候選。保留金幣下注、原戰鬥數值、存檔格式。無新增貨幣、圖像或費用。
 - 9 套 94 項測試通過，另跑 Chromium、WebKit 手機模擬、15 路轉職確認與正常速度五站通關。iPhone 真機與主觀閱讀感受待玩家確認。驗收細節見 docs/ACCEPTANCE.md。
+
+2027-01-02 台灣發布核對。[程式 0a2cbd4](https://github.com/Lucypigr/21-RPG/commit/0a2cbd44316b3d8777c392ae5f214ee8a2026287) 已推送工作分支。[Pages 04f02de](https://github.com/Lucypigr/21-RPG/commit/04f02dea381077eeb9ce90c8805f6dd1c3d1b140) 經 [Actions 53163070459](https://github.com/Lucypigr/21-RPG/actions/runs/53163070459) 成功發布。[公開站](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，version.txt 對應程式提交。WebKit 390×844 公開站新局、舊檔八對六、20 名英雄、15 條轉職說明與圖鑑檢查通過。四倍速模擬偶有慢幀，見驗收紀錄。公開 Chromium 受測試環境憑證信任錯誤限制，iPhone 真機待驗證。main 仍為 574b060。
