@@ -39,3 +39,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Dark Ages UI v1.0 — Hypnobius (https://hypnobius.itch.io/dark-ages-ui)
+Used in the game UI under the author's custom game-use license.
+Original art and its modifications are not licensed for redistribution as assets.
+Obtain the original from the author. No NFT, blockchain game or AI dataset use.
