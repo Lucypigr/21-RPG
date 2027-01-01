@@ -28,6 +28,8 @@ try {
             const m = this.getTransform();
             window.poses.push({
               x: m.e,
+              left: m.e + m.a * args[4],
+              right: m.e + m.a * (args[4] + args[6]),
               scale: m.d,
               pose: args.slice(0, 2).join(","),
             });
@@ -63,14 +65,37 @@ try {
     const start = await sample(50);
     assert.equal(start.clock, "行進中");
     const n = mode === "solo" ? 1 : 8;
-    const heroes = (a) => a.poses.filter((x) => x.x < 240);
+    const heroes = (a) => a.poses.filter((x) => x.x < 150);
     assert.equal(heroes(start).length, n);
     await save("start");
     const steps = [start];
     for (let i = 0; i < 20; i++) steps.push(await sample(50));
+    const enemies = mode === "solo" ? 1 : 6;
+    for (const a of steps) {
+      assert.equal(a.poses.length, n + enemies);
+      assert.equal(heroes(a).length, n);
+      assert(
+        a.poses.every(
+          (v) =>
+            Math.min(v.left, v.right) >= 0 && Math.max(v.left, v.right) <= 300,
+        ),
+        JSON.stringify(a.poses),
+      );
+    }
+    assert(
+      steps
+        .at(-1)
+        .poses.some(
+          (v) => v.x >= 150 && v.x < start.poses.find((a) => a.x >= 150).x,
+        ),
+    );
     for (let i = 0; i < n; i++) {
       const row = steps.map((a) => heroes(a)[i]);
-      assert(row.every((v, j) => v.scale === 1 && (!j || v.x >= row[j - 1].x)));
+      assert(
+        row.every(
+          (v, j) => Math.fround(v.scale) === 1 && (!j || v.x >= row[j - 1].x),
+        ),
+      );
       assert.equal(new Set(row.map((v) => v.pose)).size, 8);
     }
     const moved = steps.at(-1);
@@ -85,9 +110,9 @@ try {
     assert((await captured()) === still);
     await tap("pause");
     await tap("speed");
-    for (let i = 0; i < 9; i++) await sample(100);
+    for (let i = 0; i < 2; i++) await sample(80);
     await save("approach");
-    for (let i = 0; i < 8; i++) await sample(100);
+    for (let i = 0; i < 3; i++) await sample(100);
     const fight = await sample(100);
     assert(parseFloat(fight.clock) > 0);
     assert.equal(fight.layers[408], 230);
@@ -104,7 +129,7 @@ try {
     }
     assert(exit);
     await save("exit");
-    const later = await sample(190);
+    const later = await sample(140);
     assert(later.layers[408] > exit.layers[408]);
     assert(later.poses.length > 0 && later.poses.length <= n);
     await save("onward");

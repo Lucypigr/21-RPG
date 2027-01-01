@@ -96,3 +96,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 1～8 人沿佈陣向前走，遠山、林線和近景分層捲動。敵人自前方入鏡，畫面停住後進入自動戰鬥。勝利後存活者再前進，然後顯示原戰報。失敗仍進入原結算。
 - src/stage.ts、tools/fen.mjs、journey.png、tools/march.mjs 和 tools/site-check.mjs。沿用人工作品，未變更核心、存檔、掉落或下一場入口。暫停及倍速涵蓋行進。「減少動態效果」會略過兩段行進。
 - [程式 1c16b2f](https://github.com/Lucypigr/21-RPG/commit/1c16b2f) 推送 feat/fatecards-act1，gh-pages e9f8f5c [發布成功](https://github.com/Lucypigr/21-RPG/actions/runs/53085281690)。[八人試玩](https://lucypigr.github.io/21-RPG/?trial=eight) 已上線，45 檔一致，43 項測試及第一幕通關、重播、存檔隔離通過。WebKit 正式站首次在戰後擷取時頁面關閉，重跑單人及滿編皆通過。WebKit 長幀與 iPhone 實機體驗待確認。
+
+### 2027-01-01 · G02 敵我同框 0.5.9
+
+- 英雄與敵人顯示尺寸一律縮小 20%，第一幀即可看見雙方。開場由 3.9 秒減到 1.4 秒，勝利後由 2.45 秒減到 1.5 秒。保留全隊步行、分層背景和自動接戰。
+- src/stage.ts 調整顯示投影，未更動戰鬥判定、佈陣資料、存檔或素材。tools/march.mjs 增加雙方人數和圖框範圍斷言。Canvas 轉換矩陣有浮點尾差，步態和影僕測試依單精度比較相同比例。

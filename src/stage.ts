@@ -54,14 +54,16 @@ export function stage(
     shock = -1000,
     lastSound = -1000;
   // Match each actor pixel to one raster cell. Keep text at 2× resolution.
-  const g = surface(240, 300, true);
-  g.scale(0.5, 0.5);
+  const pixel = 1.6;
+  const snap = (v: number) => round(v / pixel) * pixel;
+  const g = surface(300, 375, true);
+  g.scale(1 / pixel, 1 / pixel);
   const captions = document.createElement("div");
   captions.className = "captions";
   const actors = b.units.map((u) => {
     const x = (u.x + 20) / 1.5,
       y = u.y;
-    const scale = u.k === 9 ? 2.7 : 2;
+    const scale = pixel * (u.k === 9 ? 1.35 : 1);
     return {
       u,
       x,
@@ -108,7 +110,7 @@ export function stage(
     const active = actors.filter((a) => a.u.hp);
     for (const a of active) {
       const u = a.u;
-      a.dx = clamp((u.x + 20) / 1.5, 56, 424);
+      a.dx = clamp(240 + ((u.x + 20) / 1.5 - 240) * 0.8, 88, 380);
       a.dy = clamp(239 + (u.y - 128) * 0.69, 239, 533);
     }
     // Inverse mass is lower for a standing combatant than a runner.
@@ -131,20 +133,24 @@ export function stage(
           c.dy -= h * y * k * (1 - m);
         }
         for (const q of active) {
-          q.dx = clamp(q.dx, 53, 427);
+          q.dx = clamp(q.dx, 88, 380);
           q.dy = clamp(q.dy, 231, 539);
         }
       }
   }
   block();
   // Travel belongs to presentation. Never tick combat before the camera stops.
-  const allies = actors.filter((a) => a.u.id > 0);
-  const lead = clamp(Math.min(...allies.map((a) => a.dx)) - 42, 0, 78);
-  const approachMs = reduce ? 0 : 3900;
-  const onwardMs = reduce ? 0 : 2450;
+  // Leave space for both silhouettes at the starting edges. Enemies are
+  // stationary in world space, so the approach pan is limited by that gutter.
+  const lead = 40,
+    pan = 20,
+    encounter = 230,
+    departure = 64;
+  const approachMs = reduce ? 0 : 1400;
+  const onwardMs = reduce ? 0 : 1500;
   let marching = approachMs,
     onward = 0,
-    camera = reduce ? 230 : 0;
+    camera = reduce ? encounter : encounter - pan;
   const walking = () => marching > 0 || onward > 0;
   for (const a of actors) {
     a.x = a.dx;
@@ -152,20 +158,20 @@ export function stage(
   }
   function travelPose(a: Actor) {
     const hero = a.u.id > 0;
-    const remaining = 1 - camera / 230;
+    const remaining = (encounter - camera) / pan;
     // Track the survivors as the rear catches up, keeping the vanguard in view.
     const offset = onward
-      ? (258 - a.x) * 0.36 * ((camera - 230) / 145)
+      ? (258 - a.x) * 0.36 * ((camera - encounter) / departure)
       : hero
         ? -lead * remaining
-        : 460 * remaining;
-    a.px = round((a.x + offset) / 2) * 2;
-    a.py = round(a.y / 2) * 2;
+        : 2 * pan * remaining;
+    a.px = snap(a.x + offset);
+    a.py = snap(a.y);
     a.z = side(a.u);
     if (hero) {
       // Anchor the gait to distance over the ground, including camera motion.
       a.step = camera * 2 + offset + lead + (a.u.id % 5) * 14;
-      a.pose = 8 + (Math.floor(a.step / 9) % 8);
+      a.pose = 8 + (Math.floor(a.step / 6) % 8);
     } else {
       a.pose = Math.floor(now / 124 + a.u.k) % 8;
     }
@@ -274,7 +280,7 @@ export function stage(
           : a.u.id < 0
             ? "#fff1bf"
             : "#ffac8c",
-      scale: dot ? 0.65 : special ? 1.1 : 0.95,
+      scale: (dot ? 0.65 : special ? 1.1 : 0.95) * 0.8,
       dir: source.z,
       crit,
       x,
@@ -376,8 +382,8 @@ export function stage(
       const slot = lanes.length ? clamp((a.y - target.y) * 0.37, -42, 42) : 0;
       y += (target.y + slot - y) * arc * 0.94 * travel;
     }
-    a.px = round(clamp(x, 30, 450) / 2) * 2;
-    a.py = round(y / 2) * 2;
+    a.px = snap(clamp(x, 46, 434));
+    a.py = snap(y);
   }
   async function start() {
     const [im, hitsheet, bolts, bg] = await Promise.all([
@@ -477,7 +483,7 @@ export function stage(
         lastColumn = column;
         landscape.drawImage(
           bg,
-          round(41 + (column - 230) * 0.075),
+          round(41 + (column - encounter) * 0.075),
           0,
           240,
           300,
@@ -572,7 +578,7 @@ export function stage(
                   : [33, (now % 870) / 870];
           g.save();
           g.translate(round(x), round(y));
-          const zoom = 1.5;
+          const zoom = 0.75 * pixel;
           g.scale(-facing * zoom, zoom);
           g.drawImage(
             hitsheet,
@@ -745,7 +751,10 @@ export function stage(
             marching -= travel;
             const t = 1 - marching / approachMs;
             // Brake over the final fifth as the party sights the encounter.
-            camera = (230 * (t < 0.8 ? t : 0.9 - 2.5 * (1 - t) ** 2)) / 0.9;
+            camera =
+              encounter -
+              pan +
+              (pan * (t < 0.8 ? t : 0.9 - 2.5 * (1 - t) ** 2)) / 0.9;
             if (!marching) banner();
           }
           rest += dt * speed - travel;
@@ -758,7 +767,8 @@ export function stage(
           const starting = !onward;
           onward = Math.min(onwardMs, now - end - 670);
           const t = onward / onwardMs;
-          camera = 230 + (145 * (t < 0.2 ? 2.5 * t * t : t - 0.1)) / 0.9;
+          camera =
+            encounter + (departure * (t < 0.2 ? 2.5 * t * t : t - 0.1)) / 0.9;
           if (starting) banner();
         }
         for (const a of actors) update(a, dt * speed);

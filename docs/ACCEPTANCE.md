@@ -319,3 +319,10 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
 - tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 56.3、52.7 FPS，P95 17、33 ms。WebKit 320×568 平均 35.7、22.9 FPS，P95 55、116 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。
 - 正式站 gh-pages e9f8f5c，程式 1c16b2f，Actions 53085281690 成功。45/45 檔案一致。tools/site-check.mjs 確認 index-CS3csxgD.js 及 journey.png 等圖集。node tools/march.mjs https://lucypigr.github.io/21-RPG/ webkit 首次擷取再出發時遇到 Target page, context or browser has been closed，原因未明。原命令重跑，滿編與單人皆通過。另檢視 Chromium 390×844 全程 1× 八對六試玩錄影，戰報平均 55.8 FPS、P95 17 ms，包含開場至戰鬥結束，未含勝利後行進。
+
+### 2027-01-01 · 0.5.9
+
+- npm run check、npm test（5 套 43 項）、npm run build、node tools/art-check.mjs（1,200 格）通過。node tools/march.mjs 在 390×844 單人及滿編檢查開場第一秒 21 個取樣，雙方共 2 或 14 個圖框均在水平畫面內。第一秒遠中近景分別移動 1、5、16 像素，步行八格、暫停、倍速、遇敵停止和勝利前進通過。
+- 原步態測試曾因矩陣回傳 1.0000000149011612 而非 1 失敗。以 Math.fround 統一矩陣的單精度後重測，仍要求一個圖素對應一個畫布像素。影僕命中同步確認 6、7、8、9 秒。
+- tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
+- tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 53.5、34.6 FPS，P95 33、83 ms。WebKit 320×568 平均 15.4、10.3 FPS，P95 229、284 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。

@@ -42,7 +42,7 @@ try {
           im instanceof HTMLImageElement &&
           im.width === 512 &&
           y >= 32 * 64 &&
-          Math.abs(this.getTransform().a) === 0.75
+          Math.fround(Math.abs(this.getTransform().a)) === 0.75
         ) {
           const pose = y / 64;
           if (pose >= 0) {
