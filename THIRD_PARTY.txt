@@ -56,3 +56,14 @@ Obtain the original from the author. No NFT, blockchain game or AI dataset use.
 - ChrisPpop, [Skull Enemy](https://chrisppop.itch.io/skeleton-head), CC0；使用 32x32 Idle sprite sheet。
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativecommons.org/publicdomain/zero/1.0/
 52 張牌面、紋章背與六組特效沿用原 PNG 位元組。改為原生像素裁切，動態染色、縮放及合成，英雄改用本作 party 圖集。沿用預覽 Web Audio 短音與演出邏輯。未使用舊版 Caz Wolf 牌面、預覽角色、AI 圖片或音樂。
+
+Five Realms (0.7.0) - art/adversaries, land1-4, view1-4. CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Luis Zuno (Ansimuz), Legacy Collection / Gothicvania
+https://ansimuz.itch.io/gothicvania-patreon-collection
+LuizMelo, Monsters Creatures Fantasy, Monsters Creatures Fantasy 2, EVil Wizard 2
+https://luizmelo.itch.io/monsters-creatures-fantasy
+https://luizmelo.itch.io/monsters-creatures-fantasy-2
+https://luizmelo.itch.io/evil-wizard-2
+Cropped, aligned, resampled animation frames, composed layers and adjusted color.
+Original relic motifs and procedural environmental effects by this project.
