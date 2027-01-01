@@ -123,3 +123,9 @@
 
 程式 49bcce5、gh-pages cd2c90a、Actions 53090853992。https://lucypigr.github.io/21-RPG/ 已核對 45 個公開檔案及 WebKit 新局、舊檔與八人戰。後續文件提交不改部署版本。
 WebKit 320×568 有單次瀏覽器中斷，重跑通過，後續優先檢查 iPhone 長幀和穩定性。
+
+## G02 0.6.2 · 2027-01-01
+
+接續 feat/fatecards-act1 897b837，公開基準 49bcce5。從齒輪調整動效與配樂。新旅程選燼刃，點英雄查看射程，抽牌後進入編隊養成，完成承襲再查看三條路線。一般旅程沿用 fatecards-act1-v1 與既有備份，另存 fc-muted、fc-volume、fc-preferences-v1。?trial=eight 和 ?trial=solo 隔離於記憶體，不寫入一般旅程。
+
+在 npm run preview 的 4173 埠，用 NORMAL=1 node tools/career.mjs 重現五站。node tools/gallery.mjs ship http://127.0.0.1:4173/ chromium 320,390,430,568,844,1280 檢視畫面。node tools/feedback.mjs chromium 核對十五路，node tools/endurance.mjs 查重播。效能命令與限制見 docs/ACCEPTANCE.md。維持 G02 和 main 原狀，不啟動 G03。後續優先用實機複查手勢區、旋轉、來電後聲音、八人快轉與實際手感，每個 Goal 同步改善美術。

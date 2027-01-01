@@ -38,3 +38,7 @@
 ## G02 職業進階 0.6.1
 
 保留原英雄 k 與實例 id。src/core/career.ts 管理三名起始、逐站解鎖與同系三路。不得把進階職業重新混入一般召喚池，也不能以品質限制轉職。遷移須保留舊候選、低等進階英雄、path 及承襲紀錄。以 tests/career.test.ts、node tools/career.mjs 與 node_modules/.bin/vite-node tools/career-matrix.ts 核對。每個 Goal 均需同步提升相關美術並比較同場景效能，手機模擬與真機分列。不得進入未授權里程碑。
+
+## G02 0.6.2 · 後續 Goal 的驗收
+
+保持額外費用為零、禁用生成圖及衍生品。每個 Goal 交付功能時同步改進實際使用畫面，保留同場景前後對照及手機操作證據。沿用 src/expedition.css、src/preferences.ts 和 src/sound.ts，禁止將個人偏好寫入 Run 或影響可重播戰鬥。動效與強閃必須能關閉。新增互動要測小螢幕、安全區、鍵鼠、觸控、橫向與返回。tools/gallery.mjs 查畫面，tools/feedback.mjs 查設定／路線／重試，tools/pace.mjs 在無錄影及無其他高負載工作下分開測速。記錄裝置與限制，瀏覽器模擬不能代替真機。

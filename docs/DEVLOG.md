@@ -118,3 +118,9 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 [程式 49bcce5](https://github.com/Lucypigr/21-RPG/commit/49bcce5636647bb19a6fe9bee09efa6f75d0e5f3) 已推送工作分支。[Pages cd2c90a](https://github.com/Lucypigr/21-RPG/commit/cd2c90ae91745439a78ef2e70deae7bdc4eef6b0) 經 [Actions 53090853992](https://github.com/Lucypigr/21-RPG/actions/runs/53090853992) 發布成功。[公開試玩](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致，WebKit 新局、舊檔轉職覺醒、重載與八對六戰鬥通過。
 
 最終版追測八人 Chromium 58.1 FPS／P95 17 ms，WebKit 舊版 40.2／52 至新版 37.4／57。WebKit 一次中途關閉後重跑通過，原因未明。完整紀錄與限制見 docs/ACCEPTANCE.md。
+
+### 2027-01-01 · G02 0.6.2 月下旅團
+
+- 工作分支 feat/fatecards-act1。統一標題、選角、召喚、養成、佈陣、旅站及結算畫面。增加射程圈、危險與低血提示、暴擊粒子、戰報比例條和窄橫向指令區。保留既有角色、機率、成長、裝備、存檔與 20 Hz 戰鬥。
+- 齒輪提供音量、音效、原創配樂、觸覺、震屏及減少動態。一般遊戲記住偏好。無震動 API 時顯示限制。試玩入口採隔離儲存。
+- 驗收包含正常速度五站、十五路確認、八人戰、戰敗重開、重載、承襲競爭與 14 場連續測試。64 項測試通過。實機 Safari、觸覺、主觀美術及手感仍待玩家確認。額外支出 NT$0。

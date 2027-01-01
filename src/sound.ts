@@ -1,16 +1,101 @@
 import { storage } from "./trial";
+import { prefs } from "./preferences";
+export let volume = Number(storage.getItem("fc-volume") ?? 70);
+if (!Number.isFinite(volume) || volume < 10 || volume > 100) volume = 70;
+export function adjust(percent: number) {
+  volume = Math.max(10, Math.min(100, percent));
+  syncAudio();
+  try {
+    storage.setItem("fc-volume", String(volume));
+  } catch {}
+}
+let bus: GainNode, music: GainNode;
+let timer = 0,
+  beat = 0,
+  voices = 0,
+  previous = -1;
+// Quiet original plucked accompaniment. A single timer, no sound before a gesture.
+function pluck() {
+  if (
+    !audio ||
+    audio.state !== "running" ||
+    document.hidden ||
+    !prefs.music ||
+    muted
+  )
+    return;
+  const root = [48, 45, 41, 43][Math.floor(beat / 8) % 4];
+  const minor = root === 45;
+  const offset = [-12, 7, 12, minor ? 15 : 16, 19, 12, 7, minor ? 3 : 4][
+    beat % 8
+  ];
+  const t = audio.currentTime,
+    o = audio.createOscillator(),
+    g = audio.createGain();
+  o.type = beat % 8 ? "sine" : "triangle";
+  o.frequency.value = 440 * 2 ** ((root + offset - 69) / 12);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.035, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+  o.connect(g);
+  g.connect(music);
+  o.start();
+  o.stop(t + 1.2);
+  beat++;
+}
+export function syncAudio() {
+  if (!audio) return;
+  const active = !muted && !document.hidden;
+  bus.gain.value = active && prefs.effects ? volume / 100 : 0;
+  music.gain.value = active && prefs.music ? volume / 115 : 0;
+  if (!active || !prefs.music) {
+    clearInterval(timer);
+    timer = 0;
+  } else if (!timer) {
+    pluck();
+    timer = window.setInterval(pluck, 420);
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  syncAudio();
+  if (document.hidden) void audio?.suspend().catch(() => {});
+  else if (audio) unlock();
+});
 let audio: AudioContext | undefined;
 export let muted = storage.getItem("fc-muted") === "1";
 export function toggle() {
   muted = !muted;
-  storage.setItem("fc-muted", muted ? "1" : "0");
+  syncAudio();
+  try {
+    storage.setItem("fc-muted", muted ? "1" : "0");
+  } catch {}
 }
 export function unlock() {
   if (!window.AudioContext) return;
-  audio ??= new AudioContext();
-  if (audio.state === "suspended") void audio.resume();
+  try {
+    if (!audio) {
+      audio = new AudioContext();
+      bus = audio.createGain();
+      music = audio.createGain();
+      bus.connect(audio.destination);
+      music.connect(audio.destination);
+      syncAudio();
+    }
+    if (audio.state !== "running" && !document.hidden)
+      void audio.resume().catch(() => {});
+  } catch {
+    return;
+  }
 }
+const noiseBuffers = new Map<number, AudioBuffer>();
 const sounds: Record<string, number[]> = {
+  promote: [255, 2160, 0.94],
+  rare: [442, 1540, 0.64],
+  legend: [294, 2640, 1.3],
+  level: [350, 1450, 0.75],
+  death: [182, 38, 0.29, 1],
+  critical: [134, 32, 0.31, 1],
+  pause: [620, 410, 0.1],
   deal: [900, 200, 0.24, 1],
   draw: [1800, 500, 0.13, 1],
   stand: [500, 880, 0.26],
@@ -40,13 +125,29 @@ const sounds: Record<string, number[]> = {
   lost: [140, 26, 1.2],
 };
 export function sound(name: string) {
-  if (!audio || muted || document.hidden) return;
+  if (!audio || muted || !prefs.effects || document.hidden) return;
+  const combat = [
+    "hit",
+    "arrow",
+    "release",
+    "invoke",
+    "swing",
+    "flame",
+    "heal",
+    "shield",
+    "heavy",
+    "death",
+  ].includes(name);
+  if (combat && (voices >= 5 || audio.currentTime - previous < 0.044)) return;
+  if (combat) previous = audio.currentTime;
+  voices++;
   const a = audio,
     t = a.currentTime,
     [start, end, len, noise] = sounds[name] || [430, 220, 0.08];
   const g = a.createGain(),
     o = a.createOscillator();
-  g.connect(a.destination);
+  o.onended = () => voices--;
+  g.connect(bus);
   g.gain.setValueAtTime(0.001, t);
   g.gain.linearRampToValueAtTime(0.09, t + 0.009);
   g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -57,9 +158,13 @@ export function sound(name: string) {
   o.start();
   o.stop(t + len);
   if (noise) {
-    const buf = a.createBuffer(1, Math.floor(len * a.sampleRate), a.sampleRate),
-      d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() - 0.5;
+    let buf = noiseBuffers.get(len);
+    if (!buf) {
+      buf = a.createBuffer(1, Math.floor(len * a.sampleRate), a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() - 0.5;
+      noiseBuffers.set(len, buf);
+    }
     const n = a.createBufferSource(),
       filter = a.createBiquadFilter();
     n.buffer = buf;
@@ -80,7 +185,7 @@ export function sound(name: string) {
       body.gain.setValueAtTime(0.044, t);
       body.gain.exponentialRampToValueAtTime(0.0001, t + len);
       ring.connect(body);
-      body.connect(a.destination);
+      body.connect(bus);
       ring.start(t);
       ring.stop(t + len);
     }

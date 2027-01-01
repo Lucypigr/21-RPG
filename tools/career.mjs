@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 const engine = process.argv[2] || "chromium",
   seed = 382,
   w = Number(process.argv[4] || 390);
-const dir = "evidence/career-" + engine + "-" + w;
+const normal = process.env.NORMAL === "1";
+const dir =
+  (normal ? "evidence/normal-" : "evidence/career-") + engine + "-" + w;
 mkdirSync(dir, { recursive: true });
 const browser = await { chromium, webkit }[engine].launch();
 try {
@@ -16,7 +18,7 @@ try {
     recordVideo: { dir, size },
   });
   const p = await context.newPage();
-  p.setDefaultTimeout(6500);
+  p.setDefaultTimeout(16000);
   const errors = [];
   p.on("pageerror", (e) => {
     errors.push(e);
@@ -168,8 +170,8 @@ try {
         await shot("boss" + i);
       }
     }
-    await seq("speed", "speed");
-    await p.waitForSelector(".stats", { timeout: 60000 });
+    if (!normal) await seq("speed", "speed");
+    await p.waitForSelector(".stats", { timeout: 125000 });
     if (n !== 4) await seq("next");
   }
   assert.equal((await state()).phase, "won");

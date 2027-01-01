@@ -1,6 +1,7 @@
 import { bounds } from "./bounds";
 import { battle, tick, type Fight } from "./core/battle";
 import { names, type Run } from "./core/run";
+import { prefs, reduced, pulse } from "./preferences";
 import { sound } from "./sound";
 
 type Unit = Fight["units"][number];
@@ -44,8 +45,8 @@ export function stage(
     percent = document.getElementById("foepercent")!,
     life = document.getElementById("enemyhp")!;
   const b = battle(s),
-    n = b.units.length,
-    reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    n = b.units.length;
+  let reduce = reduced();
   let paused = false,
     speed = 1,
     now = 0,
@@ -59,8 +60,7 @@ export function stage(
   const snap = (v: number) => round(v / pixel) * pixel;
   const g = surface(300, 375, true);
   g.scale(1 / pixel, 1 / pixel);
-  const captions = document.createElement("div");
-  captions.className = "captions";
+
   const actors = b.units.map((u) => {
     const x = (u.x + 20) / 1.5,
       y = u.y;
@@ -94,7 +94,7 @@ export function stage(
     t: number;
     k: number;
     label: string;
-    number?: HTMLSpanElement;
+    number?: HTMLCanvasElement;
     color: string;
     scale: number;
     dir: number;
@@ -217,7 +217,9 @@ export function stage(
                   ? 2
                   : u.r;
     if (e.value > 0 && !dot) a.hit = now;
-    if (!dot && (crit || special || !a.u.hp) && now - shock > 220) shock = now;
+    if (!dot && (crit || special || !a.u.hp) && now - shock > 300 * speed)
+      shock = now;
+    if (crit && u.id > 0 && speed === 1 && !reduce) pulse(10);
     if (now - lastSound >= 46 && !dot) {
       sound(
         block
@@ -330,7 +332,10 @@ export function stage(
     block();
     for (const a of actors) {
       if (a.u.hp) a.death = -1;
-      else if (a.death < 0) a.death = now;
+      else if (a.death < 0) {
+        a.death = now;
+        sound("death");
+      }
     }
     if (b.end) end = now;
   }
@@ -415,7 +420,7 @@ export function stage(
     ]);
     if (!arena.isConnected) return;
 
-    arena.replaceChildren(g.canvas, captions);
+    arena.replaceChildren(g.canvas);
     const order = actors.slice();
     const flash = surface(192, 160);
 
@@ -442,7 +447,7 @@ export function stage(
       g.scale(scale * side(u) * z, scale);
       g.globalAlpha = opacity;
       g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
-      if (hit < 85 && !reduce) {
+      if (hit < 85 && !reduce && prefs.shake) {
         flash.clearRect(0, 0, w, h);
         flash.drawImage(im, sx, sy, w, body, 0, 0, w, body);
         flash.globalCompositeOperation = "source-in";
@@ -456,22 +461,24 @@ export function stage(
     }
     function hud(a: Actor) {
       const { u, px, py, scale } = a;
-      if (a.hp !== u.hp) {
+      if ((refresh || !u.hp) && a.hp !== u.hp) {
         a.hp = u.hp;
         if (a.hud && a.num) {
+          const alive = u.hp > 0;
           a.hud.style.transform = "scaleX(" + u.hp / u.max + ")";
           a.num.textContent =
             count <= 2
               ? u.hp + " / " + u.max
               : Math.ceil((u.hp / u.max) * 100) + "%";
-          a.hud.parentElement!.parentElement!.parentElement!.style.opacity =
-            u.hp ? "1" : ".35";
+          const tile = a.hud.closest<HTMLElement>(".vital")!.parentElement!;
+          tile.classList.toggle("fallenUnit", !alive);
+          tile.classList.toggle("wounded", alive && u.hp / u.max < 0.3);
         }
       }
       if (!u.hp) return;
       const x = px - 23,
         y = py - round(scale * (u.k === 5 ? 30 : 45)) - 10;
-      if (u.hp < u.max) {
+      if (u.hp < u.max || (u.id < 0 && !walking())) {
         g.fillStyle = "#150f22";
         g.fillRect(x - 1, y - 1, 48, 6);
         g.fillStyle = u.id > 0 ? "#77f8ce" : "#ff7863";
@@ -497,7 +504,7 @@ export function stage(
     const landscape = surface(240, 300, true);
     let lastColumn = -1;
     function paint() {
-      const shake = reduce ? 0 : clamp(1 - (now - shock) / 130);
+      const shake = reduce || !prefs.shake ? 0 : clamp(1 - (now - shock) / 130);
       g.save();
       const column = round(camera);
       if (column !== lastColumn) {
@@ -621,6 +628,13 @@ export function stage(
         if (!u.hp || walking()) continue;
         if (u.wind && u.special) {
           const ratio = clamp(1 - (u.wind - rest / 50) / (u.k === 9 ? 27 : 13));
+          if (u.id < 0) {
+            // The cue is anchored to the attacker's feet, never an input prompt.
+            g.fillStyle = "#38182b";
+            g.fillRect(px - 25, py + 7, 50, 6);
+            g.fillStyle = "#ff8253";
+            g.fillRect(px - 24, py + 8, round(48 * ratio), 4);
+          }
           const guard = [3, 10, 13, 18, 23].includes(u.k);
           const row = guard
             ? 26
@@ -696,7 +710,6 @@ export function stage(
         const e = hits[i],
           age = now - e.t;
         if (age > (n > 7 ? 480 : 610)) {
-          e.number?.remove();
           hits.splice(i, 1);
           continue;
         }
@@ -735,30 +748,54 @@ export function stage(
         }
       }
       for (const e of hits) {
+        // Rasterize each caption once, avoiding DOM layout and composited
+        // text layers on every animation frame during crowded encounters.
         if (!e.number) {
-          const label = document.createElement("span");
-          label.textContent = e.label;
-          label.style.left = e.x / 4.8 + "%";
-          label.style.top = e.y / 6 + "%";
-          if (e.crit) label.className = "critical";
-          label.style.color = e.color;
-          e.number = label;
-          captions.append(label);
+          const layer = surface(60, 22);
+          layer.font = (e.crit ? "bold 16px" : "bold 12px") + " system-ui";
+          layer.textAlign = "center";
+          layer.lineJoin = "round";
+          layer.lineWidth = 3;
+          layer.strokeStyle = "#1c1229";
+          const value = e.crit ? e.label + "!" : e.label;
+          layer.strokeText(value, 30, 16, 56);
+          layer.fillStyle = e.label === "擋" ? "#96e8ff" : e.color;
+          layer.fillText(value, 30, 16, 56);
+          e.number = layer.canvas;
         }
         const age = now - e.t;
         const rise = reduce ? 0 : round(age * 0.075);
-        e.number.style.transform =
-          "translate3d(-50%," + (-100 - rise * 5) + "%,0)";
-        e.number.style.opacity = String(
-          clamp(((n > 7 ? 480 : 610) - age) / 180),
+        g.globalAlpha = clamp(((n > 7 ? 480 : 610) - age) / 180);
+        g.drawImage(
+          e.number,
+          snap(clamp(e.x, 44, 436) - 48),
+          snap(Math.max(0, e.y - 32 - rise)),
+          96,
+          35.2,
         );
+        if (!reduce && prefs.shake && e.crit && age < 190) {
+          for (let j = 0; j < 5; j++) {
+            const theta = j * 1.256;
+            g.fillStyle = j % 2 ? "#ffbe52" : "#fff2ab";
+            g.fillRect(
+              round(e.a.px + Math.cos(theta) * (15 + age * 0.18)),
+              round(e.a.py - 34 + Math.sin(theta) * (16 + age * 0.14)),
+              4,
+              4,
+            );
+          }
+        }
       }
       g.restore();
     }
     const resetClock = () => {
       last = 0;
     };
-    if (measure) document.addEventListener("visibilitychange", resetClock);
+    document.addEventListener("visibilitychange", resetClock);
+    // The simulation stays at 20 Hz. At fast-forward, batch DOM updates in
+    // real time while the canvas still paints attacks and health each frame.
+    let refresh = true,
+      nextHud = 0;
     let shown = -1,
       lastRatio = -1;
     function frame(t: number) {
@@ -769,7 +806,13 @@ export function stage(
       const elapsed = last ? t - last : 0;
       const dt = Math.min(200, elapsed);
       last = t;
+      reduce = reduced();
       if (!paused && !document.hidden) {
+        if (reduce && marching) {
+          camera = encounter;
+          marching = 0;
+          banner();
+        }
         if (!b.end) measure?.(elapsed);
         now += dt * speed;
         if (!b.end) {
@@ -790,7 +833,7 @@ export function stage(
             advance();
           }
         }
-        if (b.end === "win" && onwardMs && now - end > 670) {
+        if (!reduce && b.end === "win" && onwardMs && now - end > 670) {
           const starting = !onward;
           onward = Math.min(onwardMs, now - end - 670);
           const t = onward / onwardMs;
@@ -799,7 +842,9 @@ export function stage(
           if (starting) banner();
         }
         for (const a of actors) update(a, dt * speed);
-        if (!walking() && shown !== Math.floor(b.time / 2)) {
+        refresh = speed === 1 || t >= nextHud || !!b.end;
+        if (refresh) nextHud = t + 90;
+        if (refresh && !walking() && shown !== Math.floor(b.time / 2)) {
           shown = Math.floor(b.time / 2);
           clock.textContent = (shown / 10).toFixed(1) + " s";
           const foe = foes.find((a) => a.u.hp)?.u,
@@ -814,7 +859,10 @@ export function stage(
           }
         }
         paint();
-        if (end >= 0 && now - end >= 670 + (b.end === "win" ? onwardMs : 0)) {
+        if (
+          end >= 0 &&
+          now - end >= (reduce ? 160 : 670 + (b.end === "win" ? onwardMs : 0))
+        ) {
           document.removeEventListener("visibilitychange", resetClock);
           done(b);
           return;
@@ -828,6 +876,7 @@ export function stage(
     arena.textContent = "戰場載入失敗，請重新整理以重試。";
   });
   return {
+    paused: () => paused,
     pause: () => {
       last = 0;
       return (paused = !paused);

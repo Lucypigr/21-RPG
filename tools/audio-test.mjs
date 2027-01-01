@@ -38,7 +38,10 @@ try {
     "gear:1:0",
     "inherit",
     "material:2",
-    "feed:1:2",
+    "review",
+    "arm",
+    "consume",
+    "forest",
     "go",
   ]) {
     await p.click('[data-act="' + a + '"]');

@@ -31,6 +31,7 @@ import {
 import { entries, seals } from "./core/traits";
 import { suit } from "./suit";
 import "./style.css";
+import "./expedition.css";
 import {
   act,
   start,
@@ -53,6 +54,8 @@ import {
 import { bustOdds } from "./core/hand";
 import { finish } from "./core/battle";
 import { stage } from "./stage";
+import { settings } from "./settings";
+import { pulse, reduced } from "./preferences";
 import { muted, unlock, toggle, sound } from "./sound";
 
 const main = document.querySelector("main")!;
@@ -117,16 +120,25 @@ function card(id: number, index: number) {
     r = rank(id),
     corner = textCard(id).slice(1) + "<br>" + sym;
   const offset = index - (s.hand.length - 1) / 2;
-  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
+  return `<div style="--turn:${offset * Math.min(9, 26 / s.hand.length)}deg;--dip:${Math.abs(offset) * 6}px" class="card ${index === s.hand.length - 1 ? "latest" : ""} ${"♥♦".includes(icon) ? "red" : ""}"><b>${corner}</b><div>${r > 10 ? "<strong class=royal>" + textCard(id).slice(1) + sym + "</strong>" : r === 1 ? "<strong>" + sym + "</strong>" : Array.from({ length: r }, () => "<i>" + sym + "</i>").join("")}</div><b>${corner}</b></div>`;
 }
 const icon = (i: number) =>
   `<i class="ico" style="--i:${i}" aria-hidden="true"></i>`;
-const mute = () =>
+const audioButton = () =>
   btn(
     "mute",
     icon(12) + "<span>" + (muted ? "靜音" : "音效") + "</span>",
     "mute " + (muted ? "off" : ""),
   );
+const mute = () =>
+  '<div class="controls">' +
+  audioButton() +
+  btn(
+    "settings",
+    '<svg aria-label="設定" role="img" class="cog" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#996443" d="M6 2h4v2h3v2h2v5h-2v2h-3v3H6v-3H3v-2H1V6h2V4h3z"/><path fill="#ffdc90" d="M6 0h4v3h1V2h3v3h-1v1h3v4h-3v1h1v3h-3v-1h-1v2H6v-2H5v1H2v-3h1v-1H0V6h3V5H2V2h3v1h1z"/><path fill="#182036" d="M6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/><path fill="#8df3d4" d="M6 6h4v4H6z"/></svg>',
+    "settings",
+  ) +
+  "</div>";
 const title = (name: string, a = "back") =>
   `<header>${btn(a, icon(11) + "<span>" + (a === "home" ? "首頁" : "返回") + "</span>", "back")}<h2>${name}</h2>${mute()}</header>`;
 const rule = (t: string) => `<div class="rule">${t}</div>`;
@@ -136,6 +148,23 @@ const crew = () => s.slots.filter((v) => v > 0).map(hero);
 const actor = (k: number) =>
   `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
 const face = (k: number) => `<div class="face">${img(k)}</div>`;
+function journey() {
+  return (
+    '<div class="journey" aria-label="冒險進度">' +
+    route
+      .map(
+        (name, i) =>
+          '<span class="' +
+          (i < s.node ? "visited" : i === s.node ? "here" : "") +
+          '">' +
+          icon([0, 3, 1, 5, 8][i]) +
+          name.slice(0, 2) +
+          "</span>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
 const motes = () =>
   '<div class="motes">' +
   Array.from(
@@ -147,8 +176,8 @@ const motes = () =>
 const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs><path id="wing" d="M101 23 90 14H5L23 18H83L90 22H35L53 26H80L86 30H59L73 34H92L105 26ZM88 11 93 6 98 11 93 16Z"/></defs><use href="#wing"/><use href="#wing" transform="translate(240 0) scale(-1 1)"/><path fill="none" stroke="currentColor" stroke-width="2" d="m120 3 18 20-18 20-18-20Z"/><path d="m120 7 3 13 10 3-10 3-3 12-3-12-10-3 10-3Z"/></svg>`;
 function home() {
   return `<article class="home">${motes()}<aside>${mute()}</aside>
-<div class="logo">${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
+<div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${raw ? '<small class="save-line">' + (route[s.node] || "冒險完成") + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") : primary("new", "開啟新冒險") + rule("第一幕　低語森林")}</footer></article>`;
 }
 function choice(k: number, a: string, h?: Hero) {
   return btn(
@@ -169,7 +198,7 @@ function choose() {
     title("選擇旅伴") +
     `<section class="choose origin">
   ${rule("選一位帶隊出發")}
-  ${raw ? '<p class="warn">選定後會取代上次旅程。</p>' : ""}
+  ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + "　·　" + purpose[k] + "</small><b>" + names[k] + "</b><p>" + introductionText[k] + "</p></div><span>›</span>", "founder job" + k)).join("")}
   <div class="trailnote"><b>隨旅程加入召喚池</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
   );
@@ -178,7 +207,7 @@ function nextGoal() {
   const guest = introduction(s);
   if (guest !== undefined) return "新職業 · 下次召喚成功可選" + jobs[guest];
   if (s.party.some(canPromote)) return "可轉職 · 打開編隊養成選擇路線";
-  if (!s.draws) return "抽到 18～20 點停牌，21 點可三選一";
+  if (!s.draws) return "拖曳佈陣　·　18～20 點停牌，21 點三選一";
   if (s.node < 2)
     return (
       "本戰勝利解鎖" +
@@ -197,15 +226,18 @@ function field() {
   const foes = opponents(s),
     active = s.phase === "map" && view === "play";
   const at = (p: Point) => `left:${p.x / 4.8}%;top:${p.y / 6}%`;
+  const focus = moving && active ? hero(selected) : null;
+  const origin = focus ? s.field[s.slots.indexOf(focus.id)] : null;
   return `<div class="scene">${title(route[s.node], "home")}
- <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　左後方，右前線" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
+ <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　金圈內可攻擊" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
  <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
+ ${focus && origin ? `<div class="reach" style="${at(origin)};width:${attackRange(focus.k) / 2.4}%;height:${attackRange(focus.k) / 3}%"></div>` : ""}
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
- ${foes.map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${actor(k)}</div>`).join("")}
+ ${foes.map((k, i) => `<div class="pawn hostile ${focus && origin && Math.hypot(enemyPoint(i, foes.length).x - origin.x, enemyPoint(i, foes.length).y - origin.y) <= attackRange(focus.k) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${actor(k)}</div>`).join("")}
  ${crew()
    .map(
      (h) =>
-       `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${actor(h.k)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
+       `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn q${h.q} ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${actor(h.k)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
    )
    .join("")}
  </div></div>`;
@@ -231,7 +263,7 @@ function map() {
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
  <div class="pair">${btn("shop", icon(5) + (n >= 3 ? "營火補給" : "旅團補給") + " · " + s.gold + "金")}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${nextGoal()}</small>`;
-  return `<section class="dock"><div class="stock"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
+  return `<section class="dock">${moving ? "" : journey()}<div class="stock"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h), h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : "")).join("")}</div>` : ""}
  ${controls}</section>`;
 }
@@ -265,7 +297,7 @@ function offer() {
   const cards = s.offers[0].birth;
   return `<section class="reveal q${s.offers[0].q}">
 ${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
-<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + jobs[role(h.k)] + " · " + purpose[role(h.k)] + "</small><small>" + skills[h.k] + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
+<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + jobs[role(h.k)] + " · " + purpose[role(h.k)] + "</small><small>" + skills[h.k].replace(" · ", "<br>") + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
 <details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + " · " + jobs[role(h.k)] + "</b>" + facts(h) + "</div>").join("")}</details></section>`;
 }
 let batch: number[] = [],
@@ -424,6 +456,7 @@ function shop() {
   return (
     title(s.node >= 3 ? "旅團營火" : "旅團補給") +
     '<section class="shop">' +
+    journey() +
     rule("持有 " + s.gold + " 金") +
     "<p>" +
     s.note +
@@ -498,7 +531,7 @@ function feed(h: Hero) {
       p.loss +
       (p.charges ? " · 含魂爐 +" + 85 * p.charges : "") +
       "</small></div></div>"
-    : rule(label(h) + " · Lv." + l + "　" + h.xp + " XP");
+    : `<div class="preview target">${actor(h.k)}<div><small>承襲對象</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
   if (review && p) {
     const before = stats(s, h),
       after = stats(s, { ...h, xp: p.xp, mark: p.seal || h.mark });
@@ -602,7 +635,9 @@ function feed(h: Hero) {
     (s.embers
       ? "<small>魂爐剩 " + s.embers + " 份 · 每份另加 85 XP</small>"
       : "") +
-    "<small>可複選，鎖定與最愛均受保護</small>" +
+    (list.length
+      ? "<small>選擇素材，可複選。鎖定與最愛均受保護。</small>"
+      : "<small>此分類沒有素材，請切換特性篩選。</small>") +
     list
       .map((v) =>
         btn(
@@ -624,7 +659,7 @@ function feed(h: Hero) {
                 ? "最愛"
                 : (batch.includes(v.id) ? "✓ " : "+") + gain(h, v) + " XP") +
             "</b>",
-          "material " + (batch.includes(v.id) ? "active" : ""),
+          "material q" + v.q + " " + (batch.includes(v.id) ? "active" : ""),
           v.locked || !!v.favorite,
         ),
       )
@@ -835,9 +870,13 @@ function team() {
 }
 function report() {
   const rows = s.summary.split("\n");
-  return `<article class="report ${s.phase === "lost" ? "defeat" : ""}"><div class="vista">${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? "破曉之誓" : "戰鬥勝利"}</h1>${
+  const peak = Math.max(
+    1,
+    ...rows.map((row) => Number(row.match(/\d+/)?.[0]) || 0),
+  );
+  return `<article class="report ${s.phase === "lost" ? "defeat" : ""}"><div class="vista">${mute()}${crest}<h1>${s.phase === "lost" ? "旅途終止" : s.phase === "won" ? "破曉之誓" : "戰鬥勝利"}</h1>${
     s.phase === "lost"
-      ? ""
+      ? '<div class="fallen">' + actor(opponents(s)[0]) + "</div>"
       : '<div class="survivors">' +
         crew()
           .filter((h) => !h.hurt)
@@ -849,7 +888,7 @@ ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</sm
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
     .map(
       (h, i) =>
-        `<div><span>${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
+        `<div style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span>${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
     )
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
@@ -870,6 +909,47 @@ function arena() {
 <div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div>${trial ? '<small id="meter">試玩　·　測量幀率中</small>' : "<small>自動戰鬥　·　90 秒內擊倒所有敵人</small>"}</section></article>`;
 }
 
+function feedback(cmd: string, id: number) {
+  const h = s.party.find((v) => v.id === id);
+  const bust = ["draw", "stand"].includes(cmd) && s.note.includes("爆牌");
+  const offer = s.phase === "offer" ? s.offers[0] : null;
+  let message = offer
+    ? offer.birth.length && s.offers.length === 3
+      ? "21 點　✦　三選一"
+      : quality[offer.q] + "旅伴現身"
+    : bust
+      ? s.note.split("·").slice(0, 2).join(" · ")
+      : cmd === "promote" && h
+        ? names[h.k] + "　轉職完成"
+        : cmd === "branch" && h
+          ? ["專精已定", "技能強化", "覺醒完成"][(h.path?.length || 1) - 1]
+          : cmd === "gear" && h
+            ? names[h.k] + "　裝備已更新"
+            : cmd === "trade"
+              ? s.note
+              : cmd === "arrange"
+                ? "已重新佈陣"
+                : cmd === "next" && s.node <= 2
+                  ? "解鎖新職業　" + jobs[s.node + 2]
+                  : cmd === "pick"
+                    ? s.note
+                    : "";
+  if (bust && offer)
+    message = "爆牌　·　" + (offer.chaos ? "混沌召喚" : "保底召喚");
+  if (!message) return;
+  if (offer || bust || cmd === "promote" || cmd === "branch")
+    pulse(offer?.q ? 22 : 14);
+  const panel = main.querySelector(".sheet");
+  const note = document.createElement("div");
+  note.className =
+    "feedback " + (bust ? "failed" : offer?.q ? "rare q" + offer.q : "");
+  note.setAttribute("role", "status");
+  note.textContent = message;
+  if (panel) note.classList.add("onSheet");
+  main.querySelector(".feedback")?.remove();
+  main.append(note);
+  setTimeout(() => note.remove(), reduced() ? 800 : 1280);
+}
 let replaying = false;
 function render() {
   const top = main.querySelector(".sheet")?.scrollTop || 0;
@@ -922,6 +1002,7 @@ function render() {
             return;
           }
           if (finish(s, b) && save()) {
+            pulse(22);
             sound(s.phase === "lost" ? "lost" : "won");
             render();
           }
@@ -964,6 +1045,22 @@ function render() {
       sheet.scrollTop = top;
   }
   main.dataset.last = view;
+  main
+    .querySelectorAll<HTMLButtonElement>("button[data-act^='select:']")
+    .forEach((el) => {
+      const h = hero(Number(el.dataset.act!.split(":")[1]));
+      el.setAttribute(
+        "aria-label",
+        label(h) + " " + quality[h.q] + " Lv." + level(h.xp),
+      );
+      el.classList.add("q" + h.q);
+    });
+
+  const slide = main.querySelector<HTMLElement>(".sheet");
+  if (slide) slide.dataset.view = view;
+  main
+    .querySelectorAll("button.active,button.chosen")
+    .forEach((b) => b.setAttribute("aria-pressed", "true"));
 }
 // Serialize read/compare/write across tabs, including Safari without Web Locks.
 async function exclusive(fn: () => void) {
@@ -1006,14 +1103,28 @@ main.onclick = async (e) => {
   const [a, u, v] = el.dataset.act!.split(":"),
     x = Number(u),
     y = Number(v);
+  if (a === "settings") {
+    const battle = main.querySelector(".battle") ? player : null;
+    const resume = battle && !battle.paused();
+    if (resume) battle.pause();
+    settings(() => {
+      const audio = main.querySelector(".mute");
+      if (audio) audio.outerHTML = audioButton();
+      if (resume) battle.pause();
+    });
+    return;
+  }
   if (a === "mute") {
     toggle();
-    el.outerHTML = mute();
+    el.outerHTML = audioButton();
     sound("tap");
     return;
   }
   if (a === "pause") {
-    el.textContent = player.pause() ? "▶　繼續" : "Ⅱ　暫停";
+    const stopped = player.pause();
+    el.textContent = stopped ? "▶　繼續" : "Ⅱ　暫停";
+    main.querySelector(".battle")!.classList.toggle("stopped", stopped);
+    sound("pause");
     return;
   }
   if (a === "speed") {
@@ -1216,17 +1327,24 @@ main.onclick = async (e) => {
         )
           view = "play";
         sound(
-          s.phase === "offer"
-            ? s.offers[0]?.q >= 2
-              ? "epic"
-              : "offer"
-            : s.note.includes("爆牌") && ["draw", "stand"].includes(cmd)
-              ? "bust"
-              : s.note.includes("碎片 +1") && cmd === "stand"
-                ? "shard"
-                : cmd,
+          cmd === "consume" && ceremony && ceremony.level > ceremony.old
+            ? "level"
+            : s.phase === "offer"
+              ? ["offer", "rare", "epic", "legend"][s.offers[0].q]
+              : s.note.includes("爆牌") && ["draw", "stand"].includes(cmd)
+                ? "bust"
+                : s.note.includes("碎片 +1") && cmd === "stand"
+                  ? "shard"
+                  : cmd,
         );
         render();
+        feedback(cmd, X);
+        if (cmd === "gear" || cmd === "branch" || cmd === "promote") {
+          const effect = main.querySelector<HTMLElement>(
+            cmd === "gear" ? ".gear" : ".milestones",
+          );
+          effect?.classList.add("attuned");
+        }
         if (cmd === "promote" || cmd === "branch")
           main
             .querySelector(".milestones")
@@ -1244,8 +1362,21 @@ main.onclick = async (e) => {
   }
   sound("tap");
   render();
-  if (a === "previewJob")
+  if (a === "bag" && showGear)
+    main.querySelector(".bag")?.scrollIntoView({ block: "nearest" });
+  if (a === "inspect" && showStats)
+    main
+      .querySelector(".powers .receipt")
+      ?.scrollIntoView({ block: "nearest" });
+  if (a === "select")
+    main.querySelector(".detail")?.scrollIntoView({ block: "nearest" });
+  if (a === "previewJob") {
     main.querySelector(".career")?.scrollIntoView({ block: "start" });
+    if (innerHeight < 720)
+      main
+        .querySelector(".career .primary")
+        ?.scrollIntoView({ block: "nearest" });
+  }
 };
 try {
   if (trial) {
@@ -1317,6 +1448,24 @@ main.onpointermove = (e) => {
     dy = e.clientY - drag.y;
   if (!drag.live && Math.hypot(dx, dy) < 7) return;
   drag.live = true;
+  const rect = drag.el.parentElement!.getBoundingClientRect();
+  const point = {
+    x: (480 * (e.clientX - rect.left)) / rect.width,
+    y: (600 * (e.clientY - rect.top)) / rect.height,
+  };
+  const id = Number(drag.el.dataset.act!.split(":")[1]);
+  const blocked =
+    point.x < zone.left ||
+    point.x > zone.right ||
+    point.y < zone.top ||
+    point.y > zone.bottom ||
+    s.slots.some(
+      (v, i) =>
+        v > 0 &&
+        v !== id &&
+        Math.hypot(s.field[i].x - point.x, s.field[i].y - point.y) < zone.gap,
+    );
+  drag.el.classList.toggle("invalid", blocked);
   drag.el.parentElement!.classList.add("placing");
   drag.el.classList.add("chosen");
   drag.el.style.transform =

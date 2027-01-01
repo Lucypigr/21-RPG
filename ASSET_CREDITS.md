@@ -72,3 +72,9 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 ### 2027-01-01 · G02 0.6.1
 
 起始旅伴與轉職比較重用原 party.png、skills.png、causeway.png，沿用上述角色、技能與林道來源及各自條款。未新增或更動圖集、外部授權、費用或生成式圖片。卡片背景遮罩、分系光色、里程碑及選中狀態由本專案 CSS 繪製。
+
+### 2027-01-01 · G02 0.6.2
+
+原 GPE Dark Fantasy UI Starter Kit Free（GrimPixel Empire／Cnpaym，來源網址及 CC0 授權見「介面、音效與執行環境」）的 Border_64x64_2、Selected_Slot、Buttons_1，沿用 tools/ornaments.mjs 既有處理的 frame.png、select.png、gold.png，分別用於候選與設定角框、選取角框、主要決策。沿用既有 icons、summit、trail、causeway、party、skills、troupe、impacts、journey 及原有授權，圖集內容未更動。
+
+新增的花色徽記、齒輪像素路徑、射程、拖曳警示、旅程進度、暴擊粒子、戰報底條均由本專案 SVG、CSS 或 Canvas 直接繪製。src/sound.ts 延用 Web Audio 振盪器、濾波噪音與包絡，原創撥弦配樂以四組根音和分解和弦即時合成，不載入外部錄音或樂譜。沒有新增付費素材、外部音樂、生成式圖片或其他遊戲的介面資產。
