@@ -2,6 +2,12 @@ import { enemyPoint, distance } from "./field";
 import { itemName } from "./build";
 import { opponents, names, skills, type Run, type Hero } from "./run";
 import { level, has, role, tags, mainSeal, worn } from "./build";
+const ranges = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270];
+export const attackRange = (k: number) => ranges[role(k)];
+const rangedHero = (r: number) => r === 1 || r === 2;
+// Readiness starts in reach. Back-row archers and mages do not queue by roster index.
+const openingWait = (r: number, i: number) =>
+  r === 2 ? 1 : r === 1 ? 5 : 10 + i * 3;
 const health = [155, 106, 120, 222, 126, 83, 99, 132, 580, 1450];
 const attack = [14, 17, 14, 11, 11, 8, 10, 12, 22, 35];
 export function stats(s: Run, h: Hero) {
@@ -97,7 +103,7 @@ export function battle(s: Run) {
       x: point.x * 1.5 - 20,
       y: point.y,
       front: point.x >= 148,
-      wait: 10 + i * 3,
+      wait: openingWait(r, i),
       count: 0,
       block: 0,
       dealt: 0,
@@ -255,11 +261,17 @@ export function tick(b: Fight) {
       (t(20) ? v.armor * 120 : 0) +
       (t(4) || u.r === 2 ? hp(v) * 900 : hp(v) * 36) -
       Math.min(55, (v.dealt + v.heal * 2) * 0.13);
-    const target = enemy.sort(
+    const range = attackRange(u.k);
+    const preferred = enemy.sort(
       (a, c) => priority(a) - priority(c) || a.id - c.id,
     )[0];
+    // Preserve taunt and weak-target priorities, but do not chase a distant
+    // wounded enemy when a nearer one can already be shot.
+    const reachable = rangedHero(u.r)
+      ? enemy.find((v) => dist(v) <= range)
+      : undefined;
+    const target = preferred.block ? preferred : (reachable ?? preferred);
     if (!u.wind) {
-      const range = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270][u.r];
       const support = u.r === 4 && hp(low) < 0.69;
       if (!support && dist(target) > range) {
         const speed =
@@ -299,7 +311,14 @@ export function tick(b: Fight) {
       continue;
     }
     if (--u.wind) continue;
-    const v = enemy.find((e) => e.id === u.target) || target;
+    const locked = enemy.find((e) => e.id === u.target);
+    // A missile may finish its flight. A replacement must be in range.
+    if (!locked && rangedHero(u.r) && !reachable) {
+      u.target = 0;
+      u.wait = u.interval;
+      continue;
+    }
+    const v = locked ?? reachable ?? target;
     const special = u.special;
     const boost = special
       ? (u.path[0] === 1 ? 1.25 : 1) *

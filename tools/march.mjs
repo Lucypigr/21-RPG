@@ -16,6 +16,7 @@ try {
     // Observe the actual source rectangles and transforms presented to the canvas.
     await p.addInitScript(() => {
       window.poses = [];
+      window.shots = [];
       window.layers = {};
       const draw = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (im, ...args) {
@@ -24,6 +25,8 @@ try {
         if (this.canvas.closest("#arena")) {
           if (im instanceof HTMLCanvasElement && im.width === 240)
             window.poses = [];
+          if (im.width === 512 && im.height === 320)
+            window.shots.push({ role: args[1] / 32, x: this.getTransform().e });
           if (im.width === 2048 && im.height === 2352) {
             const m = this.getTransform();
             window.poses.push({
@@ -44,6 +47,20 @@ try {
         .first()
         .tap();
     await p.goto(url + "?trial=" + mode);
+    if (mode === "eight") {
+      for (const [id, range] of [
+        [13, 510],
+        [12, 470],
+        [1, 100],
+      ]) {
+        await tap("pawn:" + id);
+        assert.match(
+          await p.locator(".scout").innerText(),
+          new RegExp("射程 " + range),
+        );
+        await tap("done");
+      }
+    }
     await p.clock.install({ time: new Date("2026-12-30T00:00:00Z") });
     await p.clock.pauseAt(new Date("2026-12-30T00:00:02Z"));
     await tap("go");
@@ -112,7 +129,20 @@ try {
     await tap("speed");
     for (let i = 0; i < 2; i++) await sample(80);
     await save("approach");
-    for (let i = 0; i < 3; i++) await sample(100);
+    for (let i = 0; i < 21; i++) await sample(20);
+    if (mode === "eight") {
+      const shots = await p.evaluate(() => window.shots);
+      console.log("opening flight samples", shots);
+      assert.equal(shots[0].role, 2);
+      for (const role of [2, 1]) {
+        const trail = shots.filter((s) => s.role === role);
+        assert(trail.length >= 3 && trail.at(-1).x > trail[0].x);
+      }
+      console.log(
+        "PASS opening bow and spell projectiles",
+        shots.map((s) => s.role),
+      );
+    }
     const fight = await sample(100);
     assert(parseFloat(fight.clock) > 0);
     assert.equal(fight.layers[408], 230);

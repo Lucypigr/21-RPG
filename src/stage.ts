@@ -9,6 +9,7 @@ const round = Math.round;
 const ease = (p: number) => p * p * (3 - 2 * p);
 const side = (u: Unit) => (u.id > 0 ? 1 : -1);
 const close = (u: Unit) => [0, 3, 5, 8].includes(u.r);
+const flightTicks = (u: Unit) => (u.r === 1 || u.r === 2 ? 5 : 4);
 async function sheet(url: string) {
   const res = await fetch(url, { cache: "no-cache" });
   if (!res.ok) throw Error(url);
@@ -291,10 +292,25 @@ export function stage(
     for (const f of actors)
       if (f.u.hp) {
         if (f.u.wind === 1) f.release = now;
-        if (f.u.wind === 4 && !f.u.special && [2, 7].includes(f.u.r))
-          sound("release");
+        if (f.u.wind === flightTicks(f.u) && !f.u.special) {
+          if ([2, 7].includes(f.u.r)) sound("release");
+          if (f.u.r === 1) sound("invoke");
+        }
       }
     tick(b);
+    if (b.time <= 12) {
+      const opener = actors.find(
+        ({ u }) =>
+          u.count === 1 &&
+          u.wind === 7 &&
+          !u.special &&
+          (u.r === 1 || u.r === 2),
+      );
+      if (opener)
+        status.textContent =
+          names[opener.u.k] +
+          (opener.u.r === 2 ? "　·　先手射擊" : "　·　遠程施法");
+    }
     for (const e of b.events) {
       const u = ids.get(e.who)!.u;
       if (e.value || e.reason === "護盾抵擋") contact(e);
@@ -342,12 +358,17 @@ export function stage(
       age = now - a.hit;
     const duration = u.special ? (u.k === 9 ? 27 : 13) : 7;
     const wind = u.wind ? clamp(1 - (u.wind - rest / 50) / duration) : 0;
+    // Finish drawing the bow or raising the staff as the projectile leaves.
+    const aim =
+      u.r === 1 || u.r === 2
+        ? clamp((wind * duration) / (duration - flightTicks(u) + 1))
+        : wind;
     a.pose = !u.hp
       ? 32 + Math.min(7, Math.floor((now - a.death) / 70))
       : recovery < 218
         ? 21 + Math.floor(recovery / 73)
         : u.wind
-          ? 16 + Math.min(4, Math.floor(wind * 5))
+          ? 16 + Math.min(4, Math.floor(aim * 5))
           : age < 205
             ? 24 + Math.floor(age / 26)
             : u.moving || d > 4
@@ -638,9 +659,15 @@ export function stage(
           }
         }
         const v = ids.get(u.target);
-        if (!v || !u.wind || u.wind > 4 || close(u) || (u.r === 4 && u.special))
+        if (
+          !v ||
+          !u.wind ||
+          u.wind > flightTicks(u) ||
+          close(u) ||
+          (u.r === 4 && u.special)
+        )
           continue;
-        const p = clamp(1 - (u.wind - rest / 50) / 4);
+        const p = clamp(1 - (u.wind - rest / 50) / flightTicks(u));
         const x = px + z * scale * 12,
           y = py - scale * 22,
           dx = v.px - x,

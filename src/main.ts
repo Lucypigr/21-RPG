@@ -4,7 +4,7 @@ import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
 import { zone, enemyPoint, place, type Point } from "./core/field";
 import { market, restore } from "./core/run";
-import { stats } from "./core/battle";
+import { stats, attackRange } from "./core/battle";
 import {
   equipment,
   roster,
@@ -157,7 +157,7 @@ function field() {
     active = s.phase === "map" && view === "play";
   const at = (p: Point) => `left:${p.x / 4.8}%;top:${p.y / 6}%`;
   return `<div class="scene">${title(route[s.node], "home")}
- <div class="scout">${moving && active ? "左側後方　·　右側前線　｜　點選或拖曳" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
+ <div class="scout">${moving && active ? "射程 " + attackRange(hero(selected).k) + "　·　左後方，右前線" : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，獲得兩張券")}</div>
  <div class="field ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
  ${foes.map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${actor(k)}</div>`).join("")}
@@ -174,7 +174,7 @@ function map() {
     return `<section class="dock trial">
   <div class="trial-kicker">戰鬥試玩　·　不寫入存檔</div>
   <h2>${moving ? label(hero(selected)) : trial === "solo" ? "燼刃　對　夜狼" : "八人小隊　對　鹿王親衛"}</h2>
-  <small role="status">${moving ? hint || "點青色區域移動，或點另一名英雄換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : "可拖曳佈陣，留意幽影召魂者的守護靈"}</small>
+  <small role="status">${moving ? hint || "點青色區域移動，或點另一名英雄換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : `遊俠射程 ${attackRange(2)}、法師 ${attackRange(1)}，進入射程即可先攻`}</small>
   <div class="pair">${moving ? btn("done", "完成佈陣") : btn("swapTrial", trial === "solo" ? "改試八對六" : "改試單挑")}${primary("go", "開始戰鬥")}</div>
   </section>`;
 
@@ -620,7 +620,9 @@ function powers(h: Hero) {
         st.armor +
         "　抗性 " +
         st.resist +
-        "<p>暴擊 " +
+        "<p>攻擊距離 " +
+        attackRange(h.k) +
+        "　暴擊 " +
         st.crit +
         "%　待機 " +
         (st.interval / 20).toFixed(2) +
@@ -1140,6 +1142,7 @@ try {
     s = trial === "solo" ? start(3, 0) : restore(eight);
     if (trial === "eight") {
       s.party.find((h) => h.id === 12)!.k = 21;
+      s.party.find((h) => h.id === 13)!.k = 2;
       s.guarded = true;
     }
     view = "play";

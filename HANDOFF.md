@@ -109,3 +109,7 @@
 
 從 b8692a1 接續，取代舊版長距離行進。?trial=eight 和 ?trial=solo 都須從第一幀看到敵我，1× 約 1.4 秒後開始模擬，勝利後再行進 1.5 秒。預覽啟動後跑 node tools/march.mjs 驗證敵我圖框、步態與捲動。保留減少動態效果設定與原存檔。iPhone 實機仍待確認。
 程式 f1894f9、gh-pages 1bae00a、Actions 53086421921 已上線並核對，正式 WebKit 兩種試玩通過。
+
+### 0.6.0 遠程先攻
+
+基準 b2939fc。用 ?trial=eight 觀察左下青羽獵手和左上幽影召魂者先攻。原本的單人試玩仍是燼刃。佈陣點選英雄可看射程。保留敵我同框、步行、實際距離判定與自動戰鬥。npm test 包含 tests/range.test.ts，預覽伺服器配合 node tools/march.mjs 實測投射物。iPhone 真機仍待驗收。

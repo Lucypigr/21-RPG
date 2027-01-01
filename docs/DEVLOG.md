@@ -102,3 +102,8 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - 英雄與敵人顯示尺寸一律縮小 20%，第一幀即可看見雙方。開場由 3.9 秒減到 1.4 秒，勝利後由 2.45 秒減到 1.5 秒。保留全隊步行、分層背景和自動接戰。
 - src/stage.ts 調整顯示投影，未更動戰鬥判定、佈陣資料、存檔或素材。tools/march.mjs 增加雙方人數和圖框範圍斷言。Canvas 轉換矩陣有浮點尾差，步態和影僕測試依單精度比較相同比例。
 - [程式 f1894f9](https://github.com/Lucypigr/21-RPG/commit/f1894f9) 推送 feat/fatecards-act1，[Pages 1bae00a 部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53086421921)。45 檔相符，43 項測試通過。[正式站八人](https://lucypigr.github.io/21-RPG/?trial=eight) 及單人開場第一秒抽查 21 幀均同框。雲端 WebKit 320×568 獨立試玩平均單人 40.5、八人 32.7 FPS，仍有掉幀，未在 iPhone 實測。
+
+### 2027-01-01 · G02 遠程先攻 0.6.0
+
+- src/core/battle.ts 統一使用職業射程。弓手與法師優先選射程內目標，第一擊不再依名單順序延遲。沒有射程內目標先走近，保留嘲諷。已鎖定的飛彈可飛完，目標倒下時不改打射程外敵人。
+- src/main.ts 在佈陣及「能力與命契」顯示距離。八人試玩把一名守衛換成青羽獵手，保留幽影召魂者，未改玩家隊伍或存檔格式。src/stage.ts 調整箭矢、法術、音效與動作同步。戰鬥時序改變可能影響舊版重播結果。
