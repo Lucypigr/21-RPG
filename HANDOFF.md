@@ -202,3 +202,7 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 - 自 d7ed470 延續。首頁遊玩，實際冒險勝敗入帳後開永痕。長按查看，再確認購買，下次開局生效。只開卡片 15 節點。未進入英雄、地圖支線。技能與結算在 core/eternal、run、battle、voyage。星圖及手牌在 eternal-ui、eternal.css、main、summon。回歸見 docs/ACCEPTANCE.md。
 - fatecards-eternal-v1 獨立保存總入帳、已購與本局資格，餘額由成本推算。交易中斷用 -journal 對原文復原。fatecards-act1-v1 首次遷移保留 -before-eternal。已結束舊檔不補發，進行中舊檔自接續後累計，先前死亡無法確認的已推進舊檔不給全勤。勿以匯入單局替換錢包，勿清除站點資料。靜態站無伺服器防止手動偽造或整站回滾。
 - 既有首領永久碎片另用於召喚等級。保留黃色真實攻擊圈、手動布陣與全部原有系統。iPhone 實機操作和主觀美術待玩家確認。
+
+### v0.8.0 發布核對 · 2027-01-02
+[正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 0d83b6e](https://github.com/Lucypigr/21-RPG/commit/0d83b6e)（feat/fatecards-act1） · [gh-pages 47fb9b0](https://github.com/Lucypigr/21-RPG/commit/47fb9b0) · [Pages 53205213536](https://github.com/Lucypigr/21-RPG/actions/runs/53205213536) 成功。除 .nojekyll 外 55 個公開檔案與發布分支逐位元組相符，version.txt 指向上述程式。main 保留 574b060。公開 WebKit 驗證既有圖集、單人及八人戰鬥。後續文件提交不更動遊戲版本。
+公開 WebKit 320×568 首次戰敗實收 6 枚，回首頁、重載及重匯結算前單局均未重發。另用隔離測試錢包核對節點、複製、收益能力、爆牌待決重載及兩種結算。iPhone 真機未測。

@@ -628,3 +628,7 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 - tools/quest.mjs Chromium 全程 33 關過關，tools/roads.mjs WebKit 讀取存檔測路線、敗北與重開。tools/field.mjs 和 tools/free-field.mjs 兩引擎驗證 1/3/6/8 人移動、射程與開戰。tools/affix-audit.ts 747 組 14,940 場極端壓力對照，不作通關率證據。
 - 八人戰 390×844，不錄影，node tools/eternal-perf.mjs 4380 4381 4381 4380 4380 4381。舊公開檔案對候選 dist，?trial=eight 選第一人再開戰，遊戲 1 秒後各 240 個 rAF 間隔，三輪中位。Chromium 57.37 → 59.02 FPS，P95 16.8 → 16.8 ms。WebKit 60.67 → 61.62 FPS，P95 19 → 18 ms。量到的是瀏覽器回呼，非面板刷新率。Canvas 估算兩版皆 450,000 bytes，Chromium 候選 JS heap 結束 3823～4748 KiB（舊 3595～4111），非整機記憶體，WebKit 無堆量測。不同本機伺服器導航時間波動，另用同一 Python 靜態伺服器、每次新 context 交替五組首頁，loadEventEnd 中位 Chromium 168.7 → 165 ms，WebKit 211 → 191 ms。不是行動網路與 iPhone 實測。
 - tools/growth-ui.mjs WebKit 第一次進隊伍後頁面關閉（Target page, context or browser has been closed，無確定原因），重跑相同建置完整通過遷移、首領獎勵、重播、兩次升級和新召喚經驗。
+
+### v0.8.0 發布核對 · 2027-01-02
+[正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 0d83b6e](https://github.com/Lucypigr/21-RPG/commit/0d83b6e)（feat/fatecards-act1） · [gh-pages 47fb9b0](https://github.com/Lucypigr/21-RPG/commit/47fb9b0) · [Pages 53205213536](https://github.com/Lucypigr/21-RPG/actions/runs/53205213536) 成功。除 .nojekyll 外 55 個公開檔案與發布分支逐位元組相符，version.txt 指向上述程式。main 保留 574b060。公開 WebKit 驗證既有圖集、單人及八人戰鬥。後續文件提交不更動遊戲版本。
+公開 WebKit 320×568 首次戰敗實收 6 枚，回首頁、重載及重匯結算前單局均未重發。另用隔離測試錢包核對節點、複製、收益能力、爆牌待決重載及兩種結算。iPhone 真機未測。
