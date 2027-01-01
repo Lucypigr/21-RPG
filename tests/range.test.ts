@@ -70,3 +70,69 @@ test("an archer shoots an in-range foe instead of chasing a distant wounded one"
   for (let i = 0; i < 7; i++) tick(b);
   expect(u.dealt).toBe(0);
 });
+
+test("close diagonally until the target enters the visible circle, then stop and hit", () => {
+  for (const k of [0, 1, 2, 3, 4]) {
+    const b = battle(start(23, 0)),
+      [u, v] = b.units;
+    u.k = k;
+    u.r = k;
+    u.wait = 1;
+    v.count = 1;
+    v.wind = 999; // stationary during this probe
+    const r = attackRange(k);
+    v.x = u.x + (r + 30) * 0.8;
+    v.y = u.y + ((r + 30) * 0.6) / 1.2;
+    const d = () => Math.hypot(v.x - u.x, (v.y - u.y) * 1.2);
+    let steps = 0;
+    while (d() > r && steps++ < 20) {
+      const before = d();
+      tick(b);
+      expect(u.moving).toBe(true);
+      expect(u.wind).toBe(0);
+      expect(d()).toBeLessThan(before);
+    }
+    expect(d()).toBeCloseTo(r, 5);
+    tick(b);
+    expect(u.moving).toBe(false);
+    expect(u.wind).toBeGreaterThan(0);
+    for (let j = 0; j < 14; j++) tick(b);
+    expect(u.dealt).toBeGreaterThan(0);
+  }
+});
+test("melee cannot hit a target that leaves before release", () => {
+  const b = battle(start(3, 0)),
+    [u, v] = b.units;
+  v.count = 1;
+  v.wind = 999; // stationary during this probe
+  v.x = u.x + 95;
+  v.y = u.y;
+  u.wait = 1;
+  tick(b);
+  expect(u.wind).toBe(7);
+  v.y += 100;
+  for (let i = 0; i < 7; i++) tick(b);
+  expect(u.dealt).toBe(0);
+  tick(b);
+  expect(u.moving).toBe(true);
+});
+
+test("recovery does not root a hero outside reach or allow an early attack", () => {
+  const b = battle(start(3, 0)),
+    [u, v] = b.units;
+  v.x = u.x + 105;
+  v.y = u.y;
+  v.wind = 999;
+  u.count = 1;
+  u.wait = 4;
+  tick(b);
+  expect(u.moving).toBe(true);
+  expect(u.wait).toBe(3);
+  tick(b);
+  expect(u.moving).toBe(false);
+  expect(u.wind).toBe(0);
+  tick(b);
+  expect(u.wind).toBe(0);
+  tick(b);
+  expect(u.wind).toBe(7);
+});

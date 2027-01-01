@@ -75,11 +75,22 @@ try {
         ry: (m.height * 480) / f.width,
         px: parseFloat(el.style.left) * 4.8,
         py: parseFloat(el.style.top) * 6,
-        targets: [...field.querySelectorAll(".hostile")].map((h) => [
-          parseFloat(h.style.left) * 4.8,
-          parseFloat(h.style.top) * 6,
-          h.classList.contains("inreach"),
-        ]),
+        noise: document.querySelectorAll(
+          ".scope,.inreach,.reach rect,.reach path",
+        ).length,
+        targets: [...field.querySelectorAll(".hostile")].map((h) => {
+          const x = parseFloat(h.style.left) / 100,
+            y = parseFloat(h.style.top) / 100;
+          return [
+            Math.round(x * 480),
+            Math.round(y * 600),
+            Math.hypot(
+              f.x + x * f.width - m.x - m.width / 2,
+              f.y + y * f.height - m.y - m.height / 2,
+            ) <=
+              m.width / 2,
+          ];
+        }),
       };
     });
     assert(
@@ -91,15 +102,17 @@ try {
       Math.abs(data.px - data.x) < 0.1 && Math.abs(data.py - data.y) < 0.1,
     );
     assert(
-      Math.abs(data.rx - r) < 0.15 && Math.abs(data.ry - r) < 0.15,
+      Math.abs(data.rx * 0.75 - r) < 0.15 &&
+        Math.abs(data.ry * 0.75 - r) < 0.15,
       JSON.stringify(data),
     );
+    assert.equal(data.noise, 0);
     for (const [a, b, mark] of data.targets)
       assert.equal(
         mark,
         Math.hypot(
           (Math.round(a) - Math.round(data.x)) * 1.5,
-          (Math.round(b) - Math.round(data.y)) * 0.32,
+          (Math.round(b) - Math.round(data.y)) * 1.2,
         ) <= r,
       );
   }
@@ -161,7 +174,7 @@ try {
     );
     await check(1, 255, 370, 100);
     const moved = await state();
-    assert.equal(await field.locator(".inreach").count(), 1);
+    assert.equal(await field.locator(".reach circle").count(), 1);
     if (n > 1) {
       const { x, y } = moved.field[0];
       await gesture("Start", x, y);
@@ -210,6 +223,7 @@ try {
     await p.reload();
     await tap("continue");
     assert.deepEqual(await state(), final);
+    await tap("pawn:1");
     await tap("go");
     await p.locator("#arena canvas").waitFor();
     await p.waitForFunction(

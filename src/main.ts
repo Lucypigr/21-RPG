@@ -15,11 +15,10 @@ import {
   enemyPoint,
   place,
   type Point,
-  axis,
+  radius,
   inside,
   distance,
   neighbor,
-  openingDistance,
 } from "./core/field";
 import { activities, restore } from "./core/run";
 import { stats, attackRange } from "./core/battle";
@@ -325,27 +324,13 @@ function nextGoal() {
 }
 let arrival = 0,
   hint = "";
-// A second, unprojected view keeps the full radius visible for long-range heroes.
-function scope(p: Point, k: number) {
-  const foes = opponents(s);
-  return `<svg class="scope" aria-label="完整射程示意" viewBox="-600 -600 1200 1200" shape-rendering="crispEdges">
- <circle r="580" fill="#121a24" stroke="#977944" stroke-width="26"/>
- <path d="M-550 0h1100M0 -550v1100" stroke="#45514a" stroke-width="16"/>
- <circle r="${attackRange(k)}" fill="#f9c85132" stroke="#ffda80" stroke-width="32"/>
- <path d="M0 -56L56 0 0 56 -56 0Z" fill="#7ffff0"/>
- ${foes
-   .map((_, i) => {
-     const q = enemyPoint(i, foes.length);
-     return `<rect x="-26" y="-26" width="52" height="52" transform="translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})" fill="${inRange(p, k, i, foes.length) ? "#ff796d" : "#9ca3b0"}"/>`;
-   })
-   .join("")}</svg>`;
-}
 // Keep one decoded strip per visible pawn. WebKit can evict the shared
 // CSS background between pointer events. Until the atlas loads, keep the
 // original CSS actor visible, including when canvas contexts are unavailable.
 const atlas = new Image();
+let atlasReady = false;
 function mountStrips() {
-  if (!atlas.naturalWidth) return;
+  if (!atlasReady) return;
   for (const sprite of main.querySelectorAll<HTMLElement>(
     ".field.ready .pawn .wanderer:not(.painted)",
   )) {
@@ -360,31 +345,30 @@ function mountStrips() {
     sprite.classList.add("painted");
   }
 }
-atlas.onload = mountStrips;
+// WebKit exposes naturalWidth before drawImage can copy the first frame.
+atlas.onload = async () => {
+  try {
+    if (atlas.decode) await atlas.decode();
+    atlasReady = true;
+    mountStrips();
+  } catch {
+    // Keep the CSS sprite if decoding fails.
+  }
+};
 atlas.src = "./art/party.png";
-// The field stretches with the viewport. Keep this local radar square and
-// plot contacts in combat coordinates, independent of the sprite projection.
 function ring(p: Point, k: number) {
-  const r = attackRange(k),
-    foes = opponents(s);
-  return `<svg class="reach" aria-hidden="true" style="left:${p.x / 4.8}%;top:${p.y / 6}%" viewBox="-480 -480 960 960">
-  <defs><radialGradient id="aura"><stop offset="60%" stop-color="#4ce7cf" stop-opacity=".04"/><stop offset="100%" stop-color="#52e5d4" stop-opacity=".21"/></radialGradient></defs>
-  <circle r="${r}" fill="url(#aura)" stroke="#07232a99" stroke-width="8"/>
-  <circle r="${r}" fill="none" stroke="#83ffea" stroke-width="3"/>
-  <circle r="${r - 9}" fill="none" stroke="#adfff4aa" stroke-width="2" stroke-dasharray="5 10"/>
-  ${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a}) translate(${r} 0)" d="M-10 0 0 -6 10 0 0 6Z" fill="#ffde89" stroke="#4d381e" stroke-width="2"/>`).join("")}
-  ${foes
-    .map((_, i) => {
-      const q = enemyPoint(i, foes.length);
-      return `<rect x="-6" y="-6" width="12" height="12" stroke="#301624" stroke-width="3" transform="translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})" fill="#ff796d" opacity="${inRange(p, k, i, foes.length) ? 1 : 0}"/>`;
-    })
-    .join("")}</svg>`;
+  return `<svg class="reach" aria-hidden="true" style="left:${p.x / 4.8}%;top:${p.y / 6}%" viewBox="-240 -240 480 480">
+  <circle r="${radius(attackRange(k))}" fill="#ffda381f" stroke="#ffe56dbf" stroke-width="1.5"/></svg>`;
 }
-function inRange(p: Point, k: number, i: number, n: number) {
-  return openingDistance(p, enemyPoint(i, n)) <= attackRange(k);
-}
-const rangeText = (k: number) =>
-  "射程 " + attackRange(k) + "　·　雷達紅點為射程內敵人";
+const rangeText = (k: number) => "射程 " + attackRange(k);
+// Keep the same square world on narrow and tall screens, including Safari 15.
+const fitField = new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  (entry.target as HTMLElement).style.setProperty(
+    "--side",
+    Math.min(width, height) + "px",
+  );
+});
 function field() {
   const foes = opponents(s),
     active = s.phase === "map" && view === "play" && ready(s);
@@ -395,17 +379,17 @@ function field() {
   const origin = focus ? s.field[s.slots.indexOf(focus.id)] : null;
   return `<div class="scene">${title(fork(s) ? marker(s) : route[s.node], "home")}
  <div class="scout">${focus ? rangeText(focus.k) : fork(s) ? (!ready(s) ? "整備旅團 · 依路線決定遭遇" : beasts[pack[0]][0] + " · " + beasts[pack[0]][3]) : "第 " + (s.node + 1) + " / 5 站　·　" + (foes.length > 3 ? names[foes[0]] + "與 " + (foes.length - 1) + " 名親衛" : foes.map((k) => names[k]).join("、") || "全員療傷，金 +8，底注延續")}</div>
- <div ${fork(s) ? 'style="--biome:url(' + new URL("./art/view" + area(s) + ".png", document.baseURI).href + ')"' : ""} class="field ${fork(s) ? "realm" : ""} ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
+ <div class="fieldView"><div ${fork(s) ? 'style="--biome:url(' + new URL("./art/view" + area(s) + ".png", document.baseURI).href + ')"' : ""} class="field ${fork(s) ? "realm" : ""} ${active ? "ready" : ""} ${moving && active ? "placing" : ""}">
  ${focus && origin ? ring(origin, focus.k) : ""}
  <div class="zone" style="${at({ x: zone.left, y: zone.top })};width:${(zone.right - zone.left) / 4.8}%;height:${(zone.bottom - zone.top) / 6}%"></div>
- ${(!ready(s) && s.voyage?.side === -1 ? [] : foes).map((k, i) => `<div class="pawn hostile ${focus && origin && inRange(origin, focus.k, i, foes.length) ? "inreach" : ""}" style="${at(enemyPoint(i, foes.length))}">${pack.length ? monster(pack[i]) : actor(k)}</div>`).join("")}
+ ${(!ready(s) && s.voyage?.side === -1 ? [] : foes).map((k, i) => `<div class="pawn hostile" style="${at(enemyPoint(i, foes.length))}">${pack.length ? monster(pack[i]) : actor(k)}</div>`).join("")}
  ${crew()
    .map(
      (h) =>
        `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn q${h.q} ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${actor(h.k)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
    )
    .join("")}
- </div></div>`;
+ </div></div></div>`;
 }
 const coin =
   '<svg class="coin" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#7b3c1d" d="M3 1h6v1h2v2h1v5h-2v2H8v1H4v-1H2V9H0V4h1V2h2Z"/><path fill="#f8b13d" d="M3 0h6v1h1v1h1v2h1v3h-1v2H9v1H3V9H1V7H0V4h1V2h2Z"/><path fill="#fff5aa" d="M3 1h6v1H4v1H3v2H1V3h1V2h1Z"/><path fill="#b75e19" d="M5 3h3v1h1v3H7v1H4V7H3V5h2Z"/><path fill="#ffe36b" d="M6 3h1v2h1v1H7v1H5V5h1Z"/></svg>';
@@ -455,7 +439,7 @@ function map() {
     full = s.party.length >= slots(s) + 6,
     bench = s.party.filter((h) => !s.slots.includes(h.id));
   const controls = moving
-    ? `<div class="lineup"><b class="named q${hero(selected).q}">${label(hero(selected))} ${tier(hero(selected).q)}</b>${s.slots.includes(selected) ? scope(s.field[s.slots.indexOf(selected)], hero(selected).k) : ""}${btn("done", "完成")}</div>
+    ? `<div class="lineup"><b class="named q${hero(selected).q}">${label(hero(selected))} ${tier(hero(selected).q)}</b>${s.slots.includes(selected) && (fork(s) || n !== 3) ? primary("go", "開戰") : ""}${btn("done", "完成")}</div>
  <small role="status">${hint || "點空地移動 · 點隊友改選 · 拖到隊友換位"}</small>
  <div class="pair">${btn("team", "英雄養成")}${btn("arrange", "自動排列")}</div>`
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
@@ -1237,6 +1221,7 @@ function feedback(cmd: string, id: number) {
 }
 let replaying = false;
 function render() {
+  fitField.disconnect();
   skip();
   const top = main.querySelector(".sheet")?.scrollTop || 0;
   main.scrollTop = 0;
@@ -1296,7 +1281,9 @@ function render() {
         }).catch(error);
       },
       stats?.frame,
+      moving ? selected : 0,
     );
+    moving = false;
   } else if (view === "team" || view === "feed") panel = team();
   else if (!["map", "hand", "offer"].includes(s.phase))
     main.innerHTML = report();
@@ -1318,10 +1305,13 @@ function render() {
       base.parentElement!.className = "map board " + s.phase;
       base.querySelector("section")!.outerHTML = dock;
       const ground = base.querySelector(".field")!;
-      ground.classList.remove("ready");
+      ground.classList.remove("ready", "placing");
+      ground.querySelector(".reach")?.remove();
       ground.querySelectorAll("button").forEach((b) => (b.disabled = true));
     } else
       main.innerHTML = `<article class="map board ${s.phase} ${!ready(s) ? "choosing" : ""} ${view === "wager" ? "betting" : ""}"><div class="base" ${panel ? "inert aria-hidden=true" : ""}>${field()}${dock}</div>${panel ? `<div class="sheet" role="dialog" aria-modal="true">${panel}</div>` : ""}</article>`;
+    const viewport = main.querySelector(".fieldView");
+    if (viewport) fitField.observe(viewport);
     if (!panel) mountStrips();
     arrival = 0;
     const sheet = main.querySelector(".sheet");
@@ -1767,7 +1757,7 @@ function refreshField() {
   template.innerHTML = field();
   const next = template.content;
   ground.className = next.querySelector(".field")!.className;
-  ground.parentElement!.querySelector(".scout")!.textContent =
+  ground.closest(".scene")!.querySelector(".scout")!.textContent =
     next.querySelector(".scout")!.textContent;
   ground.querySelector(".reach")?.remove();
   const range = next.querySelector(".reach");
@@ -1900,15 +1890,14 @@ main.onpointermove = (e) => {
     if (distance(p, d.origin) < 7) return;
     d.live = true;
     field.querySelector(".reach")?.remove();
-    const badge = main.querySelector(".scope");
     const title = main.querySelector(".travellers .lineup .named");
     if (title)
       title.outerHTML = `<b class="named q${hero(id).q}">${label(hero(id))} ${tier(hero(id).q)}</b>`;
-    if (badge) badge.outerHTML = scope(p, k);
     field.querySelector(".chosen")?.classList.remove("chosen");
     field.classList.add("placing");
     field.insertAdjacentHTML("afterbegin", ring(p, k));
-    field.parentElement!.querySelector(".scout")!.textContent = rangeText(k);
+    field.closest(".scene")!.querySelector(".scout")!.textContent =
+      rangeText(k);
     el.classList.add("chosen", "dragging");
   }
   const swap = swapTarget(id, p);
@@ -1918,27 +1907,9 @@ main.onpointermove = (e) => {
   );
   el.style.left = p.x / 4.8 + "%";
   el.style.top = p.y / 6 + "%";
-  const radar = field.querySelector<SVGSVGElement>(".reach")!;
-  radar.style.left = el.style.left;
-  radar.style.top = el.style.top;
-  const foes = field.querySelectorAll(".hostile");
-  main.querySelectorAll(".scope rect, .reach rect").forEach((dot, index) => {
-    const i = index % foes.length;
-    if (dot.closest(".reach"))
-      dot.setAttribute("opacity", inRange(p, k, i, foes.length) ? "1" : "0");
-    const q = enemyPoint(i, foes.length);
-    dot.setAttribute(
-      "transform",
-      `translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})`,
-    );
-    dot.setAttribute(
-      "fill",
-      inRange(p, k, i, foes.length) ? "#ff796d" : "#9ca3b0",
-    );
-  });
-  foes.forEach((f, i) =>
-    f.classList.toggle("inreach", inRange(p, k, i, foes.length)),
-  );
+  const reach = field.querySelector<SVGSVGElement>(".reach")!;
+  reach.style.left = el.style.left;
+  reach.style.top = el.style.top;
   field
     .querySelectorAll<HTMLElement>("[data-act]")
     .forEach((a) =>

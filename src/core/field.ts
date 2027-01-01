@@ -22,8 +22,9 @@ export const inside = ({ x, y }: Point) =>
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 // Position and attack geometry differ from the unscaled formation spacing.
-// One field unit maps to 1.5 combat X units. Combat compresses depth by 0.32.
-export const axis = { x: 1.5, y: 0.32 };
+// Both views fit the 480 × 600 saved anchors into a square of 720 combat units.
+export const axis = { x: 1.5, y: 1.2 };
+export const radius = (range: number) => range / axis.x;
 export const spawnX = (x: number) => x * axis.x - 20;
 export const combatDistance = (a: Point, b: Point) =>
   Math.hypot(b.x - a.x, (b.y - a.y) * axis.y);

@@ -306,6 +306,9 @@ function impact(t: number, k = 0, special = false) {
   const b = battle(s),
     [u, ally, v] = b.units;
   b.units.forEach((f) => (f.wait = 999));
+  // Place the stationary target inside melee reach at release.
+  v.x = u.x + 75;
+  v.y = u.y;
   u.wind = 1;
   u.count = 3;
   u.casts = 2;
@@ -370,6 +373,7 @@ test("guard, rescue, support, targeting and resistance fire under their specifie
   expect(first(5)).toBeLessThan(first(1));
   const a = impact(3),
     c = impact(1);
+  a.v.x = c.v.x = a.u.x + 200;
   a.u.wind = c.u.wind = 0;
   a.u.count = c.u.count = 0;
   tick(a.b);

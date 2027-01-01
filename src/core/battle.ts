@@ -23,7 +23,7 @@ import {
 import { level, has, role, tags, mainSeal, worn } from "./build";
 const ranges = [104, 470, 510, 100, 440, 98, 345, 510, 134, 270];
 export const attackRange = (k: number) => ranges[role(k)];
-const rangedHero = (r: number) => r === 1 || r === 2;
+
 // Readiness starts in reach. Back-row archers and mages do not queue by roster index.
 const openingWait = (r: number, i: number) =>
   r === 2 ? 1 : r === 1 ? 5 : 10 + i * 3;
@@ -188,7 +188,6 @@ export function battle(s: Run) {
       revived: false,
       rescue: false,
       first: true,
-      stuck: 0,
       protect: 0,
     };
   });
@@ -287,14 +286,23 @@ export function tick(b: Fight) {
       "exposed",
     ] as const)
       if (u[key]) u[key]--;
-    // Waiting actors keep their formation. Retarget on the next ready tick.
+    // Wind-up locks the action. Recovery limits attacks, not pursuit.
     if (u.wind > 1) {
       u.wind--;
       continue;
     }
-    if (u.wait > 1 && u.count && u.stuck === 0 && !u.wind) {
-      u.wait--;
-      continue;
+    if (u.wait > 1 && u.count && !u.wind) {
+      if (
+        b.units.some(
+          (v) =>
+            v.hp > 0 &&
+            v.id * u.id < 0 &&
+            combatDistance(u, v) <= attackRange(u.k),
+        )
+      ) {
+        u.wait--;
+        continue;
+      }
     }
     const living = b.units.filter((v) => v.hp > 0),
       enemy = living.filter((v) => u.id * v.id < 0),
@@ -326,37 +334,23 @@ export function tick(b: Fight) {
     const preferred = enemy.sort(
       (a, c) => priority(a) - priority(c) || a.id - c.id,
     )[0];
-    // Preserve taunt and weak-target priorities, but do not chase a distant
-    // wounded enemy when a nearer one can already be shot.
-    const reachable = rangedHero(u.r)
-      ? enemy.find((v) => dist(v) <= range)
-      : undefined;
-    const target = preferred.block ? preferred : (reachable ?? preferred);
+    // Rank targets within reach before chasing anyone outside the circle.
+    const reachable = enemy.find((v) => dist(v) <= range);
+    const target = reachable ?? preferred;
     if (!u.wind) {
-      const support = u.r === 4 && hp(low) < 0.69;
-      if (!support && dist(target) > range) {
+      if (!reachable) {
         const speed =
           (t(3) && b.time <= 100 ? 6 : u.k === 5 ? 5 : 3) * (u.slow ? 0.6 : 1);
-        const dx = target.x - u.x,
-          dy = target.y - u.y;
-        u.x += Math.sign(dx) * Math.min(Math.abs(dx), speed);
-        u.y +=
-          Math.sign(dy) *
-          Math.min(Math.abs(dy), Math.abs(dx) < range ? speed : 1);
-        for (const a of friends) {
-          if (a === u || space(a) >= 88) continue;
-          const sign =
-            u.y === a.y ? (u.id < a.id ? -1 : 1) : Math.sign(u.y - a.y);
-          u.y = Math.min(550, Math.max(128, u.y + sign * 3));
-        }
+        const d = dist(target);
+        // Leave a sub-pixel margin to avoid floating-point stalls at the rim.
+        const fraction = Math.min(speed, d - range + 1e-7) / d;
+        u.x += (target.x - u.x) * fraction;
+        u.y += (target.y - u.y) * fraction;
         u.moving = true;
-        if (++u.stuck < 220) continue;
-        // Reacquire the nearest reachable enemy after prolonged pursuit.
-        enemy.sort((a, c) => dist(a) - dist(c));
-        if (dist(enemy[0]) > range) continue;
-        u.target = enemy[0].id;
-      } else u.target = target.id;
-      u.stuck = 0;
+        if (u.count && u.wait > 1) u.wait--;
+        continue;
+      }
+      u.target = target.id;
       if (--u.wait > 0) continue;
       u.count++;
       u.special =
@@ -379,14 +373,14 @@ export function tick(b: Fight) {
       continue;
     }
     if (--u.wind) continue;
-    const locked = enemy.find((e) => e.id === u.target);
-    // A missile may finish its flight. A replacement must be in range.
-    if (!locked && rangedHero(u.r) && !reachable) {
+    const locked = enemy.find((e) => e.id === u.target && dist(e) <= range);
+    // Check the release too. Never transfer a strike to a distant replacement.
+    if (!reachable) {
       u.target = 0;
-      u.wait = u.interval;
+      u.wait = 1;
       continue;
     }
-    const v = locked ?? reachable ?? target;
+    const v = locked ?? reachable;
     const special = u.special;
     const boost = special
       ? (u.path[1] ? 1.1 : 1) *
@@ -510,7 +504,7 @@ export function tick(b: Fight) {
           hit(v, 1);
           break;
         case 3:
-          hit(enemy.sort(weak)[0], 1.7);
+          hit(enemy.filter((a) => dist(a) <= range).sort(weak)[0], 1.7);
           break;
         case 4:
           for (const a of enemy) {
@@ -529,7 +523,7 @@ export function tick(b: Fight) {
           area(0.45);
           break;
         case 7:
-          hit(enemy.find((a) => a.burn) || v, 1.8);
+          hit(enemy.find((a) => a.burn && dist(a) <= range) || v, 1.8);
           break;
         case 8:
           v.exposed = 110;

@@ -62,5 +62,5 @@
 - 變動前檢查 tests/growth.test.ts，回歸 tools/growth-ui.mjs、tools/affix-audit.ts、tools/voyages.ts、tools/quest.mjs 及配對幀時間。保留目前像素圖集、品質色及讀取舊版路徑。
 
 ## 0.7.2 自由布陣
-- 只有上陣者參與佔位。新英雄上陣用 freeSpawn 解決提示點衝突，不准因空欄而拒絕玩家落點。保留原本戰鬥尺度，射程預覽使用 axis、openingDistance 和 attackRange。不得以畫面歐氏距離替代戰鬥判定。
+- 只有上陣者參與佔位。新英雄上陣用 freeSpawn 解決提示點衝突，不准因空欄而拒絕玩家落點。0.7.4 起布陣與戰鬥共用正方形戰鬥空間及 core/field 的 axis、radius、combatDistance，射程由 attackRange 提供。不得加入僅供顯示的角色推移或雷達。
 - 回歸 tests/field.test.ts、tests/range.test.ts、tools/field.mjs、tools/free-field.mjs chromium 與 webkit。要覆蓋點選不換位、拖放換位、取消、留選、重開、空欄、新增成員與戰鬥判定。WebKit 點「完成」後不得穿透至編隊。

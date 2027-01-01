@@ -469,55 +469,9 @@ header .back {
   color: var(--q);
 }
 .field .reach {position:absolute;width:100%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);overflow:visible;pointer-events:none;z-index:1}
-.field .placing,
-.field.placing .zone {
-  border-radius: 1px;
-}
-.field.placing .zone {
-  background: repeating-linear-gradient(
-    90deg,
-    #4cf4ce29 0 24%,
-    #62deca20 24% 25%
-  );
-}
-.field.placing:before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 50%;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    135deg,
-    #ff715712 0 4px,
-    transparent 4px 12px
-  );
-}
-.pawn.inreach:after,
-.pawn.chosen:after {
-  content: "";
-  position: absolute;
-  top: -16px;
-  left: calc(50% - 7px);
-  width: 14px;
-  height: 10px;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 40%,
-    75% 40%,
-    75% 70%,
-    60% 70%,
-    60% 100%,
-    40% 100%,
-    40% 70%,
-    25% 70%,
-    25% 40%,
-    0 40%
-  );
-  background: #ffe08c;
-}
-.pawn.inreach:after {
-  background: #ff8d71;
-}
+.fieldView {display:grid;place-items:center;min-height:0;overflow:hidden;grid-template:100% / 100%}
+.fieldView .field.ready {width:var(--side,100%);height:var(--side,100%);max-width:100%;max-height:100%;overflow:visible}
+.battle #arena canvas {object-fit:contain}
 .field.ready .pawn:not(.hostile) {
   min-height: 44px;
 }
@@ -1556,11 +1510,11 @@ header .back {
 }
 
 .field.placing .zone {
-  background: #34d9c114;
-  border: 1px dashed #7cf3d6bd;
-  box-shadow: 0 0 0 999px #030d1c30;
+  background: transparent;
+  border: 1px dashed #ffffff45;
+  box-shadow: none;
 }
-.field.placing:before { left: 53.333333%; }
+
 .field .pawn { z-index: 2; }
 .field.ready button.pawn {
   width: 15%;
@@ -1575,7 +1529,7 @@ header .back {
   border: 2px solid #beffe5;
   box-shadow: 0 0 9px #5cffe6;
 }
-.travellers .lineup .scope { flex: 0 0 52px; width: 52px; height: 52px; }
+
 .travellers .lineup .named { flex: 1; letter-spacing: 0; font-size: 16px; }
 .travellers .lineup { gap: 7px; }
 /* Paint each row once. Move a clipped strip instead of re-rasterizing the

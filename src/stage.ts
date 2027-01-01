@@ -1,6 +1,7 @@
 import { area, fork } from "./core/voyage";
 import { bounds } from "./bounds";
-import { battle, tick, type Fight } from "./core/battle";
+import { axis, radius } from "./core/field";
+import { attackRange, battle, tick, type Fight } from "./core/battle";
 import { names, type Run } from "./core/run";
 import { prefs, reduced, pulse } from "./preferences";
 import { sound } from "./sound";
@@ -38,6 +39,7 @@ export function stage(
   s: Run,
   done: (b: Fight) => void,
   measure?: (ms: number) => void,
+  selected = 0,
 ) {
   const arena = document.getElementById("arena")!;
   const clock = document.getElementById("clock")!,
@@ -109,36 +111,12 @@ export function stage(
   const enemyBar = enemy.parentElement!;
   // Use the same world scale and formation projection for every party.
   function block() {
-    const active = actors.filter((a) => a.u.hp);
-    for (const a of active) {
-      const u = a.u;
-      a.dx = clamp(240 + ((u.x + 20) / 1.5 - 240) * 0.8, 88, 380);
-      a.dy = clamp(239 + (u.y - 128) * 0.69, 239, 533);
+    // The ground anchors are authoritative. Never push sprites apart in
+    // presentation alone, since it would put reachable foes outside the ring.
+    for (const a of actors) {
+      a.dx = (a.u.x + 20) / axis.x;
+      a.dy = 114 + (a.u.y * axis.y) / axis.x;
     }
-    // Inverse mass is lower for a standing combatant than a runner.
-    for (let p = 0; p < 6; p++)
-      for (let i = 0; i < active.length; i++) {
-        const a = active[i];
-        for (let j = 0; j < i; j++) {
-          const c = active[j],
-            w = (a.scale + c.scale) * 25,
-            h = w * 0.77;
-          const x = (a.dx - c.dx) / w || 0.001,
-            y = (a.dy - c.dy) / h,
-            r = Math.sqrt(x * x + y * y);
-          if (r >= 1) continue;
-          const m = a.u.moving === c.u.moving ? 0.5 : a.u.moving ? 0.67 : 0.33;
-          const k = 1 / r - 1;
-          a.dx += w * x * k * m;
-          c.dx -= w * x * k * (1 - m);
-          a.dy += h * y * k * m;
-          c.dy -= h * y * k * (1 - m);
-        }
-        for (const q of active) {
-          q.dx = clamp(q.dx, 88, 380);
-          q.dy = clamp(q.dy, 231, 539);
-        }
-      }
   }
   block();
   // Travel belongs to presentation. Never tick combat before the camera stops.
@@ -382,34 +360,9 @@ export function stage(
                 ? 0
                 : Math.floor(now / 124 + u.k) % 8;
     if (!u.hp) return;
-    // Converge along the target vector through anticipation and return on foot.
-    let x = a.x,
-      y = a.y;
-    if (target && u.hp && close(u)) {
-      const arc =
-        recovery < 246
-          ? 1 - ease(clamp((recovery - 54) / 192))
-          : ease(clamp((wind - 0.25) / 0.72));
-      const mutual =
-        target.u.target === u.id &&
-        close(target.u) &&
-        (target.u.wind || now - target.release < 215);
-      const gap = (u.k === 5 ? 24 : 31) * scale;
-      const travel = mutual ? 0.5 : 1;
-      x += (target.x - a.z * gap - x) * arc * travel;
-      const lanes = actors.filter(
-        (o) =>
-          o !== a &&
-          o.u.hp &&
-          close(o.u) &&
-          o.u.target === u.target &&
-          (o.u.wind || now - o.release < 225),
-      );
-      const slot = lanes.length ? clamp((a.y - target.y) * 0.37, -42, 42) : 0;
-      y += (target.y + slot - y) * arc * 0.94 * travel;
-    }
-    a.px = snap(clamp(x, 46, 434));
-    a.py = snap(y);
+    // Attack poses move the weapon while feet stay on the combat anchor.
+    a.px = snap(a.x);
+    a.py = snap(a.y);
   }
   async function start() {
     const [im, hitsheet, bolts, bg, monsterSheet] = await Promise.all([
@@ -423,6 +376,24 @@ export function stage(
 
     arena.replaceChildren(g.canvas);
     const order = actors.slice();
+    g.canvas.onclick = (event) => {
+      const box = g.canvas.getBoundingClientRect();
+      const scale = Math.min(box.width / 480, box.height / 600);
+      const x = 240 + (event.clientX - box.left - box.width / 2) / scale;
+      const y = 300 + (event.clientY - box.top - box.height / 2) / scale;
+      let pick = 0,
+        best = 48;
+      for (const a of actors) {
+        if (a.u.id <= 0 || !a.u.hp) continue;
+        const d = Math.hypot(a.px - x, a.py - 25 - y);
+        if (d < best) {
+          pick = a.u.id;
+          best = d;
+        }
+      }
+      selected = selected === pick ? 0 : pick;
+      if (paused) paint();
+    };
     // Battle-local, bounded caches. Preserve the original glyphs and hit masks.
     const flashes = new Map<number, HTMLCanvasElement>();
     const captions = new Map<string, HTMLCanvasElement>();
@@ -588,6 +559,24 @@ export function stage(
         round(4 * shake * Math.sin(now * 0.16)),
         round(3 * shake * Math.cos(now * 0.12)),
       );
+      const focus = ids.get(selected);
+      if (focus?.u.hp && !walking() && !b.end) {
+        g.save();
+        g.beginPath();
+        g.arc(
+          focus.px,
+          focus.py,
+          radius(attackRange(focus.u.k)),
+          0,
+          Math.PI * 2,
+        );
+        g.fillStyle = "#ffda381f";
+        g.fill();
+        g.strokeStyle = "#ffe56dbf";
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.restore();
+      }
       order.sort((a, c) => a.py - c.py);
       for (const a of order)
         if (a.u.hp) {
@@ -883,7 +872,7 @@ export function stage(
             if (!marching) banner();
           }
           rest += dt * speed - travel;
-          // Formation correction is visual only. Fast-forward may simulate
+          // Fast-forward may simulate
           // several ticks but paints just the last set of world coordinates.
           const moved = rest >= 50;
           while (rest >= 50 && !b.end) {

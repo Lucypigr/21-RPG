@@ -89,7 +89,10 @@ test("healer and protector prefer the closer of two equally wounded allies", () 
       u = b.units[0];
     u.special = true;
     u.wind = 1;
-    u.target = -5;
+    const foe = b.units.find((v) => v.id < 0)!;
+    foe.x = u.x + 75;
+    foe.y = u.y;
+    u.target = foe.id;
     const pair = b.units.filter((v) => v.id === 2 || v.id === 3);
     for (const v of pair) v.hp = Math.floor(v.max / 2);
     tick(b);

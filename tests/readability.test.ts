@@ -33,6 +33,8 @@ test.each(roster)(
         target: v.id,
       });
       Object.assign(v, {
+        x: u.x + 75,
+        y: u.y,
         hp: 5000,
         max: 5000,
         resist: 0,
