@@ -159,3 +159,8 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 
 ## 2027-01-02 · G02 0.6.7 · 奇幻命牌
 沿用核准預覽的七張遊戲圖集，替換牌面與背，新增飛牌、點數、21 點、爆牌、選角入隊四階演出。小螢幕結算左右分置。曾在 WebKit 發現 CSS 變數網址被跳脫，改為內嵌遊戲 JS 及原生像素裁切。無新增費用，未動 src/core、存檔及下注數值。新增逐牌像素與連點回歸、四品質實際召喚及重載測試。詳見 docs/ACCEPTANCE.md。
+
+### 2027-01-02 台灣 · 0.6.7 公開站核對
+
+[程式 0db2e72](https://github.com/Lucypigr/21-RPG/commit/0db2e7243dba3927a2b36a119b00724e8715a747) · [Pages 79d3b49](https://github.com/Lucypigr/21-RPG/commit/79d3b49a8a27383a8a0b2cb84c2cbf072e8828af) · [部署 53177560075](https://github.com/Lucypigr/21-RPG/actions/runs/53177560075) 成功。https://lucypigr.github.io/21-RPG/ 逐檔比對 45/45，version.txt 指向程式提交。main 留在 574b060。空白快取從 origin/gh-pages 重建七張整合圖集，產物位元組吻合。WebKit 390×844 公開站 site-check、五局召喚與重新載入、種子 3 連押至 17 點再爆牌通過。公開站截圖確認真實牌面和四品質演出。此後的文件提交不改變正式程式。
+WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見驗收紀錄。待 iPhone 實測與玩家美術確認。

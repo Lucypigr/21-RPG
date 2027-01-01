@@ -161,3 +161,8 @@ npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1�
 ## 2027-01-02 台灣 · G02 0.6.7 奇幻命牌
 工作基準 5d9a61b，原公開程式 ba79829，原 Pages ebc4358。分支 feat/fatecards-act1，僅 gh-pages 交付，main 不動。未進 G03。開新冒險 → 選角 → 下注 → 抽牌或停牌 → 選人。21 點由實際三選一決定英雄。略過不重播交易。讀檔維持原存檔。
 src/summon.ts 在儲存成功後讀取手牌或棄牌末尾，src/seal.js 使用 party 真實職業行與原逐格圖集，src/sound.ts 沿用混音器。素材還原見 docs/ART.md。驗證與限制見 docs/ACCEPTANCE.md。請於 iPhone Safari 確認點數、翻面、震屏、音量與四階視覺差異。未經使用者確認不作主觀結案。
+
+### 2027-01-02 台灣 · 0.6.7 公開站核對
+
+[程式 0db2e72](https://github.com/Lucypigr/21-RPG/commit/0db2e7243dba3927a2b36a119b00724e8715a747) · [Pages 79d3b49](https://github.com/Lucypigr/21-RPG/commit/79d3b49a8a27383a8a0b2cb84c2cbf072e8828af) · [部署 53177560075](https://github.com/Lucypigr/21-RPG/actions/runs/53177560075) 成功。https://lucypigr.github.io/21-RPG/ 逐檔比對 45/45，version.txt 指向程式提交。main 留在 574b060。空白快取從 origin/gh-pages 重建七張整合圖集，產物位元組吻合。WebKit 390×844 公開站 site-check、五局召喚與重新載入、種子 3 連押至 17 點再爆牌通過。公開站截圖確認真實牌面和四品質演出。此後的文件提交不改變正式程式。
+WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見驗收紀錄。待 iPhone 實測與玩家美術確認。
