@@ -32,7 +32,7 @@ const attack = [14, 17, 14, 11, 11, 8, 10, 12, 22, 35];
 export function stats(s: Run, h: Hero) {
   const r = role(h.k),
     l = level(h.xp),
-    factor = 1 + 0.18 * h.q + 0.17 * (l - 1),
+    factor = 1 + 0.09 * h.q + 0.17 * (l - 1),
     gear = worn(s, h.id),
     p = h.path || [],
     seals = [mainSeal(h), h.mark || 0];
@@ -40,8 +40,8 @@ export function stats(s: Run, h: Hero) {
     Math.round(
       attack[r] *
         factor *
-        (has(h, 13) ? (l >= 4 ? 1.18 : 0.95) : 1) *
-        (has(h, 35) ? 1.18 : 1),
+        (has(h, 13) ? (l >= 4 ? 1.12 : 0.95) : 1) *
+        (has(h, 35) ? 1.14 : 1),
     ) + (gear.includes(0) ? 5 : 0);
   const hp =
     Math.round(
@@ -65,7 +65,7 @@ export function stats(s: Run, h: Hero) {
         (gear.includes(2) ? 0.8 : 1) *
         (p[1] === 1 ? 0.82 : 1) *
         (seals.includes(9) ? 0.88 : 1) *
-        (has(h, 14) ? (l < 4 ? 0.8 : 1.05) : 1),
+        (has(h, 14) ? (l < 4 ? 0.85 : 1.05) : 1),
     ),
   };
 }
@@ -392,8 +392,8 @@ export function tick(b: Fight) {
       ? (u.path[1] ? 1.1 : 1) *
         (u.path[0] === 1 ? 1.25 : 1) *
         (u.path.length && t(16) ? 1.12 : 1) *
-        (t(37) ? 1.35 : 1) *
-        (t(40) && u.path[2] ? 1.3 : 1) *
+        (t(37) ? 1.25 : 1) *
+        (t(40) && u.path[2] ? 1.2 : 1) *
         (seal(4) ? 1.18 : 1) *
         (seal(6) && u.casts === 1 ? 1.6 : 1)
       : 1;
@@ -450,7 +450,7 @@ export function tick(b: Fight) {
             : 0.96 + (roll % 9) / 100) *
         (t(18) && !adjacent ? 1.16 : 1) *
         (eq(20) && adjacent ? 1.15 : 1) *
-        (t(24) && w.burn ? 1.25 : 1) *
+        (t(24) && w.burn ? 1.16 : 1) *
         (t(39) ? (u.front ? 1.15 : 0.9) : 1) *
         (seal(1) && !magic ? 1.12 : 1) *
         (seal(10) ? 1.25 : 1) *
@@ -732,7 +732,7 @@ export function tick(b: Fight) {
     }
     if (special && seal(3)) heal(u, u.max * 0.08, "梅花");
     if (seal(7) && u.count % 4 === 0) heal(low, low.max * 0.1, "細流");
-    if (special && aoe && t(27) && enemy.length > 1) hit(v, 0.45, "餘震");
+    if (special && aoe && t(27) && enemy.length > 1) hit(v, 0.35, "餘震");
     if (special && t(28) && u.casts % 2 === 0) {
       if (u.r === 4 && hp(low) < 1) heal(low, u.atk * 0.6, "回聲");
       else hit(v, 0.6, "回聲");
@@ -742,7 +742,7 @@ export function tick(b: Fight) {
         (u.slow ? 1.4 : 1) *
         (u.haste ? 0.75 : 1) *
         (t(17) && adjacent ? 0.88 : 1) *
-        (t(38) ? (b.time < 160 ? 1.3 : 0.82) : 1) *
+        (t(38) ? (b.time < 160 ? 1.3 : 0.88) : 1) *
         (eq(17) && v.slow ? 0.7 : 1) *
         (v.slow && u.r === 2 ? 0.9 : 1) *
         (special && t(37) ? 1.4 : 1) *
@@ -813,10 +813,17 @@ export function finish(s: Run, b: Fight) {
     for (const u of team) {
       const h = s.party.find((h) => h.id === u.id)!;
       h.hurt = !u.hp;
-      h.xp = Math.min(520, h.xp + (has(h, 15) ? 1 : 3));
+      const win = fork(s) ? 12 : 3;
+      h.xp = Math.min(
+        520,
+        h.xp + (has(h, 15) ? Math.floor(win / 2) : win) + (h.spark ? 25 : 0),
+      );
+      delete h.practice;
+      delete h.spark;
       h.scar = u.taken > 0;
       h.borrow = false;
     }
+    if (s.node === 4 || (fork(s) && boss(s))) s.growth.earned += 2;
     if (fork(s)) {
       const v = s.voyage!,
         major = boss(s),
@@ -829,6 +836,7 @@ export function finish(s: Run, b: Fight) {
         s.gear[loot] = 0;
         s.note += " · " + itemName(loot);
       }
+      if (major) s.note += " · 永久碎片 +2";
       if (major) s.party.forEach((h) => (h.hurt = false));
       else if (hasRelic(s, 7)) {
         const h = s.party.find((h) => h.hurt);
@@ -851,6 +859,7 @@ export function finish(s: Run, b: Fight) {
     const purse = [20, 25, 32, 0, s.guarded ? 55 : 40][s.node];
     s.gold += purse;
     s.note += " · 金 +" + purse;
+    if (s.node === 4) s.note += " · 永久碎片 +2";
     if (s.node < 4) {
       const loot = 3 + (((s.seed >>> 0) + s.node * 5 + 1) % 21);
       if (s.gear[loot] < 0) {

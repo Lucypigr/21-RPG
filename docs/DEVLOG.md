@@ -170,3 +170,8 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 
 ### 0.7.0 發布核對 · 2027-01-02 台灣
 [正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 5d448a1](https://github.com/Lucypigr/21-RPG/commit/5d448a13f7ef00863d911a950200a6e902186218) · [Pages 2880811](https://github.com/Lucypigr/21-RPG/commit/2880811ecf8f59de4d8aa18fa96fe43145280ef1) · [Actions 53191140349](https://github.com/Lucypigr/21-RPG/actions/runs/53191140349) 成功。公開站 version.txt 指向上述程式，55 個檔案逐位元比對相符。WebKit 正式首頁、戰鬥及八人試玩通過。另用種子 1 的遠征存檔在公開站 390×844 進入命運裁決者戰，暖機後 9.5 秒平均 60.5 FPS、P95 19 ms。未使用 iPhone 真機。此紀錄後補，不影響已部署程式。
+
+## 2027-01-02｜0.7.1 詞綴與培養
+- 09ade98 起，調整 src/core 的召喚、詞綴相容性、承襲、里程碑、首領結算與存檔。沿用角色素材與音畫設定，src/main.ts、court.css、expedition.css 同步召喚、品質色、英雄詳情及永久碎片。
+- 新英雄靠永久升級起步，進階仍需培養及上陣。舊檔保留超前進階與 XP，超額詞綴依原序裁切，第一次寫入前另存快照。測試條件、各策略模擬及限制見 docs/ACCEPTANCE.md 0.7.1。
+- 八人四倍速回歸發現幀時間升高，src/stage.ts 在單場快取 48 個受擊遮罩及 96 個數字圖，隊形繪圖修正每畫格最多一次，戰鬥仍每秒 20 tick。

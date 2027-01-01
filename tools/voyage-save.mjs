@@ -29,6 +29,7 @@ try {
   await p.goto(prev + "?seed=217");
   for (const a of [
     "new",
+    "length",
     "start:0",
     "team",
     "gear:1:0",
@@ -43,13 +44,13 @@ try {
   assert.equal(original.phase, "hand");
   assert(!original.voyage);
   mkdirSync("evidence", { recursive: true });
-  writeFileSync("evidence/067-hand.json", hand);
+  writeFileSync("evidence/070-hand.json", hand);
   await p.goto(candidate);
   await p.evaluate(([k, v]) => localStorage.setItem(k, v), [key, hand]);
   await p.reload();
   await tap("continue");
   assert.equal(await stored(), hand);
-  await p.screenshot({ path: "evidence/070-continued.png" });
+  await p.screenshot({ path: "evidence/071-continued.png" });
   await tap("stand");
   await tap("pick:0");
   const after = await stored();
@@ -63,8 +64,9 @@ try {
   await tap("start:1");
   assert(JSON.parse(await stored()).voyage);
   assert.equal(await stored("-before-g03"), after);
+  assert.equal(await stored("-before-growth"), hand);
   console.log(
-    "PASS paid 0.6.7 hand, no re-charge, equipment, backup of short save before new expedition",
+    "PASS paid 0.7.0 hand, no re-charge, equipment, backup of short save before new expedition",
   );
 } finally {
   await b.close();

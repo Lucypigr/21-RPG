@@ -1,10 +1,10 @@
-import { level, role } from "./build";
+import { level, role, milestones } from "./build";
 import type { Hero, Run } from "./run";
 
 export const starters = [0, 1, 2] as const;
 export const careers = (k: number) =>
   [10, 15, 20].map((base) => base + role(k));
-export const canPromote = (h: Hero) => h.k < 5 && level(h.xp) >= 3;
+export const canPromote = (h: Hero) => h.k < 5 && level(h.xp) >= milestones[0];
 export const poolFor = (node: number) =>
   Array.from({ length: 3 + Math.min(2, node) }, (_, i) => i);
 export const introduction = (s: Run) => {

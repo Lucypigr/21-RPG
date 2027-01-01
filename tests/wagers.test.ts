@@ -5,7 +5,6 @@ import {
   restore,
   minimum,
   chances,
-  training,
   rates,
   type Run,
 } from "../src/core/run";
@@ -45,7 +44,7 @@ test("21 locks one quality, one debit and one claim before the next bet", () => 
   expect(act(s, "deal", 10)).toBe(true);
   expect(s.offers.length).toBe(3);
   expect(new Set(s.offers.map((h) => h.q)).size).toBe(1);
-  expect(s.offers.every((h) => h.xp === training(10))).toBe(true);
+  expect(s.offers.every((h) => h.xp === 0)).toBe(true);
   const restored = reload(s);
   expect(restored.offers).toEqual(s.offers);
   expect(act(restored, "pick", 2)).toBe(true);

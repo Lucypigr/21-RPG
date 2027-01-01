@@ -22,13 +22,16 @@ import {
   slots,
   role,
   thresholds,
+  milestones,
+  furnace,
+  earnedXP,
   worn,
   xpParts,
   preview,
   inherit,
   itemName,
 } from "./core/build";
-import { entries, seals } from "./core/traits";
+import { entries, seals, eliteTrait } from "./core/traits";
 
 import "./style.css";
 import "./expedition.css";
@@ -69,7 +72,9 @@ import {
   jobs,
   chances,
   minimum,
-  training as startingXP,
+  upgrade,
+  permanent,
+  cost,
   type Run,
   type Hero,
 } from "./core/run";
@@ -99,43 +104,46 @@ function save() {
   }
   try {
     const next = JSON.stringify(s);
+    const prior = raw ? JSON.parse(raw) : null;
     if (
       raw &&
-      JSON.parse(raw).wagerVersion === undefined &&
+      prior.wagerVersion === undefined &&
       storage.getItem(key + "-before-wager") === null
     )
       storage.setItem(key + "-before-wager", raw);
     if (
       raw &&
-      JSON.parse(raw).chaosReady === true &&
+      prior.chaosReady === true &&
       storage.getItem(key + "-before-refund") === null
     )
       storage.setItem(key + "-before-refund", raw);
     if (
       raw &&
-      !Object.hasOwnProperty.call(JSON.parse(raw), "careerVersion") &&
+      !Object.hasOwnProperty.call(prior, "careerVersion") &&
       storage.getItem(key + "-before-career") === null
     )
       storage.setItem(key + "-before-career", raw);
     if (
       raw &&
-      !Object.hasOwnProperty.call(JSON.parse(raw), "field") &&
+      !Object.hasOwnProperty.call(prior, "field") &&
       !storage.getItem(key + "-before-field")
     )
       storage.setItem(key + "-before-field", raw);
     if (
       raw &&
-      !Object.hasOwnProperty.call(JSON.parse(raw), "ledger") &&
+      !Object.hasOwnProperty.call(prior, "ledger") &&
       !storage.getItem(key + "-before-g02")
     )
       storage.setItem(key + "-before-g02", raw);
     if (
       raw &&
       s.voyage &&
-      !JSON.parse(raw).voyage &&
+      !prior.voyage &&
       !storage.getItem(key + "-before-g03")
     )
       storage.setItem(key + "-before-g03", raw);
+    if (raw && !prior.growth && !storage.getItem(key + "-before-growth"))
+      storage.setItem(key + "-before-growth", raw);
     storage.setItem(key, next);
     remember(s);
     raw = next;
@@ -253,6 +261,16 @@ function tactics(k: number) {
       ? "護盾優先給生命比例最低的友方，也可能選自己。"
       : "";
 }
+function growthPanel() {
+  const g = s?.growth ?? { version: 1 as const, earned: 0, rank: 0 };
+  const next = g.rank + 1,
+    price = cost[next] - cost[g.rank],
+    balance = permanent(g);
+  return `<details class="growth"><summary>${icon(6)} 永久碎片 ${balance} <b>召喚 Lv.${next} ${next === 3 ? "已滿" : "▾"}</b></summary>
+ <small>每位首領 +2，跨局保留。新旅伴及往後召喚生效，起始 XP 不可轉移。上限 Lv.3。</small>
+ ${next === 3 ? "" : btn("upgrade:" + next, "花 " + price + " 永久碎片 · 升至 Lv." + (next + 1), "primary", balance < price || s?.phase === "fight")}
+ </details>`;
+}
 function choose() {
   return (
     title("選擇旅伴") +
@@ -260,10 +278,20 @@ function choose() {
   ${btn("length", shortRun ? "森林短途　·　切換五境遠征" : "五境遠征　·　切換森林短途", "length")}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
-  <div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
+  ${growthPanel()}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.5 選擇轉職。</p></div></section>`
   );
 }
 function nextGoal() {
+  if (
+    fork(s) &&
+    crew().some(
+      (h) =>
+        h.k >= 10 &&
+        !h.practice &&
+        level(h.xp) >= milestones[h.path?.length || 0],
+    )
+  )
+    return "有技能可提升 · 編隊養成選擇分支";
   if (fork(s) && crew().some(canPromote))
     return "隊員可轉職 · 編隊養成選擇路線";
   if (fork(s))
@@ -283,7 +311,7 @@ function nextGoal() {
     );
   return s.node >= 3
     ? "精英已解鎖八人與魂爐 · 營火可鍛造"
-    : "用命魂承襲培養英雄，Lv.3 可轉職";
+    : "用命魂承襲培養英雄，Lv.5 可轉職";
 }
 let arrival = 0,
   hint = "";
@@ -337,8 +365,8 @@ function table() {
  <div class="chips">${option(floor, "最低")}${option(wager - 1, "−1")}<strong aria-live="polite">${wager} 金</strong>${option(wager + 1, "+1")}${option(wager + 5, "+5")}${option(s.gold, "全押")}</div>
  <div class="points" aria-label="切換點數查看召喚機率">${[18, 19, 20, 21].map((n) => btn("points:" + n, n + " 點", previewPoints === n ? "active" : "")).join("")}</div>
  ${oddsRow(previewPoints, wager)}
- <small>預覽 ${previewPoints} 點${previewPoints === 21 ? "三選一" : "停牌"} · 起始 +${startingXP(wager)} XP · 餘 ${s.gold - wager} 金</small>
- <small class="risknote">${s.fails === 3 ? "本手失敗保底普通英雄 · 不加 XP" : "爆牌失去押金 · 第四敗保底普通英雄"}<br>每手底注 +1，戰後重置 · 金幣不可兌現</small>
+ <small>預覽 ${previewPoints} 點${previewPoints === 21 ? "三選一" : "停牌"} · 召喚 Lv.${s.growth.rank + 1} · 餘 ${s.gold - wager} 金</small>
+ <small class="risknote">${s.fails === 3 ? "本手失敗保底普通英雄" : "爆牌失去押金 · 第四敗保底普通英雄"}<br>加注只提高品質機率 · 每手底注 +1，戰後重置</small>
  <div class="pair">${btn("back", "返回")}${primary("deal", "下注 " + wager + " 金")}</div></section>`;
 }
 function map() {
@@ -410,7 +438,7 @@ function hand() {
       : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"
   }
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
-  <small class="handHelp">連敗 ${s.fails} 次，第四敗保底普通 · ${s.voyage?.edits.some(([, op, id]) => op === 15 && s.hand.includes(id)) ? "薪火生效 · 成功 +25 XP" : "A=1或11，JQK=10"}</small>
+  <small class="handHelp">連敗 ${s.fails} 次，第四敗保底普通 · ${s.voyage?.edits.some(([, op, id]) => op === 15 && s.hand.includes(id)) ? "薪火 · 英雄首勝 +25 XP" : "A=1或11，JQK=10"}</small>
   </div></section>`;
 }
 function offer() {
@@ -419,7 +447,7 @@ function offer() {
   return `<section class="reveal q${first.q}">
 ${rule(s.note)}
 <div class="birth">${first.birth.map(textCard).join(" ")} · 餘 ${s.gold} 金 · 下手底注 ${minimum(s)} 金</div>
-<small>${many ? (s.offers.length === 2 ? "二選一，點選英雄加入" : "三選一，點選英雄加入") : "點選英雄加入"} · 普攻單體 1 次，100% 攻擊力</small>
+<small>${many ? (s.offers.length === 2 ? "二選一，點選英雄加入" : "三選一，點選英雄加入") : "點選英雄加入"} · ${quality[first.q]} ${tags(first).length} 詞綴</small>
 <div class="recruits">${s.offers
     .map((h, i) =>
       btn(
@@ -435,6 +463,11 @@ ${rule(s.note)}
           " Lv." +
           level(h.xp) +
           "</small>" +
+          '<span class="traitLine">' +
+          tags(h)
+            .map((t) => (eliteTrait(t) ? "✦ " : "") + entries[t].name)
+            .join(" · ") +
+          "</span>" +
           ability(h.k) +
           "</div>",
         (many ? "candidate" : "choice") + " q" + h.q,
@@ -468,6 +501,14 @@ function facts(h: Hero, birth = true) {
   const seal = mainSeal(h);
   return (
     '<div class="facts">' +
+    (h.initial && birth
+      ? "<small>起始 " +
+        h.initial +
+        " XP 不可轉移 · 實練 " +
+        earnedXP(h) +
+        " XP</small>"
+      : "") +
+    (h.spark ? '<p class="spark">薪火 · 首次上陣獲勝 +25 XP</p>' : "") +
     tags(h)
       .map((i) => {
         const e = entries[i];
@@ -475,6 +516,7 @@ function facts(h: Hero, birth = true) {
           "<p>" +
           gem(groups.indexOf(e.tag)) +
           "<strong>" +
+          (eliteTrait(i) ? "高階 · " : "") +
           e.name +
           "</strong> " +
           e.desc +
@@ -554,8 +596,8 @@ function book() {
       )
       .join("") +
     "</div></details>" +
-    rule("個體特性 · " + entries.length) +
-    "<small>品質影響特性數，普通 1–2、稀有 1–3、史詩與傳奇 2–3。逐次按剩餘權重抽取，不重複，同組互斥。</small>" +
+    rule("英雄詞綴 · " + entries.length) +
+    "<small>普通、精良、史詩各 1 個，傳說 2 個。史詩及傳說可抽 1 個高階詞綴。增傷、攻速各限一種，同組互斥。</small>" +
     groups
       .map(
         (g, j) =>
@@ -568,6 +610,7 @@ function book() {
             .map(
               (e) =>
                 '<div class="receipt"><b>' +
+                (eliteTrait(e.id) ? "高階 · " : "") +
                 e.name +
                 "</b>　權重 " +
                 e.weight +
@@ -627,7 +670,9 @@ function fire() {
     s.note +
     "</p><small>八人上陣 · 魂爐剩 " +
     s.embers +
-    " 次，每份素材 +85 XP。<br>鍛造與探索各限一次，精英獎勵擇一。</small>" +
+    " 次，每份素材 +" +
+    furnace +
+    " XP。<br>鍛造與探索各限一次，精英獎勵擇一。</small>" +
     activities(s)
       .map((a) =>
         btn(
@@ -687,7 +732,8 @@ function feed(h: Hero) {
       (thresholds[level(p.xp)] || 520) +
       " XP　溢出 " +
       p.loss +
-      (p.charges ? " · 含魂爐 +" + 85 * p.charges : "") +
+      (p.charges ? " · 含魂爐 +" + furnace * p.charges : "") +
+      (hasRelic(s, 5) ? " · 白銀書 +" + 12 * p.list.length : "") +
       "</small></div></div>"
     : `<div class="preview target q${h.q}">${actor(h.k)}<div><small>承襲對象 ${tier(h.q)}</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
   if (review && p) {
@@ -706,9 +752,9 @@ function feed(h: Hero) {
       " → " +
       after.atk +
       "</p><small>" +
-      ([3, 5, 8]
+      (milestones
         .filter((n) => l < n && n <= level(p.xp))
-        .map((n) => "解鎖 Lv." + n + " 分支")
+        .map((n) => "達到 Lv." + n + " 分支")
         .join("、") || "技能分支不變") +
       "</small>" +
       p.list
@@ -731,7 +777,7 @@ function feed(h: Hero) {
             " (" +
             x.rate +
             "%) · 折損 " +
-            (v.xp - x.recover) +
+            (earnedXP(v) - x.recover) +
             "　配對 +" +
             x.bonus +
             "　合計 " +
@@ -760,7 +806,7 @@ function feed(h: Hero) {
         ? "<p>刻印　" + seals[p.seal || h.mark!] + "</p>"
         : "") +
       (p.cost ? "花費 " + p.cost + " / " + s.gold + " 金" : "") +
-      '</div><small>稀有以上、Lv.2 或誓約信使可傳主契。每位英雄只能接受一次刻印，原主契不變。素材的刻印不轉移。</small><p class="warn">以下 ' +
+      '</div><small>精良以上、實練 25 XP 或誓約信使可傳主契。每位英雄只能接受一次刻印，原主契不變。素材的刻印不轉移。</small><p class="warn">以下 ' +
       p.list.length +
       " 人將永久消失，無法撤回</p>" +
       (p.guard
@@ -785,15 +831,19 @@ function feed(h: Hero) {
     '<section class="inherit">' +
     selectedPreview +
     '<div class="pair">' +
-    btn("sort", "排序 · " + ["經驗", "品質", "特性"][sortBy]) +
-    btn("filter", filterBy ? groups[filterBy - 1] : "全部特性") +
+    btn("sort", "排序 · " + ["經驗", "品質", "詞綴"][sortBy]) +
+    btn("filter", filterBy ? groups[filterBy - 1] : "全部詞綴") +
     "</div>" +
     (s.embers
-      ? "<small>魂爐剩 " + s.embers + " 份 · 每份另加 85 XP</small>"
+      ? "<small>魂爐剩 " +
+        s.embers +
+        " 份 · 每份另加 " +
+        furnace +
+        " XP</small>"
       : "") +
     (list.length
       ? "<small>選擇素材，可複選。鎖定與最愛均受保護。</small>"
-      : "<small>此分類沒有素材，請切換特性篩選。</small>") +
+      : "<small>此分類沒有素材，請切換詞綴篩選。</small>") +
     list
       .map((v) =>
         btn(
@@ -831,7 +881,7 @@ function feed(h: Hero) {
 let routePreview = -1;
 function training(h: Hero) {
   const step = h.path?.length || 0;
-  const target = [3, 5, 8][step];
+  const target = milestones[step];
   const xp = thresholds[target - 1];
   const type = ["專精", "技能強化", "覺醒"][step];
   const stages =
@@ -842,7 +892,7 @@ function training(h: Hero) {
           '<span class="' +
           ((i === 0 ? h.k >= 10 : step > i) ? "achieved" : "") +
           '">Lv.' +
-          [3, 5, 8][i] +
+          milestones[i] +
           " " +
           v +
           "</span>",
@@ -855,12 +905,21 @@ function training(h: Hero) {
     return (
       stages +
       `<div class="career">${rule("轉職 · 三選一")}
- <small>選擇後可預覽動作。確認後無法改選，保留品質、特性、命契與裝備。</small>
+ <small>選擇後可預覽動作。確認後無法改選，保留品質、詞綴、命契與裝備。</small>
  ${list.map((k) => btn("previewJob:" + k, actor(k) + "<div><b>" + names[k] + "</b> " + tier(h.q) + ability(k) + "<small>" + routes[k] + "</small></div>", "routecard q" + h.q + " job" + role(k) + (routePreview === k ? " chosen" : ""))).join("")}
  ${picked ? '<div class="showcase q' + h.q + '"><i class="skilldemo" style="--job:' + routePreview + '"></i><div><b>' + names[routePreview] + "</b><p>射程 " + attackRange(routePreview) + " · " + typeOfHit(routePreview) + "攻擊</p></div></div>" + primary("promote:" + h.id + ":" + routePreview, "確認轉職 · " + names[routePreview]) : ""}</div>`
     );
   }
   if (!target) return stages;
+  if (h.practice)
+    return (
+      stages +
+      '<div class="goalhint">再上陣獲勝一次，並達 Lv.' +
+      target +
+      " 可" +
+      type +
+      "</div>"
+    );
   if (h.xp < xp)
     return (
       stages +
@@ -1010,7 +1069,7 @@ function team() {
        "</div>"
  }
  <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("favorite:" + h.id, h.favorite ? "★ 最愛" : "☆ 最愛", h.favorite ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
- ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑與承襲紀錄")}</section>`
+ ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑與承襲紀錄")}${growthPanel()}</section>`
   );
 }
 function report() {
@@ -1475,8 +1534,16 @@ main.onclick = async (e) => {
               : crypto.getRandomValues(new Uint32Array(1))[0],
             x,
             !shortRun,
+            s?.growth,
           );
           selected = 1;
+        } else if (cmd === "upgrade") {
+          if (!["choose", "team"].includes(view) || !upgrade(s, X)) return;
+          if (!save()) return;
+          sound("level");
+          render();
+          main.querySelector(".growth")?.scrollIntoView({ block: "nearest" });
+          return;
         } else if (cmd === "consume") {
           const h = hero(selected),
             old = level(h.xp),

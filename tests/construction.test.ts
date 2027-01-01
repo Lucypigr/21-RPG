@@ -72,8 +72,7 @@ test("weighted traits respect rarity counts, exclusions and independent streams"
     const groups = a.map((i) => entries[i].group).filter(Boolean);
     if (
       new Set(groups).size !== groups.length ||
-      a.length < (q >= 2 ? 2 : 1) ||
-      a.length > (q ? 3 : 2) ||
+      a.length !== (q === 3 ? 2 : 1) ||
       new Set(a).size !== a.length
     )
       throw Error("trait conflict");
@@ -183,14 +182,18 @@ test("camp unlocks, tier gates, recovery and one-time choices", () => {
   act(s, "move", 8, 7);
   expect(s.slots.every((i) => i > 0)).toBe(true);
   const a = s.party[0];
-  a.xp = 170;
+  a.xp = 350;
   expect(act(s, "promote", 1, 10)).toBe(true);
   expect(act(s, "branch", 1, 1)).toBe(true);
   expect(act(s, "branch", 1, 2)).toBe(false);
   expect(inherit(s, 1, [2, 3, 4, 5], 0, true, s.rev)).toBe(true);
   expect([a.xp, s.embers, level(a.xp)]).toEqual([520, 0, 8]);
   expect(preview(s, 1, [6])).toBeUndefined();
+  expect(act(s, "branch", 1, 2)).toBe(false);
+  delete a.practice;
   expect(act(s, "branch", 1, 2)).toBe(true);
+  expect(act(s, "branch", 1, 1)).toBe(false);
+  delete a.practice;
   expect(act(s, "branch", 1, 1)).toBe(true);
   expect(act(s, "branch", 1, 1)).toBe(false);
   expect(a.path).toEqual([1, 2, 1]);

@@ -4,7 +4,10 @@ import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 const key = "fatecards-act1-v1",
   data = JSON.parse(readFileSync("tests/saves/map4.json"));
-data.party[0].xp = 140;
+// Put the v1 party before two playable fights so each specialization can be practiced.
+data.node = 0;
+data.embers = 4;
+data.party[0].xp = 340;
 const small = process.argv[2] === "webkit";
 const b = await (small ? webkit : chromium).launch();
 try {
@@ -73,6 +76,13 @@ try {
     await p.locator('[data-act="branch:1:1"]').scrollIntoViewIfNeeded();
     await shot("level" + ((await state()).party[0].path?.length || 0));
     await tap("branch:1:" + a);
+    if ((await state()).party[0].path.length < 3) {
+      assert.equal(await p.locator('[data-act="branch:1:1"]').count(), 0);
+      for (const action of ["back", "go", "speed", "speed"]) await tap(action);
+      await p.waitForSelector(".stats", { timeout: 80000 });
+      await tap("next");
+      await tap("team");
+    }
   }
   assert.deepEqual((await state()).party[0].path, [1, 2, 1]);
   assert(await p.locator("[data-act=inherit]").isDisabled());
@@ -81,7 +91,7 @@ try {
       (k) => JSON.parse(localStorage.getItem(k + "-before-g02")).party[0].xp,
       key,
     ),
-    140,
+    340,
   );
   await p.reload();
   await tap("continue");

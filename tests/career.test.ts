@@ -58,8 +58,8 @@ for (let k = 10; k <= 24; k++)
           k: role(k),
           q,
           t: 5,
-          extra: [3],
-          xp: 59,
+          extra: q === 3 ? [3] : [],
+          xp: 179,
           birth: [3, 12],
           mark: 2,
           locked: true,
@@ -80,7 +80,7 @@ for (let k = 10; k <= 24; k++)
         act(s, "gear", 1, 0);
         s.gear[1] = 2;
         expect(inherit(s, 1, [2], 0, true, s.rev)).toBe(true);
-        expect(h.xp).toBe(80);
+        expect(h.xp).toBe(200);
         expect(s.gear[1]).toBe(0);
         expect(act(s, "branch", 1, 1)).toBe(false);
         expect(act(s, "promote", 1, k === 24 ? 10 : k + 1)).toBe(false);
@@ -94,8 +94,10 @@ for (let k = 10; k <= 24; k++)
         });
         expect(inherit(s, 1, [2], 0, true, s.rev)).toBe(false);
         expect(act(s, "promote", 1, k)).toBe(false);
-        for (const xp of [60, 180, 520]) {
-          if (xp > 60) {
+        for (const xp of [180, 380, 520]) {
+          if (xp > 180) {
+            expect(act(s, "branch", 1, 1)).toBe(false);
+            delete h.practice;
             h.xp = xp - 1;
             expect(act(s, "branch", 1, 1)).toBe(false);
             h.xp = xp;
@@ -121,7 +123,12 @@ test("v1 keeps legacy low-level classes, paid upgrades and equipment through rep
   old.party[1].xp = 0;
   old.party[1].path = [];
   const s = restore(JSON.stringify(old));
-  expect(s.party).toEqual(old.party);
+  expect(s.party).toEqual(
+    old.party.map((h: { extra: number[]; q: number }) => ({
+      ...h,
+      extra: h.extra.slice(0, h.q === 3 ? 1 : 0),
+    })),
+  );
   expect(s.gear).toEqual(old.gear);
   expect(act(s, "promote", s.party[1].id, 18)).toBe(false);
   expect(act(s, "promote", s.party[0].id, 23)).toBe(true);

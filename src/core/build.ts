@@ -12,6 +12,8 @@ export const role = (k: number) => (k >= 10 ? k % 5 : k);
 export const tags = (h: Hero) => [h.t, ...(h.extra || [])];
 export const has = (h: Hero, t: number) => tags(h).includes(t);
 export const mainSeal = (h: Hero) => (h.chaos ? 10 : covenant(h.birth));
+export const milestones = [5, 7, 8] as const;
+export const furnace = 45;
 export const thresholds = [0, 25, 60, 110, 180, 270, 380, 520];
 export const level = (xp: number) => thresholds.filter((x) => xp >= x).length;
 export const branches = [
@@ -51,13 +53,14 @@ export const hasTeam = (s: Run, t: number) =>
 export const slots = (s: Run) => s.slots.filter((i) => i >= 0).length;
 export const worn = (s: Run, id: number) =>
   s.gear.flatMap((v, i) => (v === id ? [i] : []));
+export const earnedXP = (h: Hero) => Math.max(0, h.xp - (h.initial ?? 0));
 export function xpParts(to: Hero, f: Hero) {
   const base = Math.floor(
-    [10, 18, 30, 50][f.q] *
+    [10, 22, 36, 50][f.q] *
       (has(f, 0) ? 1.5 : has(f, 7) ? 1.8 : has(f, 36) ? 2 : 1),
   );
   const rate = has(f, 1) ? 75 : 60;
-  const recover = Math.floor((f.xp * rate) / 100);
+  const recover = Math.floor((earnedXP(f) * rate) / 100);
   const match = mainSeal(f);
   const same = role(f.k) === role(to.k);
   const bonus =
@@ -90,13 +93,13 @@ export function preview(s: Run, id: number, ids: number[], stamp = 0) {
       !seal ||
       to.mark ||
       mainSeal(to) === seal ||
-      (!has(donor, 6) && !donor.q && level(donor.xp) < 2))
+      (!has(donor, 6) && !donor.q && level(earnedXP(donor)) < 2))
   )
     return;
   const cost = stamp ? (list.some((h) => has(h, 11)) ? 1 : 2) : 0;
   const charges = Math.min(s.embers, list.length);
   const total =
-    charges * 85 +
+    charges * furnace +
     (s.voyage?.artifacts.includes(5) ? 12 * list.length : 0) +
     list.reduce((a, h) => a + xpParts(to, h).total, 0);
   const xp = Math.min(520, to.xp + total);
@@ -139,7 +142,9 @@ export function inherit(
     to: id,
     ids,
     amount: xp - to.xp,
-    lost: p.loss + list.reduce((a, h) => a + h.xp - xpParts(to, h).recover, 0),
+    lost:
+      p.loss +
+      list.reduce((a, h) => a + earnedXP(h) - xpParts(to, h).recover, 0),
     items: p.returned,
     seal,
   });

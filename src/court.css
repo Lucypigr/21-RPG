@@ -852,3 +852,24 @@ main .battle .squad > div {
 main .battle .squad .vital {
   contain: layout paint;
 }
+main .growth {
+  margin: 10px 0;
+  background: #141e1d;
+  border: 1px solid #907442;
+  padding: 0 12px;
+  text-align:left;
+  color:#ece4ce;
+}
+main .growth summary {
+  display: flex;align-items:center;gap:6px;min-height:46px;
+  font: 600 14px/1.35 system-ui;cursor:pointer;
+}
+main .growth summary b {margin-left:auto;color:#ffda83}
+main .growth[open] {padding-bottom:12px}
+main .growth small {display:block;line-height:1.45}
+main .growth button {width:100%;margin-top:10px}
+main .facts .spark {color:#f6cf7c}
+.pickcopy .traitLine {
+  display:block; margin:4px 0; font-size:13px; line-height:1.35;
+  color:var(--q); font-weight:700; overflow-wrap:anywhere;
+}

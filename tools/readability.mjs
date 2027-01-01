@@ -38,18 +38,18 @@ try {
   const colors = new Set(),
     traits = new Set();
   await p.goto(url);
-  for (let i = 0; i < 20; i++) {
-    const k = i < 5 ? i : i + 5,
+  for (let i = 0; i < 41; i++) {
+    const k = i < 5 ? i : i < 20 ? i + 5 : 10,
       q = i % 4,
-      t = i * 2;
+      t = i;
     Object.assign(data.party[0], {
       k,
-      xp: i < 5 ? 60 : 520,
+      xp: i < 5 ? 180 : 520,
       q,
       path: i < 5 ? [] : [1, 2, 1],
       birth: [],
       t,
-      extra: i === 19 ? [39, 40] : [t + 1],
+      extra: q === 3 ? [(i + 1) % 41] : [],
     });
     await p.evaluate(
       (d) => localStorage.setItem("fatecards-act1-v1", JSON.stringify(d)),
@@ -82,7 +82,7 @@ try {
     assert.match(desc, /%/);
     if (k === 2) assert.match(desc, /穿心.*\n.*260%/s);
     const facts = await hero.locator(".facts p:not(.bond)").allInnerTexts();
-    assert.equal(facts.length, i === 19 ? 3 : 2);
+    assert.equal(facts.length, q === 3 ? 2 : 1);
     facts.forEach((x) => {
       assert(x.length > 7);
       traits.add(x);
@@ -90,7 +90,7 @@ try {
     assert.equal(await hero.locator(".bond").count(), 0);
     assert.equal(
       await p.locator(".detail .tier").first().innerText(),
-      ["普通", "稀有", "史詩", "傳奇"][q],
+      ["普通", "精良", "史詩", "傳說"][q],
     );
     const color = (sel) =>
       p

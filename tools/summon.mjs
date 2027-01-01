@@ -105,7 +105,7 @@ try {
         const msg = await p.locator(".summonFX strong").innerText();
         assert(
           msg.includes(name) &&
-            msg.includes(["普通", "稀有", "史詩", "傳奇"][q]),
+            msg.includes(["普通", "精良", "史詩", "傳說"][q]),
           msg,
         );
       }

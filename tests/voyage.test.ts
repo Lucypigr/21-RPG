@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { act, start, restore, training, rank, type Run } from "../src/core/run";
+import { act, start, restore, rank, type Run } from "../src/core/run";
 import { bustOdds, points } from "../src/core/hand";
 import { battle, tick, finish } from "../src/core/battle";
 import {
@@ -95,7 +95,8 @@ test("inscription, 18, 21, 17 and bust once per encounter", () => {
   }
   const a = draw(9, 7);
   expect(a.offers.length).toBe(2);
-  expect(a.offers[0].xp).toBe(training(2) + 25);
+  expect(a.offers[0].xp).toBe(0);
+  expect(a.offers[0].spark).toBe(true);
   expect(draw(9, 0).offers.length).toBe(3);
   expect(draw(9, 6).shards).toBe(s.shards + 2);
   const b = draw(9, 7, 12);

@@ -19,8 +19,15 @@ for (let plan = 0; plan < 6; plan++) {
     elapsed: number[] = [],
     counts: number[] = [];
   let won = 0;
+  const stages: number[][] = [[], [], []];
+  const rank = Number(process.env.RANK || 0);
   for (let seed = 1; seed <= N; seed++) {
-    let s = start(seed, plan === 3 ? 1 : seed % 3, true);
+    let s = start(seed, plan === 3 ? 1 : seed % 3, true, {
+      version: 1,
+      rank,
+      earned: [0, 8, 28][rank],
+    });
+    const reached = new Set<number>();
     let turns = 0,
       time = 0,
       commands = 0;
@@ -110,7 +117,7 @@ for (let plan = 0; plan < 6; plan++) {
         }
       }
       for (const h of team()) {
-        if (h.k < 5 && level(h.xp) >= 3)
+        if (h.k < 5 && level(h.xp) >= 5)
           play(
             "promote",
             h.id,
@@ -131,6 +138,14 @@ for (let plan = 0; plan < 6; plan++) {
           if (h) play("gear", h.id, i);
         }
       });
+      for (let step = 0; step < 3; step++)
+        if (
+          !reached.has(step) &&
+          team().some((h) => (h.path?.length || 0) > step)
+        ) {
+          reached.add(step);
+          stages[step].push(s.node - Number(s.node >= 4));
+        }
       play("go");
       if (s.phase !== "fight") continue;
       if (seed === 1) s = restore(JSON.stringify(s));
@@ -164,6 +179,8 @@ for (let plan = 0; plan < 6; plan++) {
   console.log(plans[plan], {
     won,
     deaths,
+    rank,
+    firstAfterWins: stages.map(median),
     time: median(lengths),
     commands: median(counts),
     minutes: median(elapsed),

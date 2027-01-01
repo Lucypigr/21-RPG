@@ -5,7 +5,7 @@ const engine = process.argv[2] || "chromium",
   seed = 382,
   w = Number(process.argv[4] || 390);
 const normal = process.env.NORMAL === "1";
-const dir = "evidence/quest-" + engine + "-" + w;
+const dir = "evidence/growth-quest-" + engine + "-" + w;
 mkdirSync(dir, { recursive: true });
 const browser = await { chromium, webkit }[engine].launch();
 try {
@@ -111,29 +111,23 @@ try {
       if (n === 4) {
         assert(choice);
         await seq("team", "select:1");
-        for (const [stage, ids] of [
-          [3, [2]],
-          [5, [5]],
-          [8, [16, 3, 7, 4]],
-        ]) {
-          await seq("inherit", ...ids.map((id) => "material:" + id), "review");
-          if (await p.locator("[data-act=arm]").count()) await seq("arm");
-          await seq("consume", "close");
-          if (stage === 3) {
-            for (const k of [10, 20, 15]) await seq("previewJob:" + k);
-            await shot("routes");
-            await seq("promote:1:15");
-          }
-          await p.locator('[data-act="branch:1:1"]').scrollIntoViewIfNeeded();
-          await shot("level" + stage);
-          await seq("branch:1:1");
-        }
+        await seq(
+          "inherit",
+          ...[2, 5, 16, 3, 7, 4].map((id) => "material:" + id),
+          "review",
+        );
+        if (await p.locator("[data-act=arm]").count()) await seq("arm");
+        await seq("consume", "close");
+        for (const k of [10, 20, 15]) await seq("previewJob:" + k);
+        await shot("routes");
+        await seq("promote:1:15", "branch:1:1");
         const r = await state();
-        assert.equal(r.party[0].xp, 520);
+        assert(r.party[0].xp >= 180 && r.party[0].xp < 520);
         assert.equal(r.party[0].k, 15);
-        assert.deepEqual(r.party[0].path, [1, 1, 1]);
+        assert.deepEqual(r.party[0].path, [1]);
         assert.equal(r.gear[0], 1);
-        await shot("awake");
+        assert.equal(await p.locator("[data-act='branch:1:1']").count(), 0);
+        await shot("promoted");
         await p.reload();
         await seq("continue");
         assert.deepEqual(await state(), r);
@@ -210,7 +204,9 @@ try {
     if (reserve.length >= 2 || (d === 6 && reserve.length)) {
       const h = r.party
         .filter((h) => r.slots.includes(h.id) && h.xp < 520)
-        .sort((a, b) => a.xp - b.xp)[0];
+        .sort(
+          (a, b) => Number(b.id === 1) - Number(a.id === 1) || a.xp - b.xp,
+        )[0];
       if (h) {
         await seq(
           "team",
@@ -249,13 +245,30 @@ try {
       if (await find("outfit").count()) await tap("outfit");
       const snapshot = await state();
       for (const h of snapshot.party.filter(
-        (h) => snapshot.slots.includes(h.id) && h.xp >= 60 && h.k < 5,
+        (h) => snapshot.slots.includes(h.id) && h.xp >= 180 && h.k < 5,
       )) {
         await tap("select:" + h.id);
         const k = h.k + ([0, 1].includes(h.k) ? 15 : 10);
         await seq("previewJob:" + k, "promote:" + h.id + ":" + k);
         while (await find("branch:").count())
           await seq("branch:" + h.id + ":1");
+      }
+      await tap("back");
+    }
+    const next = await state();
+    const pending = next.party.filter(
+      (h) =>
+        next.slots.includes(h.id) &&
+        h.k >= 10 &&
+        !h.practice &&
+        h.xp >= [180, 380, 520][h.path?.length || 0],
+    );
+    if (pending.length) {
+      await tap("team");
+      for (const h of pending) {
+        await tap("select:" + h.id);
+        await seq("branch:" + h.id + ":1");
+        await shot("growth" + h.id + "-" + (h.path?.length || 0));
       }
       await tap("back");
     }

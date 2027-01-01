@@ -330,7 +330,6 @@ export function stage(
         );
       }
     }
-    block();
     for (const a of actors) {
       if (a.u.hp) a.death = -1;
       else if (a.death < 0) {
@@ -424,7 +423,9 @@ export function stage(
 
     arena.replaceChildren(g.canvas);
     const order = actors.slice();
-    const flash = surface(192, 160);
+    // Battle-local, bounded caches. Preserve the original glyphs and hit masks.
+    const flashes = new Map<number, HTMLCanvasElement>();
+    const captions = new Map<string, HTMLCanvasElement>();
 
     const shade = surface(90, 24);
     const gradient = shade.createRadialGradient(45, 12, 1, 45, 12, 45);
@@ -476,14 +477,20 @@ export function stage(
       g.globalAlpha = opacity;
       g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
       if (hit < 85 && !reduce && prefs.shake) {
-        flash.clearRect(0, 0, w, h);
-        flash.drawImage(im, sx, sy, w, body, 0, 0, w, body);
-        flash.globalCompositeOperation = "source-in";
-        flash.fillStyle = "#fff6d1";
-        flash.fillRect(0, 0, w, h);
-        flash.globalCompositeOperation = "source-over";
+        const key = u.k * 48 + (spell ? pose + 24 : pose);
+        let mask = flashes.get(key);
+        if (!mask) {
+          const flash = surface(w, h);
+          flash.drawImage(im, sx, sy, w, body, 0, 0, w, body);
+          flash.globalCompositeOperation = "source-in";
+          flash.fillStyle = "#fff6d1";
+          flash.fillRect(0, 0, w, h);
+          mask = flash.canvas;
+          if (flashes.size >= 48) flashes.delete(flashes.keys().next().value!);
+          flashes.set(key, mask);
+        }
         g.globalAlpha = 0.84 * opacity * (1 - hit / 85);
-        g.drawImage(flash.canvas, 0, 0, w, h, ox, oy, w, h);
+        g.drawImage(mask, ox, oy);
       }
       g.restore();
     }
@@ -793,6 +800,8 @@ export function stage(
       for (const e of hits) {
         // Rasterize each caption once, avoiding DOM layout and composited
         // text layers on every animation frame during crowded encounters.
+        const key = e.color + (e.crit ? "!" : "") + e.label;
+        e.number ??= captions.get(key);
         if (!e.number) {
           const layer = surface(60, 22);
           layer.font = (e.crit ? "bold 16px" : "bold 12px") + " system-ui";
@@ -805,6 +814,9 @@ export function stage(
           layer.fillStyle = e.label === "擋" ? "#96e8ff" : e.color;
           layer.fillText(value, 30, 16, 56);
           e.number = layer.canvas;
+          if (captions.size >= 96)
+            captions.delete(captions.keys().next().value!);
+          captions.set(key, e.number);
         }
         const age = now - e.t;
         const rise = reduce ? 0 : round(age * 0.075);
@@ -871,10 +883,14 @@ export function stage(
             if (!marching) banner();
           }
           rest += dt * speed - travel;
+          // Formation correction is visual only. Fast-forward may simulate
+          // several ticks but paints just the last set of world coordinates.
+          const moved = rest >= 50;
           while (rest >= 50 && !b.end) {
             rest -= 50;
             advance();
           }
+          if (moved) block();
         }
         if (!reduce && b.end === "win" && onwardMs && now - end > 670) {
           const starting = !onward;

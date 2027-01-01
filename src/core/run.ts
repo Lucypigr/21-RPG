@@ -12,10 +12,12 @@ import {
 } from "./voyage";
 import { starters, poolFor, introduction, canPromote, careers } from "./career";
 import { formation, validField } from "./field";
-import { rollTraits, entries } from "./traits";
+import { rollTraits, entries, traitLimit } from "./traits";
 import {
   level,
   inherit,
+  milestones,
+  thresholds,
   roster,
   role,
   equipment,
@@ -81,7 +83,7 @@ export const skills = [
   "熔爐 · 全體敵人各受 85% 攻擊力傷害並燃燒 4.5 秒，每秒受 3 點傷害。蓄力起嘲諷 2.8 秒，直接減傷 55%。期間受到直接攻擊時點燃攻擊者 5 秒，每秒受 3 點傷害。",
   "返照 · 每戰可復活一名未復活過的隊友，回復其 35% 生命。不能復活時，為全隊各恢復攻擊力 100% 的生命，並對單一敵人造成 65% 攻擊力傷害。與不屈共用復活機會。",
 ];
-export const quality = ["普通", "稀有", "史詩", "傳奇"];
+export const quality = ["普通", "精良", "史詩", "傳說"];
 export const rates = [
   [850, 140, 9, 1],
   [700, 260, 37, 3],
@@ -102,9 +104,33 @@ export function chances(points: number, stake: number) {
   const rare = mix(1000 - base[0], 910 + shift * 25);
   return [1000 - rare, rare - epic, epic - legendary, legendary];
 }
-export const training = (stake: number) =>
-  Math.min(120, 8 * Math.max(0, stake - 2));
-
+// Total earned is monotone. Subtract cumulative costs instead of spending a second balance.
+export const cost = [0, 8, 28];
+export type Growth = { version: 1; earned: number; rank: number };
+export const permanent = (g: Growth) => g.earned - cost[g.rank];
+export const validGrowth = (g: Growth) =>
+  g?.version === 1 &&
+  Number.isInteger(g.rank) &&
+  g.rank >= 0 &&
+  g.rank < cost.length &&
+  Number.isSafeInteger(g.earned) &&
+  g.earned >= cost[g.rank] &&
+  g.earned <= Number.MAX_SAFE_INTEGER - 100 &&
+  g.earned % 2 === 0;
+export function upgrade(s: Run, rank: number) {
+  const g = s.growth;
+  if (
+    !validGrowth(g) ||
+    rank !== g.rank + 1 ||
+    rank >= cost.length ||
+    g.earned < cost[rank] ||
+    s.phase === "fight"
+  )
+    return false;
+  g.rank = rank;
+  s.rev++;
+  return true;
+}
 export function unlockCamp(s: Run) {
   if (s.node >= 2 && s.slots[3] === -1) s.slots[3] = 0;
   if (s.node >= 3) {
@@ -129,6 +155,9 @@ export type Hero = {
   k: number;
   q: number;
   xp: number;
+  initial?: number;
+  practice?: boolean;
+  spark?: boolean;
   t: number;
   extra?: number[];
   favorite?: boolean;
@@ -163,10 +192,19 @@ function extension(seed: number) {
     replay: "",
   };
 }
-export function start(seed: number, k: number, long = false) {
+export function start(
+  seed: number,
+  k: number,
+  long = false,
+  previous?: Growth,
+) {
+  if (previous && !validGrowth(previous)) throw Error("Invalid growth");
   if (!starters.some((id) => id === k)) throw Error("Unavailable starter");
   const s = {
     ...extension(seed),
+    growth: previous
+      ? { ...previous }
+      : { version: 1 as const, earned: 0, rank: 0 },
     voyage: long ? embark() : (undefined as Voyage | undefined),
     version: 1,
     seed,
@@ -224,7 +262,8 @@ function create(s: Run, k: number, q: number): Hero {
     q,
     t,
     extra,
-    xp: 0,
+    xp: thresholds[s.growth.rank],
+    ...(s.growth.rank ? { initial: thresholds[s.growth.rank] } : {}),
     hurt: false,
     locked: false,
     birth: [...s.hand],
@@ -287,15 +326,11 @@ function settle(s: Run) {
           ? 2
           : 1,
     );
-    if (!pity)
-      for (const hero of s.offers)
-        hero.xp =
-          training(s.stake) +
-          (s.voyage?.edits.some(
-            ([, op, id]) => op === 15 && s.hand.includes(id),
-          )
-            ? 25
-            : 0);
+    if (
+      !pity &&
+      s.voyage?.edits.some(([, op, id]) => op === 15 && s.hand.includes(id))
+    )
+      for (const hero of s.offers) hero.spark = true;
   }
   if (cup || (result === "shard" && hasRelic(s, 6))) s.note += " · 遺物碎片 +1";
   s.note += " · 注 " + s.stake + " 金";
@@ -403,8 +438,10 @@ export function act(
       case "branch": {
         if (!h || h.k < 10 || ![1, 2].includes(y)) return false;
         const step = h.path?.length || 0;
-        if (step >= 3 || level(h.xp) < [3, 5, 8][step]) return false;
+        if (h.practice || step >= 3 || level(h.xp) < milestones[step])
+          return false;
         h.path = [...(h.path || []), y];
+        if (step < 2) h.practice = true;
         break;
       }
       case "challenge":
@@ -512,6 +549,9 @@ export function restore(raw: string): Run {
   // Retire both legacy flags before the next save so refunds cannot stack.
   const { chaosReady, chaosSpent, tickets, ...journey } = old;
   const s: Run = { ...extension(old.seed), ...journey };
+  const legacy = old.growth === undefined;
+  if (legacy) s.growth = { version: 1, earned: 0, rank: 0 };
+  if (!validGrowth(s.growth)) throw Error("Invalid growth");
   const valid = (x: number) => Number.isSafeInteger(x) && x >= 0;
   if (old.wagerVersion === undefined) {
     if (!valid(tickets) || !valid(s.gold)) throw Error("Invalid purse");
@@ -592,6 +632,16 @@ export function restore(raw: string): Run {
         h.id > s.serial ||
         !roster.includes(h.k) ||
         !valid(h.xp) ||
+        (h.initial !== undefined &&
+          (![25, 60].includes(h.initial) ||
+            h.initial > h.xp ||
+            h.initial > thresholds[s.growth.rank])) ||
+        (h.practice !== undefined && typeof h.practice !== "boolean") ||
+        (h.spark !== undefined && typeof h.spark !== "boolean") ||
+        (h.extra !== undefined && !Array.isArray(h.extra)) ||
+        (!legacy &&
+          (tags(h).length > traitLimit(h.q) ||
+            new Set(tags(h)).size !== tags(h).length)) ||
         h.xp > 520 ||
         !valid(h.q) ||
         h.q > 3 ||
@@ -609,6 +659,15 @@ export function restore(raw: string): Run {
     s.offers.some((h) => ids.has(h.id))
   )
     throw Error("Invalid journey");
+  // Older heroes keep their original first affixes in stored order. Never touch RNG or re-grant XP.
+  if (legacy)
+    for (const h of [...s.party, ...s.offers]) {
+      if (h.extra)
+        h.extra = [...new Set(h.extra.filter((id) => id !== h.t))].slice(
+          0,
+          traitLimit(h.q) - 1,
+        );
+    }
   if (chaosReady === true && !chaosSpent) {
     if (!valid(s.gold + 2)) throw Error("Invalid journey");
     s.gold += 2;

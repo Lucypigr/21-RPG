@@ -56,3 +56,7 @@
 - 新局預設五境，原森林短途及沒有 voyage 的存檔維持原結局。分流、支付、改牌及結算走 act / finish。隨機預覽不可推進抽牌、英雄或特性亂數。圖鑑僅記發現，不發獎。
 - 遠征戰保留 20 Hz、90 秒、1/2/4 倍與玩家自由佈陣。monster spec 是持久列號，勿以舊 k 推斷敵名或能力。新增列同步註冊場景、待機移動攻擊、來源雜湊及圖鑑。
 - 每個 Goal 同步改進非生成式像素美術、動畫、音效、操作、UI。保留命牌原圖、逐格召喚和偏好設定。跑 tools/art-check.mjs、tools/card-check.mjs、tests/voyage.test.ts、tools/voyages.ts、tools/quest.mjs 與 tools/roads.mjs。區分帶存檔的場景測試、完整新局、無錄影效能及真機。
+
+## 0.7.1 成長與存檔
+- 沿用 growth 同筆存檔與寫入鎖。首領獎勵只在 finish 有效勝利結算，重播不可寫入。購買驗證下一階及累計成本，換局帶入副本。新英雄統一走 create。承襲與傳契資格用 earnedXP。舊存檔不得重抽詞綴或收回已選路線。
+- 變動前檢查 tests/growth.test.ts，回歸 tools/growth-ui.mjs、tools/affix-audit.ts、tools/voyages.ts、tools/quest.mjs 及配對幀時間。保留目前像素圖集、品質色及讀取舊版路徑。

@@ -176,3 +176,6 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 
 ### 0.7.0 發布核對 · 2027-01-02 台灣
 [正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 5d448a1](https://github.com/Lucypigr/21-RPG/commit/5d448a13f7ef00863d911a950200a6e902186218) · [Pages 2880811](https://github.com/Lucypigr/21-RPG/commit/2880811ecf8f59de4d8aa18fa96fe43145280ef1) · [Actions 53191140349](https://github.com/Lucypigr/21-RPG/actions/runs/53191140349) 成功。公開站 version.txt 指向上述程式，55 個檔案逐位元比對相符。WebKit 正式首頁、戰鬥及八人試玩通過。另用種子 1 的遠征存檔在公開站 390×844 進入命運裁決者戰，暖機後 9.5 秒平均 60.5 FPS、P95 19 ms。未使用 iPhone 真機。此紀錄後補，不影響已部署程式。
+
+## 最新｜2027-01-02 0.7.1 英雄平衡
+工作分支 feat/fatecards-act1，以 09ade98 接續。正式入口 https://lucypigr.github.io/21-RPG/ ，由 gh-pages 發布，勿覆蓋 main。新局選擇旅伴和編隊底部都能展開永久碎片。保留 0.7.0 的長短局、工坊、圖鑑、手牌及隊伍。永久貨幣在 fatecards-act1-v1 的 growth，舊檔第一次寫入前備份至同鍵加 -before-growth。勿用新門檻撤銷舊英雄能力。演練種子 382 從新局打完五境，261 抽到傳說三選一。回歸、素材與跨局測試見本版驗收，後續追蹤手機實機與速召相較其他策略的長期表現。
