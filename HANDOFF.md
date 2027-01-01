@@ -173,3 +173,6 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 開啟新冒險 → 選英雄（預設五境）→ 森林 4 戰與休整 → 每區 7 站 → 命運裁決者 → 結算再啟。舊局可直接在原網址繼續森林短途。遠征狀態見 src/core/voyage.ts；舊檔無 voyage，首次轉入新長途時保留 fatecards-act1-v1-before-g03。fc-atlas-v1 為跨局發現清單，與戰利品分開。整備選「路線遺物」看牌庫、圖鑑與改牌。編隊內「全隊配裝」只填空位。
 
 驗收指令與限制見 docs/ACCEPTANCE.md。tools/quest.mjs 可從 evidence/quest-chromium-390/pointN.json 的既有站前存檔以 RESUME=N 續跑。無指定檔時直接新局。若大量重複王印達到同階 8 張上限，點「返回工坊」改選升階。未驗證 iPhone 實機熱負載、真人節奏及玩家主觀美術。先收集 iPhone 試玩結果，勿自行開始下一目標。
+
+### 0.7.0 發布核對 · 2027-01-02 台灣
+[正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 5d448a1](https://github.com/Lucypigr/21-RPG/commit/5d448a13f7ef00863d911a950200a6e902186218) · [Pages 2880811](https://github.com/Lucypigr/21-RPG/commit/2880811ecf8f59de4d8aa18fa96fe43145280ef1) · [Actions 53191140349](https://github.com/Lucypigr/21-RPG/actions/runs/53191140349) 成功。公開站 version.txt 指向上述程式，55 個檔案逐位元比對相符。WebKit 正式首頁、戰鬥及八人試玩通過。另用種子 1 的遠征存檔在公開站 390×844 進入命運裁決者戰，暖機後 9.5 秒平均 60.5 FPS、P95 19 ms。未使用 iPhone 真機。此紀錄後補，不影響已部署程式。

@@ -543,3 +543,6 @@ tools/gallery.mjs 覆蓋 Chromium 寬 320、390、430、568、844 及 WebKit 320
 WebKit 320×568，node tools/pace.mjs URL webkit 1。舊版 0db2e72 與本版同試玩入口。數字為 rAF 平均 FPS / P95 毫秒，各一次。單挑 1× 從 60.0 / 18 到 61.4 / 17，4× 從 61.2 / 17 到 60.8 / 17。八人對六人 1× 從 60.9 / 18 到 59.5 / 20，4× 從 57.9 / 20 到 58.1 / 19。另以 PERF=1 SNAP=/tmp/realms node tools/roads.mjs webkit 取種子 1 八人深淵最終戰，暖機 1.2 秒後取 9.5 秒，61.4 / 17。無持續明顯掉幀的證據，單次量測不足以推定真機穩幀。
 
 Chromium 390×844，node tools/court-check.mjs 舊網址 新網址。同次對照首載事件從 120 到 141 ms，傳輸從 791738 到 814932 bytes。進出編隊第 2 與 12 次強制 GC 後，舊版 JS heap 2141 / 2291 KiB，新版 2164 / 2323 KiB，DOM 都是 404 節點。未計 GPU 與整個程序。實機 iOS Safari、低電量、長時間熱降頻及美術手感留待玩家確認。
+
+### 0.7.0 發布核對 · 2027-01-02 台灣
+[正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 5d448a1](https://github.com/Lucypigr/21-RPG/commit/5d448a13f7ef00863d911a950200a6e902186218) · [Pages 2880811](https://github.com/Lucypigr/21-RPG/commit/2880811ecf8f59de4d8aa18fa96fe43145280ef1) · [Actions 53191140349](https://github.com/Lucypigr/21-RPG/actions/runs/53191140349) 成功。公開站 version.txt 指向上述程式，55 個檔案逐位元比對相符。WebKit 正式首頁、戰鬥及八人試玩通過。另用種子 1 的遠征存檔在公開站 390×844 進入命運裁決者戰，暖機後 9.5 秒平均 60.5 FPS、P95 19 ms。未使用 iPhone 真機。此紀錄後補，不影響已部署程式。
