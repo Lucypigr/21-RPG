@@ -1,4 +1,12 @@
 /// <reference types="vite/client" />
+import {
+  starters,
+  careers,
+  canPromote,
+  poolFor,
+  routes,
+  introduction,
+} from "./core/career";
 import { trial, storage, meter } from "./trial";
 import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
@@ -66,6 +74,12 @@ function save() {
   }
   try {
     const next = JSON.stringify(s);
+    if (
+      raw &&
+      !Object.hasOwnProperty.call(JSON.parse(raw), "careerVersion") &&
+      storage.getItem(key + "-before-career") === null
+    )
+      storage.setItem(key + "-before-career", raw);
     if (
       raw &&
       !Object.hasOwnProperty.call(JSON.parse(raw), "field") &&
@@ -140,15 +154,42 @@ function choice(k: number, a: string, h?: Hero) {
   return btn(
     a,
     (h ? '<div class="face">' + actor(k) + "</div>" : face(k)) +
-      `<div><b>${names[k]}</b><em>${h ? quality[h.q] + " · " + jobs[role(k)] : jobs[k]}</em><p>${skills[k]}</p>${h ? badges(h, 2) + "<small>" + sealName(h) + "</small>" : ""}</div><span>›</span>`,
+      `<div><b>${names[k]}</b><em>${h ? quality[h.q] + " · " + jobs[role(k)] + " · " + purpose[role(k)] : jobs[k]}</em><p>${skills[k]}</p>${h ? badges(h, 2) + "<small>" + sealName(h) + "</small>" : ""}</div><span>›</span>`,
     "choice job" + k + " q" + (h?.q ?? 0),
   );
 }
+const purpose = ["前排近戰", "後排群攻", "遠距追擊", "前排承傷", "後排治療"];
+const introductionText = [
+  "貼近敵人連斬，適合第一次出發。",
+  "以火焰灼燒全場，需要前排保護。",
+  "先射擊弱敵，迅速減少敵人數量。",
+];
 function choose() {
   return (
     title("選擇旅伴") +
-    `<section class="choose">${rule("選擇一位初始英雄")}${raw ? '<p class="warn">選定英雄後，會取代上次旅程。</p>' : ""}${jobs.map((_, i) => choice(i, "start:" + i)).join("")}<small>選擇一位，其他旅伴可透過命牌召喚。</small></section>`
+    `<section class="choose origin">
+  ${rule("選一位帶隊出發")}
+  ${raw ? '<p class="warn">選定後會取代上次旅程。</p>' : ""}
+  ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + "　·　" + purpose[k] + "</small><b>" + names[k] + "</b><p>" + introductionText[k] + "</p></div><span>›</span>", "founder job" + k)).join("")}
+  <div class="trailnote"><b>隨旅程加入召喚池</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.3 選擇轉職。</p></div></section>`
   );
+}
+function nextGoal() {
+  const guest = introduction(s);
+  if (guest !== undefined) return "新職業 · 下次召喚成功可選" + jobs[guest];
+  if (s.party.some(canPromote)) return "可轉職 · 打開編隊養成選擇路線";
+  if (!s.draws) return "抽到 18～20 點停牌，21 點可三選一";
+  if (s.node < 2)
+    return (
+      "本戰勝利解鎖" +
+      jobs[s.node + 3] +
+      "　·　召喚池 " +
+      poolFor(s.node).length +
+      " 職"
+    );
+  return s.node >= 3
+    ? "旅團補給可擴編、購買魂爐加速養成"
+    : "用命魂承襲培養英雄，Lv.3 可轉職";
 }
 let arrival = 0,
   hint = "";
@@ -189,7 +230,7 @@ function map() {
  <div class="pair">${btn("deal", icon(3) + "命牌召喚", "deal", !s.tickets || full)}${btn("team", icon(4) + "編隊養成")}</div>
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
  <div class="pair">${btn("shop", icon(5) + (n >= 3 ? "營火補給" : "旅團補給") + " · " + s.gold + "金")}${primary("go", n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
- <small>拖曳或點選英雄佈陣　·　${n === 4 ? "鹿王半血加速" : "戰鬥全自動"}</small>`;
+ <small>${nextGoal()}</small>`;
   return `<section class="dock"><div class="stock"><span>${icon(5)}券 ${s.tickets}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h), h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : "")).join("")}</div>` : ""}
  ${controls}</section>`;
@@ -224,7 +265,7 @@ function offer() {
   const cards = s.offers[0].birth;
   return `<section class="reveal q${s.offers[0].q}">
 ${rule(s.note + " · " + quality[s.offers[0].q])}<div class="birth">${cards.map(textCard).join(" ")}　${s.offers.length === 3 ? "同品質三選一" : "點選英雄加入隊伍"}</div>
-<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + skills[h.k] + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
+<div class="recruits">${s.offers.map((h, i) => (s.offers.length === 1 ? choice(h.k, "pick:" + i, h) : btn("pick:" + i, actor(h.k) + "<b>" + names[h.k] + "</b><small>" + jobs[role(h.k)] + " · " + purpose[role(h.k)] + "</small><small>" + skills[h.k] + "</small><small>" + sealName(h) + "</small>", "candidate q" + h.q))).join("")}</div>
 <details><summary>比較完整特性與命契</summary>${s.offers.map((h) => '<div class="receipt"><b>' + names[h.k] + " · " + jobs[role(h.k)] + "</b>" + facts(h) + "</div>").join("")}</details></section>`;
 }
 let batch: number[] = [],
@@ -289,6 +330,7 @@ function book() {
           "><summary>" +
           icon(r === 3 ? 1 : r === 4 ? 7 : 0) +
           job +
+          (poolFor(s.node).includes(r) ? "" : " · 第" + (r - 2) + "勝解鎖") +
           '</summary><div class="pages">' +
           roster
             .filter((k) => role(k) === r)
@@ -593,12 +635,67 @@ function feed(h: Hero) {
     "</div></section>"
   );
 }
+let routePreview = -1;
+function training(h: Hero) {
+  const step = h.path?.length || 0;
+  const target = [3, 5, 8][step];
+  const xp = thresholds[target - 1];
+  const type = ["專精", "技能強化", "覺醒"][step];
+  const stages =
+    '<div class="milestones">' +
+    ["轉職", "強化", "覺醒"]
+      .map(
+        (v, i) =>
+          '<span class="' +
+          ((i === 0 ? h.k >= 10 : step > i) ? "achieved" : "") +
+          '">Lv.' +
+          [3, 5, 8][i] +
+          " " +
+          v +
+          "</span>",
+      )
+      .join("") +
+    "</div>";
+  if (canPromote(h)) {
+    const list = careers(h.k);
+    const picked = list.includes(routePreview);
+    return (
+      stages +
+      `<div class="career">${rule("轉職 · 三選一")}
+ <small>點選比較技能，確認後無法改選。保留品質、特性、命契與裝備。</small>
+ ${list.map((k) => btn("previewJob:" + k, actor(k) + "<div><b>" + names[k] + "</b> <em>" + routes[k][0] + "</em><p>" + skills[k] + "</p><small>" + routes[k][1] + "</small></div>", "routecard job" + role(k) + (routePreview === k ? " chosen" : ""))).join("")}
+ ${picked ? '<div class="showcase"><i class="skilldemo" style="--job:' + routePreview + '"></i><div><b>' + names[routePreview] + "</b><p>" + skills[routePreview] + "</p><small>射程 " + attackRange(routePreview) + " · 每三擊施技</small><small>確認後無法改選</small></div></div>" + primary("promote:" + h.id + ":" + routePreview, "確認轉職 · " + names[routePreview]) : ""}</div>`
+    );
+  }
+  if (!target)
+    return (
+      stages + "<small>已覺醒 · " + branches[2][h.path![2] - 1] + "</small>"
+    );
+  if (h.xp < xp)
+    return (
+      stages +
+      '<div class="goalhint">再 ' +
+      (xp - h.xp) +
+      " XP 可" +
+      (h.k < 5 ? "轉職" : type) +
+      "　·　" +
+      (h.xp < 60 ? "命魂承襲可加速" : "旅團補給可購魂爐") +
+      "</div>"
+    );
+  return (
+    stages +
+    rule("Lv." + target + " " + type + " · 二選一") +
+    (step === 1 ? "<small>技能傷害與治療 +10%，再選一項強化</small>" : "") +
+    '<div class="pair">' +
+    branches[step]
+      .map((v, i) => btn("branch:" + h.id + ":" + (i + 1), v))
+      .join("") +
+    "</div>"
+  );
+}
 function powers(h: Hero) {
   const st = stats(s, h),
-    path = h.path || [],
-    i = path.length,
-    unlock = [3, 5, 8][i],
-    can = level(h.xp) >= unlock;
+    path = h.path || [];
   return (
     '<div class="powers"><div class="pair">' +
     btn("inspect", showStats ? "收合履歷" : "能力與命契") +
@@ -628,21 +725,11 @@ function powers(h: Hero) {
         (st.interval / 20).toFixed(2) +
         " 秒 · 每三擊施技</p>" +
         path.map((v, i) => "<p>" + branches[i][v - 1] + "</p>").join("") +
+        (path[1] ? "<p>技能強化 · 傷害與治療 +10%</p>" : "") +
         (h.borrow ? "<p>借光 · 下戰護盾 +35</p>" : "") +
         "</div>"
       : "") +
-    (can
-      ? rule("Lv." + unlock + (i === 2 ? " 覺醒" : " 技能分支") + " · 二選一") +
-        '<div class="pair">' +
-        branches[i]
-          .map((v, j) => btn("branch:" + h.id + ":" + (j + 1), v))
-          .join("") +
-        "</div>"
-      : showStats
-        ? "<small>" +
-          (unlock ? "Lv." + unlock + " 解鎖下個技能分支" : "覺醒完成") +
-          "</small>"
-        : "") +
+    training(h) +
     (showGear
       ? '<div class="bag">' +
         equipment
@@ -703,7 +790,11 @@ function team() {
     <div class="lineup"><b>上陣 ${crew().length} / ${slots(s)}</b>${btn("deploy:" + h.id, "戰場佈陣")}</div>
     <div class="roster">${crew()
       .map((v) =>
-        btn("select:" + v.id, img(v.k) + v.id, v.id === h.id ? "active" : ""),
+        btn(
+          "select:" + v.id,
+          img(v.k) + v.id + (canPromote(v) ? " ↑" : ""),
+          v.id === h.id ? "active" : "",
+        ),
       )
       .join("")}</div>
     ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, label(v), v.id === h.id ? "active" : "")).join("") + "</div>" : ""}
@@ -806,7 +897,10 @@ function render() {
       (s.ledger[s.ledger.length - 1]?.items.map(itemName).join("、") ||
         "無裝備") +
       "</p>" +
-      primary("close", "查看英雄") +
+      primary(
+        "close",
+        canPromote(hero(selected)) ? "選擇轉職路線" : "查看英雄",
+      ) +
       btn("forest", "回到森林") +
       "</section>";
   } else if (s.phase === "fight") {
@@ -926,6 +1020,7 @@ main.onclick = async (e) => {
     el.textContent = "▶　" + player.faster() + "×";
     return;
   }
+  if (a !== "previewJob" && a !== "promote") routePreview = -1;
   if (a === "branch") {
     if (performance.now() - lastBranch < 500) return;
     lastBranch = performance.now();
@@ -974,6 +1069,9 @@ main.onclick = async (e) => {
       break;
     case "sort":
       sortBy = (sortBy + 1) % 3;
+      break;
+    case "previewJob":
+      routePreview = x;
       break;
     case "inspect":
       showStats = !showStats;
@@ -1068,6 +1166,7 @@ main.onclick = async (e) => {
           location.reload();
           return;
         }
+        if (cmd === "promote" && (routePreview !== Y || selected !== X)) return;
         if (cmd === "start") {
           const fixed = new URLSearchParams(location.search).get("seed");
           s = start(
@@ -1088,6 +1187,10 @@ main.onclick = async (e) => {
           batch = [];
           stamp = 0;
         } else if (!act(s, cmd, X, Y)) return;
+        if (cmd === "promote") {
+          routePreview = -1;
+          showStats = showGear = false;
+        }
         if (cmd === "pick") {
           arrival = s.party[s.party.length - 1].id;
         }
@@ -1104,6 +1207,7 @@ main.onclick = async (e) => {
             "bench",
             "lock",
             "branch",
+            "promote",
             "favorite",
             "trade",
             "challenge",
@@ -1123,6 +1227,10 @@ main.onclick = async (e) => {
                 : cmd,
         );
         render();
+        if (cmd === "promote" || cmd === "branch")
+          main
+            .querySelector(".milestones")
+            ?.scrollIntoView({ block: "center" });
       };
       try {
         await exclusive(transact);
@@ -1136,6 +1244,8 @@ main.onclick = async (e) => {
   }
   sound("tap");
   render();
+  if (a === "previewJob")
+    main.querySelector(".career")?.scrollIntoView({ block: "start" });
 };
 try {
   if (trial) {

@@ -3,7 +3,8 @@ import { act, start, restore } from "../src/core/run";
 import { battle, tick } from "../src/core/battle";
 import { place, validField } from "../src/core/field";
 function group(k = 0) {
-  const s = start(13, k);
+  const s = start(13, 0);
+  s.party[0].k = k;
   s.slots = [1, 0, 0, -1, 0, 0, 0, -1];
   for (let id = 2; id <= 7; id++) {
     s.party.push({ ...s.party[0], id, k: 0 });

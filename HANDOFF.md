@@ -114,3 +114,9 @@
 
 基準 b2939fc。用 ?trial=eight 觀察左下青羽獵手和左上幽影召魂者先攻。原本的單人試玩仍是燼刃。佈陣點選英雄可看射程。保留敵我同框、步行、實際距離判定與自動戰鬥。npm test 包含 tests/range.test.ts，預覽伺服器配合 node tools/march.mjs 實測投射物。iPhone 真機仍待驗收。
 程式 c0b8f20、gh-pages 190f697、Actions 53088428627 正式站已核對。
+
+### 0.6.1 · G02 職業進階與新手流程
+
+接續 feat/fatecards-act1 的 4cae4b5，公開程式基準 c0b8f20。以本節取代舊版守衛開局說明。開新局選燼刃，首勝、第二勝分別開放守衛及祭司。編隊養成 → 命魂承襲 → 預覽三路 → 確認轉職 → 專精／強化／覺醒。用 ?seed=382 重現 tools/career.mjs 的完整流程。試玩新局會取代旅程，另開私密視窗可隔離舊檔。
+
+兼容原 fatecards-act1-v1。首次寫入前保留原字串於鍵名加 -before-career 的位置，不覆寫既有備份。僅補 careerVersion，保留所有實例、裝備、牌契、進階職業與既有路線。測試見 docs/ACCEPTANCE.md。下一步為 iPhone 實測和主觀試玩，保留 G02 範圍，不改 main。

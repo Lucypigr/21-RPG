@@ -41,7 +41,7 @@ for (const engine of [chromium, webkit]) {
           .tap();
       if (!save) {
         await tap("new");
-        await tap("start:3");
+        await tap("start:0");
       } else {
         await tap("continue");
         assert.equal(

@@ -68,3 +68,7 @@ LuizMelo 下列四個官方作品頁皆標示「No generative AI was used」以�
 ## 0.5.8 · 行進場景
 
 沿用 0.5.3 登記的 [Luis Zuno（Ansimuz）Legacy Collection](https://ansimuz.itch.io/gothicvania-patreon-collection) 17896595，[CC0](assets/studio/Ansimuz-license.pdf)。tools/fen.mjs 取用 ridge、pines、elm、grove，分別繪製遠山及倒影、中景林線、近景葉片及水紋，整合為 public/art/journey.png。保留舊版佈陣畫面用圖。沒有新增外部素材或生成圖片。
+
+### 2027-01-01 · G02 0.6.1
+
+起始旅伴與轉職比較重用原 party.png、skills.png、causeway.png，沿用上述角色、技能與林道來源及各自條款。未新增或更動圖集、外部授權、費用或生成式圖片。卡片背景遮罩、分系光色、里程碑及選中狀態由本專案 CSS 繪製。

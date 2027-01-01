@@ -1,3 +1,4 @@
+import { starters, poolFor, introduction, canPromote, careers } from "./career";
 import { formation, validField } from "./field";
 import { rollTraits, entries } from "./traits";
 import {
@@ -40,7 +41,7 @@ export const names = [
   "熔甲護衛",
   "餘暉祈者",
 ];
-export const jobs = ["劍士", "魔法師", "遊俠", "守衛", "祭司"];
+export const jobs = ["劍士", "法師", "遊俠", "守衛", "祭司"];
 export const skills = [
   "雙斬 · 連擊兩次",
   "焰潮 · 灼擊全體",
@@ -104,6 +105,7 @@ export type Hero = {
 };
 function extension(seed: number) {
   return {
+    careerVersion: 1,
     field: formation(),
     gold: 4,
     flags: [] as string[],
@@ -126,6 +128,7 @@ function extension(seed: number) {
   };
 }
 export function start(seed: number, k: number) {
+  if (!starters.some((id) => id === k)) throw Error("Unavailable starter");
   const s = {
     ...extension(seed),
     version: 1,
@@ -233,15 +236,23 @@ function settle(s: Run) {
     let r = roll(s, "recruit", 1000);
     const q =
       pity || chaos ? 0 : rates[score(s) - 18].findIndex((w) => (r -= w) < 0);
-    const pool = roster.slice();
-    s.offers = Array.from({ length: result === "choice" ? 3 : 1 }, () =>
-      create(s, pool.splice(roll(s, "recruit", pool.length), 1)[0], q),
-    );
+    s.offers = recruit(s, q, result === "choice" ? 3 : 1);
     if (chaos) s.offers[0].chaos = true;
   }
   s.discard.push(...s.hand);
   s.hand = [];
   s.phase = s.offers.length ? "offer" : "map";
+}
+function recruit(s: Run, q: number, count: number) {
+  const pool = poolFor(s.node);
+  const guest = introduction(s);
+  if (guest !== undefined) s.flags.push("初遇" + guest);
+  return Array.from({ length: count }, (_, i) => {
+    // Keep the same number of RNG draws, even for a guaranteed introduction.
+    const index = roll(s, "recruit", pool.length);
+    const pick = i === 0 && guest !== undefined ? pool.indexOf(guest) : index;
+    return create(s, pool.splice(pick, 1)[0], q);
+  });
 }
 export function act(
   s: Run,
@@ -285,7 +296,7 @@ export function act(
       case "redeem":
         if (s.shards < 3 || s.party.length >= slots(s) + 6) return false;
         s.shards -= 3;
-        s.offers = [create(s, roster[roll(s, "recruit", roster.length)], 0)];
+        s.offers = recruit(s, 0, 1);
         s.note = "碎片兌換";
         s.phase = "offer";
         break;
@@ -293,8 +304,14 @@ export function act(
         if (!h) return false;
         h.favorite = !h.favorite;
         break;
+      case "promote": {
+        if (!h || !canPromote(h) || !careers(h.k).includes(y)) return false;
+        h.k = y;
+        s.note = names[y] + " · 轉職完成";
+        break;
+      }
       case "branch": {
-        if (!h || ![1, 2].includes(y)) return false;
+        if (!h || h.k < 10 || ![1, 2].includes(y)) return false;
         const step = h.path?.length || 0;
         if (step >= 3 || level(h.xp) < [3, 5, 8][step]) return false;
         h.path = [...(h.path || []), y];
@@ -433,6 +450,7 @@ export function restore(raw: string): Run {
   const occupied = s.slots.filter((v) => v > 0);
   if (
     s.version !== 1 ||
+    s.careerVersion !== 1 ||
     !validField(s.field) ||
     !["map", "fight", "report", "won", "lost", "hand", "offer"].includes(
       s.phase,

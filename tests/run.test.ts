@@ -109,7 +109,7 @@ test("full runs at two ticket budgets", () => {
   for (const tickets of [2, 3]) {
     const tally = [0, 0, 0, 0, 0, 0];
     for (let seed = 1; seed <= 500; seed++) {
-      const s = start(seed, seed % 5);
+      const s = start(seed, seed % 3);
       s.tickets = tickets;
       act(s, "gear", 1, 0);
       let log = "";

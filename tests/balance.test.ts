@@ -4,7 +4,7 @@ import { level, role, slots } from "../src/core/build";
 import { battle, finish, tick } from "../src/core/battle";
 const modes = ["單核心", "平均", "普通", "支援", "魔法", "高品質"];
 function trial(seed: number, m: number) {
-  const s = start(seed, [0, 3, 0, 4, 1, 2][m]);
+  const s = start(seed, [0, 2, 0, 1, 1, 2][m]);
   let elapsed = 0,
     casts = 0,
     used = 0,
@@ -64,6 +64,7 @@ function trial(seed: number, m: number) {
     for (const h of s.party) {
       if (!s.slots.includes(h.id) && s.slots.includes(0))
         act(s, "move", h.id, s.slots.indexOf(0));
+      act(s, "promote", h.id, 10 + role(h.k) + 5 * ((seed + h.id) % 3));
       while (act(s, "branch", h.id, m === 3 ? 2 : 1)) {}
     }
     for (let i = 0; i < 3; i++) if (s.gear[i] === 0) act(s, "gear", 1, i);

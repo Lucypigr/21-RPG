@@ -180,6 +180,7 @@ test("camp purchases, tier gates, recovery and one-time choices", () => {
   expect(s.slots.every((i) => i > 0)).toBe(true);
   const a = s.party[0];
   a.xp = 170;
+  expect(act(s, "promote", 1, 10)).toBe(true);
   expect(act(s, "branch", 1, 1)).toBe(true);
   expect(act(s, "branch", 1, 2)).toBe(false);
   expect(inherit(s, 1, [2, 3, 4, 5], 0, true, s.rev)).toBe(true);

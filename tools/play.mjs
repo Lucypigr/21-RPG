@@ -64,7 +64,7 @@ try {
   await shot("home");
   await tap("new");
   await shot("choose");
-  await tap("start:" + (seed % 5));
+  await tap("start:" + (seed % 3));
   await shot("camp");
   let first = true,
     fed = false;
@@ -102,7 +102,21 @@ try {
         const points = await p.locator(".field").boundingBox();
         const index = r.slots.indexOf(1),
           from = r.field[index];
-        for (const pos of [{ x: 124, y: 148 }, from]) {
+        // The starter pool can now place two mages in the back row.
+        const target = [
+          { x: 124, y: 148 },
+          { x: 168, y: 148 },
+          { x: 68, y: 502 },
+        ].find((pos) =>
+          r.field.every(
+            (pt, j) =>
+              j === index ||
+              r.slots[j] <= 0 ||
+              Math.hypot(pt.x - pos.x, pt.y - pos.y) >= 100,
+          ),
+        );
+        assert(target);
+        for (const pos of [target, from]) {
           await tap("pawn:1");
           await shot("placing");
           await p.touchscreen.tap(

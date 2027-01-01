@@ -24,7 +24,7 @@ try {
   await p.goto("http://127.0.0.1:4173/?seed=3");
   for (const a of [
     "new",
-    "start:3",
+    "start:0",
     "deal",
     "pick:0",
     "deal",

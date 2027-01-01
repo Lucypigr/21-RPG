@@ -108,3 +108,9 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 - src/core/battle.ts 統一使用職業射程。弓手與法師優先選射程內目標，第一擊不再依名單順序延遲。沒有射程內目標先走近，保留嘲諷。已鎖定的飛彈可飛完，目標倒下時不改打射程外敵人。
 - src/main.ts 在佈陣及「能力與命契」顯示距離。八人試玩把一名守衛換成青羽獵手，保留幽影召魂者，未改玩家隊伍或存檔格式。src/stage.ts 調整箭矢、法術、音效與動作同步。戰鬥時序改變可能影響舊版重播結果。
 - [程式 c0b8f20](https://github.com/Lucypigr/21-RPG/commit/c0b8f20) 已推送 feat/fatecards-act1，[gh-pages 190f697 部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53088428627)。46 項測試通過，第一幕通關及重播存檔一致。[八人試玩](https://lucypigr.github.io/21-RPG/?trial=eight) 首次命中為遊俠 0.40、法師 0.60、前排守衛 1.45 秒。WebKit 正式站實測射程與投射物，仍有長幀，未驗證 iPhone。
+
+### 2027-01-01 · G02 職業進階與新手體驗 0.6.1
+
+Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。保留 20 位旅伴，初始劍士、法師、遊俠，首勝開放守衛、第二勝開放祭司。解鎖當站首次成功召喚優先提供缺少的新職業。保留 21 點三選一、牌堆、保底、碎片與四種品質。編隊養成可比較三路技能和取捨，Lv.3 轉職、Lv.5 技能強化、Lv.8 覺醒。轉職原地保留實例與投入，寫入舊版前備份至 fatecards-act1-v1-before-career。保留原授權圖集並調整初始卡、技能預覽和成長提示。NT$0，沒有新增生成式圖像。
+
+主要變更在 src/core/career.ts、run.ts、battle.ts、src/main.ts 與 style.css。詳細重現方法與平衡表見 docs/ACCEPTANCE.md。7 套 64 項測試，1,080 局養成與 1,200 場同隊比較。八人 Chromium 390×844 從 58.3 至 58.5 FPS、P95 17 ms。Linux WebKit 320×568 從 34.4 至 36.9 FPS、P95 64 ms。單人 WebKit 有下降，待 iPhone 實測。後續依玩家回饋調整，保留 main，不進 G03。

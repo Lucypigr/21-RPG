@@ -1,25 +1,29 @@
 // This snapshot is a branch-selection fixture. Regular play is exercised in play.mjs.
 import { readFileSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 const key = "fatecards-act1-v1",
   data = JSON.parse(readFileSync("tests/saves/map4.json"));
 data.party[0].xp = 140;
-const b = await chromium.launch();
+const small = process.argv[2] === "webkit";
+const b = await (small ? webkit : chromium).launch();
 try {
   const p = await b.newPage({
-    viewport: { width: 375, height: 667 },
+    viewport: small ? { width: 320, height: 568 } : { width: 375, height: 667 },
     isMobile: true,
     hasTouch: true,
   });
-  await p.goto("http://127.0.0.1:4173/");
+  await p.goto(process.argv[3] || "http://127.0.0.1:4173/");
   await p.evaluate(
     ([k, s]) => localStorage.setItem(k, s),
     [key, JSON.stringify({ ...data, gold: 6 })],
   );
   await p.reload();
   const tap = async (a) => {
-    await p.locator('[data-act="' + a + '"]').first().tap();
+    await p
+      .locator('[data-act="' + a + '"]')
+      .first()
+      .tap();
     if (/^(trade|branch|consume)/.test(a)) await p.waitForTimeout(600);
   };
   const state = () =>
@@ -31,7 +35,9 @@ try {
         () => document.querySelector("main").scrollWidth <= innerWidth + 1,
       ),
     );
-    await p.screenshot({ path: "evidence/" + name + ".png" });
+    await p.screenshot({
+      path: "evidence/" + (small ? "small-" : "") + name + ".png",
+    });
   };
   for (const a of ["continue", "shop", "trade:10", "back", "team", "book"])
     await tap(a);
@@ -52,6 +58,18 @@ try {
   await tap("consume");
   await tap("close");
   assert.equal((await state()).party[0].xp, 520);
+  assert.equal(
+    await p.evaluate((k) => localStorage.getItem(k + "-before-career"), key),
+    JSON.stringify({ ...data, gold: 6 }),
+  );
+  await tap("previewJob:13");
+  await shot("guard-preview");
+  await p.waitForTimeout(450);
+  await shot("guard-still");
+  await p.locator('[data-act="promote:1:13"]').scrollIntoViewIfNeeded();
+  await shot("guard-confirm");
+  await tap("promote:1:13");
+  await p.waitForTimeout(600);
   for (const a of [1, 2, 1]) {
     await p.locator('[data-act="branch:1:1"]').scrollIntoViewIfNeeded();
     await shot("level" + ((await state()).party[0].path?.length || 0));

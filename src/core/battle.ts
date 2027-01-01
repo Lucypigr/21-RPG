@@ -321,7 +321,8 @@ export function tick(b: Fight) {
     const v = locked ?? reachable ?? target;
     const special = u.special;
     const boost = special
-      ? (u.path[0] === 1 ? 1.25 : 1) *
+      ? (u.path[1] ? 1.1 : 1) *
+        (u.path[0] === 1 ? 1.25 : 1) *
         (u.path.length && t(16) ? 1.12 : 1) *
         (t(37) ? 1.35 : 1) *
         (t(40) && u.path[2] ? 1.3 : 1) *
@@ -450,7 +451,7 @@ export function tick(b: Fight) {
         case 12:
           v.toxin = u.id;
           v.poison = 160;
-          hit(v, 1.8);
+          hit(v, 1.8 + Math.min(0.65, v.max / 2000));
           break;
         case 13:
           shield(u, Math.round(35 * boost));
@@ -465,7 +466,7 @@ export function tick(b: Fight) {
           break;
         case 15:
           area(1.15);
-          heal(u, u.atk * 0.9);
+          heal(u, u.atk * (0.7 + 0.3 * Math.min(4, enemy.length)));
           break;
         case 16:
           for (let i = 0; i < 3; i++)
@@ -617,8 +618,8 @@ export function finish(s: Run, b: Fight) {
       h.borrow = false;
     }
     s.note = [
-      "召喚券 +2 · 取得杉甲",
-      "召喚券 +2",
+      "解鎖守衛 · 召喚券 +2 · 取得杉甲",
+      "解鎖祭司 · 召喚券 +2",
       "召喚券 +2 · 取得星環",
       "",
       "鹿王的王冠化作星塵。",

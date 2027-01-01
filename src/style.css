@@ -2575,3 +2575,183 @@ main,
   font-size: 13px;
   letter-spacing: 1px;
 }
+
+/* G02 — choose a leader and preview a career in the existing hero sheet. */
+.origin {
+  gap: clamp(10px, 2svh, 22px);
+  justify-content: safe center;
+  background:
+    linear-gradient(#0a11264d, #10142aec 78%),
+    url(/art/causeway.png) center/cover;
+}
+.founder,
+.routecard,
+.showcase {
+  position: relative;
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: 30% 1fr auto;
+  width: 100%;
+  gap: 6px;
+  padding: 10px 10px 10px 0;
+  isolation: isolate;
+  border: 1px solid #a8845b88;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, #0d122255, #121c31 40%, #141d32),
+    radial-gradient(ellipse at 15% 78%, var(--light, #405383), #101429 65%);
+  box-shadow:
+    0 3px 0 #06091999,
+    inset 0 0 0 2px #13192e;
+}
+.founder {
+  min-height: clamp(96px, 16svh, 136px);
+}
+.founder .wanderer,
+.routecard .wanderer {
+  width: 115%;
+  margin-left: -6%;
+}
+/* Stable comparison poses in scrolling WebKit sheets. Only the selected
+   skill plays, so all three silhouettes remain visible while comparing. */
+.routecard .wanderer {
+  animation: none;
+  background-position-x: 28.571429%;
+}
+.founder b,
+.founder small,
+.routecard small {
+  display: block;
+}
+.founder b {
+  font-size: 21px;
+  letter-spacing: 2px;
+  margin: 4px 0;
+}
+.founder small,
+.routecard em {
+  color: #90ead6;
+  font-weight: 600;
+  font-style: normal;
+}
+.founder p,
+.trailnote p,
+.routecard p,
+.showcase p,
+.goalhint {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #e1e5f5;
+}
+.founder > span {
+  color: #fed786;
+  font-size: 26px;
+}
+.trailnote {
+  background: #0c1328bb;
+  padding: 10px 3px;
+  line-height: 1.7;
+  border-block: 1px solid #97745666;
+}
+.trailnote b {
+  font-size: 15px;
+}
+.milestones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.milestones span {
+  background: #202e49;
+  color: #ccd6ee;
+  font-size: 14px;
+  padding: 7px 0;
+  border-bottom: 2px solid #606d89;
+}
+.milestones .achieved {
+  color: #89efcd;
+  border-color: #5bd4b1;
+  background: #143439;
+}
+.career {
+  display: grid;
+  gap: 8px;
+  scroll-margin-top: 60px;
+}
+.showcase small {
+  display: block;
+}
+.showcase small:last-child {
+  color: var(--gold);
+}
+.routecard {
+  grid-template-columns: 23% 1fr;
+  padding: 8px 6px 8px 0;
+}
+.routecard b,
+.showcase b {
+  font-size: 17px;
+  color: #ffe5ac;
+}
+.routecard small {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.routecard.chosen {
+  border-color: #f7cf74;
+  background: linear-gradient(105deg, #675036, #25344b 60%);
+  box-shadow: inset 0 0 0 2px #201a24;
+}
+.showcase {
+  grid-template-columns: 40% 1fr;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #12173530, #111d32 56%),
+    url(/art/causeway.png) center 58% / cover;
+}
+.skilldemo {
+  display: block;
+  width: 178%;
+  aspect-ratio: 192/160;
+  margin: -26% -39%;
+  image-rendering: pixelated;
+  background: url(/art/skills.png) left calc(var(--job) * 4.166666667%) / 800%
+    2500%;
+  animation: previewFrames 1.35s steps(7) infinite;
+}
+@keyframes previewFrames {
+  0% { background-position-x: 0; }
+  87.5%, 100% { background-position-x: 100%; }
+}
+.goalhint {
+  color: var(--gold);
+  padding: 4px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skilldemo {
+    animation: none;
+    background-position-x: 71.42857%;
+  }
+}
+@media (max-width: 350px) {
+  .founder b {
+    font-size: 18px;
+  }
+  .founder p,
+  .founder small,
+  .trailnote p,
+  .goalhint,
+  .routecard p {
+    font-size: 13px;
+  }
+  .routecard b {
+    font-size: 15px;
+  }
+  .origin {
+    padding-inline: 8px;
+  }
+}
