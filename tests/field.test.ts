@@ -128,7 +128,7 @@ test("eight arbitrary anchors survive reload, swap and the first simulation fram
     s.slots = Array.from({ length: 8 }, (_, i) => (i < count ? i + 1 : 0));
     const free = [
       [42, 111],
-      [117, 115],
+      [61, 115],
       [195, 128],
       [255, 206],
       [47, 273],

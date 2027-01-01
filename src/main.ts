@@ -362,19 +362,29 @@ function mountStrips() {
 }
 atlas.onload = mountStrips;
 atlas.src = "./art/party.png";
+// The field stretches with the viewport. Keep this local radar square and
+// plot contacts in combat coordinates, independent of the sprite projection.
 function ring(p: Point, k: number) {
-  const r = attackRange(k);
-  return `<svg class="reach" aria-hidden="true" viewBox="0 0 480 600" preserveAspectRatio="none" shape-rendering="crispEdges">
- <g transform="translate(${p.x} ${p.y})"><ellipse rx="${r / axis.x}" ry="${r / axis.y}" fill="#ffcc5021" stroke="#3e2819" stroke-width="5" stroke-opacity=".65"/>
- <ellipse rx="${r / axis.x}" ry="${r / axis.y}" fill="none" stroke="#ffdc80" stroke-width="2.6"/>
- <ellipse rx="${r / axis.x - 5}" ry="${r / axis.y - 5}" fill="none" stroke="#ffe9ab" stroke-width="2" stroke-dasharray="4 8"/>
- <path d="M-34 0h-13m6 -4v8M34 0h13m-6 -4v8M0 12v7" stroke="#ffe48a" stroke-width="3"/></g></svg>`;
+  const r = attackRange(k),
+    foes = opponents(s);
+  return `<svg class="reach" aria-hidden="true" style="left:${p.x / 4.8}%;top:${p.y / 6}%" viewBox="-480 -480 960 960">
+  <defs><radialGradient id="aura"><stop offset="60%" stop-color="#4ce7cf" stop-opacity=".04"/><stop offset="100%" stop-color="#52e5d4" stop-opacity=".21"/></radialGradient></defs>
+  <circle r="${r}" fill="url(#aura)" stroke="#07232a99" stroke-width="8"/>
+  <circle r="${r}" fill="none" stroke="#83ffea" stroke-width="3"/>
+  <circle r="${r - 9}" fill="none" stroke="#adfff4aa" stroke-width="2" stroke-dasharray="5 10"/>
+  ${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a}) translate(${r} 0)" d="M-10 0 0 -6 10 0 0 6Z" fill="#ffde89" stroke="#4d381e" stroke-width="2"/>`).join("")}
+  ${foes
+    .map((_, i) => {
+      const q = enemyPoint(i, foes.length);
+      return `<rect x="-6" y="-6" width="12" height="12" stroke="#301624" stroke-width="3" transform="translate(${(q.x - p.x) * axis.x} ${(q.y - p.y) * axis.y})" fill="#ff796d" opacity="${inRange(p, k, i, foes.length) ? 1 : 0}"/>`;
+    })
+    .join("")}</svg>`;
 }
 function inRange(p: Point, k: number, i: number, n: number) {
   return openingDistance(p, enemyPoint(i, n)) <= attackRange(k);
 }
 const rangeText = (k: number) =>
-  "射程 " + attackRange(k) + "　·　紅標為射程內敵人";
+  "射程 " + attackRange(k) + "　·　雷達紅點為射程內敵人";
 function field() {
   const foes = opponents(s),
     active = s.phase === "map" && view === "play" && ready(s);
@@ -1733,10 +1743,17 @@ function fieldPoint(field: Element, x: number, y: number): Point {
 }
 function swapTarget(id: number, p: Point) {
   if (!inside(p)) return -1;
-  return s.field.findIndex(
-    (q, i) =>
-      s.slots[i] > 0 && s.slots[i] !== id && distance(p, q) < zone.gap / 2,
-  );
+  let best = -1,
+    limit = zone.gap;
+  s.field.forEach((q, i) => {
+    if (s.slots[i] <= 0 || s.slots[i] === id) return;
+    const d = distance(p, q);
+    if (d < limit) {
+      best = i;
+      limit = d;
+    }
+  });
+  return best;
 }
 // Keep the animated sprites mounted while aiming, including on WebKit.
 function refreshField() {
@@ -1783,7 +1800,7 @@ async function relocate(p: Point, swap = -1) {
       else if (
         !(swap >= 0 ? act(s, "move", selected, swap) : place(s, selected, p))
       )
-        hint = "距離太近 · 請留出一個身位";
+        hint = "腳點重疊 · 稍微挪開即可";
       else {
         if (!save()) return;
         hint = swap >= 0 ? "已換位 · 點空地可繼續移動" : "";
@@ -1825,7 +1842,31 @@ main.onpointerdown = (e) => {
   tapPoint = undefined;
   if (drag || busy) return;
   const target = document.elementFromPoint(e.clientX, e.clientY);
-  const el = target?.closest<HTMLElement>(".ready .pawn[data-act]");
+  let el = target?.closest<HTMLElement>(".ready .pawn[data-act]");
+  // Overlapping hit boxes must not let the selected sprite capture its neighbour.
+  if (el) {
+    let nearest = Infinity;
+    for (const pawn of el.parentElement!.querySelectorAll<HTMLElement>(
+      "button.pawn",
+    )) {
+      const box = pawn.getBoundingClientRect();
+      if (
+        e.clientX < box.left ||
+        e.clientX > box.right ||
+        e.clientY < box.top ||
+        e.clientY > box.bottom
+      )
+        continue;
+      const d = Math.hypot(
+        e.clientX - box.left - box.width / 2,
+        e.clientY - box.top - box.height / 2,
+      );
+      if (d < nearest) {
+        nearest = d;
+        el = pawn;
+      }
+    }
+  }
   if (!el) {
     const hit =
       moving &&
@@ -1877,11 +1918,14 @@ main.onpointermove = (e) => {
   );
   el.style.left = p.x / 4.8 + "%";
   el.style.top = p.y / 6 + "%";
-  field
-    .querySelector(".reach g")!
-    .setAttribute("transform", `translate(${p.x} ${p.y})`);
+  const radar = field.querySelector<SVGSVGElement>(".reach")!;
+  radar.style.left = el.style.left;
+  radar.style.top = el.style.top;
   const foes = field.querySelectorAll(".hostile");
-  main.querySelectorAll(".scope rect").forEach((dot, i) => {
+  main.querySelectorAll(".scope rect, .reach rect").forEach((dot, index) => {
+    const i = index % foes.length;
+    if (dot.closest(".reach"))
+      dot.setAttribute("opacity", inRange(p, k, i, foes.length) ? "1" : "0");
     const q = enemyPoint(i, foes.length);
     dot.setAttribute(
       "transform",

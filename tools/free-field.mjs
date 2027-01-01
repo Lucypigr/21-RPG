@@ -64,14 +64,15 @@ try {
     await chosen.waitFor();
     const data = await chosen.evaluate((el) => {
       const field = el.parentElement,
-        ring = field.querySelector(".reach g"),
-        e = ring.querySelector("ellipse"),
-        m = ring.transform.baseVal[0].matrix;
+        ring = field.querySelector(".reach"),
+        e = ring.querySelector("circle"),
+        m = e.getBoundingClientRect(),
+        f = field.getBoundingClientRect();
       return {
-        x: m.e,
-        y: m.f,
-        rx: e.rx.baseVal.value,
-        ry: e.ry.baseVal.value,
+        x: ((m.x + m.width / 2 - f.x) * 480) / f.width,
+        y: ((m.y + m.height / 2 - f.y) * 600) / f.height,
+        rx: (m.width * 480) / f.width,
+        ry: (m.height * 480) / f.width,
         px: parseFloat(el.style.left) * 4.8,
         py: parseFloat(el.style.top) * 6,
         targets: [...field.querySelectorAll(".hostile")].map((h) => [
@@ -82,21 +83,23 @@ try {
       };
     });
     assert(
-      Math.abs(data.x - x) <= 2 && Math.abs(data.y - y) <= 2,
+      Math.abs(Math.round(data.x) - x) <= 2 &&
+        Math.abs(Math.round(data.y) - y) <= 2,
       JSON.stringify(data),
     );
     assert(
-      Math.abs(data.px - data.x) < 0.01 && Math.abs(data.py - data.y) < 0.01,
+      Math.abs(data.px - data.x) < 0.1 && Math.abs(data.py - data.y) < 0.1,
     );
     assert(
-      Math.abs(data.rx * 1.5 - r) < 0.01 && Math.abs(data.ry * 0.32 - r) < 0.01,
+      Math.abs(data.rx - r) < 0.15 && Math.abs(data.ry - r) < 0.15,
+      JSON.stringify(data),
     );
     for (const [a, b, mark] of data.targets)
       assert.equal(
         mark,
         Math.hypot(
-          (Math.round(a) - data.x) * 1.5,
-          (Math.round(b) - data.y) * 0.32,
+          (Math.round(a) - Math.round(data.x)) * 1.5,
+          (Math.round(b) - Math.round(data.y)) * 0.32,
         ) <= r,
       );
   }
@@ -177,6 +180,30 @@ try {
       ]);
       await tap("pawn:5");
       await check(5, x, y, 510);
+    }
+    if (n === 8) {
+      await gesture("Start", moved.field[0].x, moved.field[0].y);
+      await gesture("Move", 236, 198);
+      await check(5, 236, 198, 510);
+      await gesture("End", 236, 198);
+      await p.waitForFunction(
+        (k) => JSON.parse(localStorage.getItem(k)).rev === 4,
+        key,
+      );
+      const close = await state();
+      assert.deepEqual(close.slots.slice(0, 2), [5, 1]);
+      assert(Math.abs(close.field[0].x - 236) <= 2);
+      for (const [id, range] of [
+        [1, 100],
+        [5, 510],
+        [1, 100],
+      ]) {
+        const box = await button("pawn:" + id).boundingBox();
+        await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        const pos = close.field[close.slots.indexOf(id)];
+        await check(id, pos.x, pos.y, range);
+      }
+      assert.deepEqual(await state(), close);
     }
     await shot(n + "-set");
     const final = await state();

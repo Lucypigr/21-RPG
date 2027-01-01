@@ -90,16 +90,20 @@ for (const engine of [chromium, webkit]) {
     await page.locator(".field.placing").waitFor();
     await shot("placing");
     await page.touchscreen.tap(...xy(155, 222));
-    await page.getByText(/距離太近/).waitFor();
-    assert.deepEqual(await state(), before);
+    await revision(before.rev + 1);
+    const near = await state();
+    assert(
+      Math.abs(near.field[0].x - 155) < 2 &&
+        Math.abs(near.field[0].y - 222) < 2,
+    );
     await tap("pawn:5");
     await page.locator('.chosen[data-act="pawn:5"]').waitFor();
-    assert.deepEqual(await state(), before);
+    assert.deepEqual(await state(), near);
     await page.mouse.move(...xy(218, 198));
     await page.mouse.down();
-    await page.mouse.move(...xy(196, 326), { steps: 8 });
+    await page.mouse.move(...xy(155, 222), { steps: 8 });
     await page.mouse.up();
-    await revision(before.rev + 1);
+    await revision(near.rev + 1);
     const swapped = await state();
     assert.deepEqual(swapped.slots.slice(0, 2), [5, 1]);
     assert.equal(

@@ -1,6 +1,6 @@
 import type { Run } from "./run";
 export type Point = { x: number; y: number };
-export const zone = { left: 40, right: 256, top: 110, bottom: 550, gap: 72 };
+export const zone = { left: 40, right: 256, top: 110, bottom: 550, gap: 16 };
 export const formation = (): Point[] =>
   [
     [196, 326],
