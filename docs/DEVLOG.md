@@ -107,3 +107,4 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 
 - src/core/battle.ts 統一使用職業射程。弓手與法師優先選射程內目標，第一擊不再依名單順序延遲。沒有射程內目標先走近，保留嘲諷。已鎖定的飛彈可飛完，目標倒下時不改打射程外敵人。
 - src/main.ts 在佈陣及「能力與命契」顯示距離。八人試玩把一名守衛換成青羽獵手，保留幽影召魂者，未改玩家隊伍或存檔格式。src/stage.ts 調整箭矢、法術、音效與動作同步。戰鬥時序改變可能影響舊版重播結果。
+- [程式 c0b8f20](https://github.com/Lucypigr/21-RPG/commit/c0b8f20) 已推送 feat/fatecards-act1，[gh-pages 190f697 部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53088428627)。46 項測試通過，第一幕通關及重播存檔一致。[八人試玩](https://lucypigr.github.io/21-RPG/?trial=eight) 首次命中為遊俠 0.40、法師 0.60、前排守衛 1.45 秒。WebKit 正式站實測射程與投射物，仍有長幀，未驗證 iPhone。

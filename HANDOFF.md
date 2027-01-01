@@ -113,3 +113,4 @@
 ### 0.6.0 遠程先攻
 
 基準 b2939fc。用 ?trial=eight 觀察左下青羽獵手和左上幽影召魂者先攻。原本的單人試玩仍是燼刃。佈陣點選英雄可看射程。保留敵我同框、步行、實際距離判定與自動戰鬥。npm test 包含 tests/range.test.ts，預覽伺服器配合 node tools/march.mjs 實測投射物。iPhone 真機仍待驗收。
+程式 c0b8f20、gh-pages 190f697、Actions 53088428627 正式站已核對。

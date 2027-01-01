@@ -335,3 +335,4 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - 預設八人試玩 20 Hz 戰鬥第 8、12、29 tick 分別為青羽獵手、幽影召魂者及第一名前排守衛的首次實際傷害。換算為 0.40、0.60、1.45 秒，另有 1.4 秒行進。tools/march.mjs 初次取樣時間不足，擴至 21 次每次 20 ms 後，觀察箭矢及法術各六個前進位置，保留至少三幀的檢查。單人及滿編行進、選人射程、暫停、切速與結算均通過。
 - tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
 - tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 51.2、52.6 FPS，P95 33、33 ms。WebKit 320×568 平均 34.0、25.5 FPS，P95 53、128 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。
+- 1× Chromium 390×844 滿編錄影平均 55.1 FPS、P95 33 ms。正式站程式 c0b8f20、gh-pages 190f697、Actions 53088428627 成功。45/45 公開檔案相符，tools/site-check.mjs 與 tools/march.mjs 正式 WebKit 檢查通過，佈陣點選射程與箭矢、法術先後次序符合預期。
