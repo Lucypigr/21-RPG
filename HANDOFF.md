@@ -145,3 +145,5 @@ WebKit 320×568 有單次瀏覽器中斷，重跑通過，後續優先檢查 iPh
 維持 fatecards-act1-v1。wagerVersion 1、hands、stake、gold 及完整牌堆同筆保存；舊檔首次寫回前備份到鍵名加 -before-wager。舊券折抵、已付未結算手牌及擴編詳見 GDD 0.6.4。不可在進入戰場、營火、兌碎片或重播時先重置底注。
 
 npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1。另執行 node tools/wager-ui.mjs webkit 與 NORMAL=1 node tools/career.mjs。後者使用種子 382 完成五站、兩次解鎖、轉職強化覺醒及八人戰。node_modules/.bin/vite-node tools/wagers.ts 1000 和相同命令加 guarded 比較同一組分散種子。手感、iPhone 真機效能與熱降頻仍待實機。維持 G02，不改 main。
+
+[程式 a261bda](https://github.com/Lucypigr/21-RPG/commit/a261bda887209192e234d881aaa7350dea7952c8) 與 [Pages e58f795](https://github.com/Lucypigr/21-RPG/commit/e58f79590335ec367265c47270d77486aa085d39) 經 [Actions 53158338338](https://github.com/Lucypigr/21-RPG/actions/runs/53158338338) 成功發布。[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案與 version.txt 核對一致。WebKit 390×844 新局、舊檔、全押 20 金爆牌、首戰回復 20 金、重播不重領、6 金加 3 券折成 15 金及八人戰通過。普通與親衛各 8000 局固定策略模擬，每戰全押通關率分別 83.5%、60.8%。

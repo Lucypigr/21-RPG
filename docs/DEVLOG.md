@@ -138,3 +138,5 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - feat/fatecards-act1 延續 301cfb7。移除商店和券制。初始 20 金，每輪底注從 2 金逐手增加，實戰後重置。全押只選額度，確認才扣款。下注前可切換點數預覽品質與起始經驗。失去全部金幣仍能作戰。
 - 第二戰和精英戰後依序解鎖第七、八格。精英戰送四次魂爐，鍛造與探索留在營火。保留既有英雄、特性、裝備、牌堆與進度。舊券折金並備份，未完手牌不再扣款。
 - 74 項測試通過，另有 Chromium、WebKit 手機觸控模擬與五站正常速度錄影。詳見 docs/ACCEPTANCE.md。額外花費 NT$0，未使用生成圖。iPhone 真機及主觀手感待確認。
+
+[程式 a261bda](https://github.com/Lucypigr/21-RPG/commit/a261bda887209192e234d881aaa7350dea7952c8) 與 [Pages e58f795](https://github.com/Lucypigr/21-RPG/commit/e58f79590335ec367265c47270d77486aa085d39) 經 [Actions 53158338338](https://github.com/Lucypigr/21-RPG/actions/runs/53158338338) 成功發布。[正式站](https://lucypigr.github.io/21-RPG/) 45/45 檔案與 version.txt 核對一致。WebKit 390×844 新局、舊檔、全押 20 金爆牌、首戰回復 20 金、重播不重領、6 金加 3 券折成 15 金及八人戰通過。普通與親衛各 8000 局固定策略模擬，每戰全押通關率分別 83.5%、60.8%。
