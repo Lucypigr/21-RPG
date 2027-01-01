@@ -179,3 +179,4 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 
 ## 最新｜2027-01-02 0.7.1 英雄平衡
 工作分支 feat/fatecards-act1，以 09ade98 接續。正式入口 https://lucypigr.github.io/21-RPG/ ，由 gh-pages 發布，勿覆蓋 main。新局選擇旅伴和編隊底部都能展開永久碎片。保留 0.7.0 的長短局、工坊、圖鑑、手牌及隊伍。永久貨幣在 fatecards-act1-v1 的 growth，舊檔第一次寫入前備份至同鍵加 -before-growth。勿用新門檻撤銷舊英雄能力。演練種子 382 從新局打完五境，261 抽到傳說三選一。回歸、素材與跨局測試見本版驗收，後續追蹤手機實機與速召相較其他策略的長期表現。
+- 0.7.1 已上線，程式 412af63，gh-pages 50faab4，[Actions 53197543348](https://github.com/Lucypigr/21-RPG/actions/runs/53197543348) 成功。公開 55 檔、八人戰及 WebKit 永久升級驗證通過。main 維持 574b060。

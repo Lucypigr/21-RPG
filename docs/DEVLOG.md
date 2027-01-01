@@ -175,3 +175,4 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 - 09ade98 起，調整 src/core 的召喚、詞綴相容性、承襲、里程碑、首領結算與存檔。沿用角色素材與音畫設定，src/main.ts、court.css、expedition.css 同步召喚、品質色、英雄詳情及永久碎片。
 - 新英雄靠永久升級起步，進階仍需培養及上陣。舊檔保留超前進階與 XP，超額詞綴依原序裁切，第一次寫入前另存快照。測試條件、各策略模擬及限制見 docs/ACCEPTANCE.md 0.7.1。
 - 八人四倍速回歸發現幀時間升高，src/stage.ts 在單場快取 48 個受擊遮罩及 96 個數字圖，隊形繪圖修正每畫格最多一次，戰鬥仍每秒 20 tick。
+- 0.7.1 已上線，程式 412af63，gh-pages 50faab4，[Actions 53197543348](https://github.com/Lucypigr/21-RPG/actions/runs/53197543348) 成功。公開 55 檔、八人戰及 WebKit 永久升級驗證通過。main 維持 574b060。

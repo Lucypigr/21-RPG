@@ -572,7 +572,7 @@ Chromium 390×844，node tools/court-check.mjs 舊網址 新網址。同次對�
 - SNAP=/tmp/states node tools/growth-ui.mjs webkit 和 chromium，320×568、390×844。種子 261 真實 21 點，傳說候選、舊檔備份與重載、模擬局末存檔打贏最終首領、重播、跨局購買、雙擊和後續召喚。第二階使用 28 片門檻樣本。tools/voyage-save.mjs 以 4300 埠舊站實際付費手牌移往 4173 埠，續抽不重扣，驗證裝備與兩份備份。
 - tools/growth-tabs.mjs 在同一瀏覽器開兩分頁，餘額足夠升滿時同時買第一階。Chromium 和 WebKit 各有兩個輸入完成，重載兩分頁都只增加一個 revision、購買一次，其他存檔內容一致。此檢查針對正常操作，不涵蓋手改本機儲存或還原外部快照。
 - 固定相同六策略，每策略種子 1–30 再比對。Lv.1 通關 159/180，Lv.2 為 171/180，Lv.3 為 176/180。這些 Lv.1 樣本已含在前面的 360 局內。
-- 15 項檢查全過。型別、圖集、牌面、重按與略過、爆牌及四品質、分階養成、操作決策、自由陣形、設定與失敗復原、Chromium 320/390/430/568/844、WebKit 320、WebKit 下注、兩引擎可讀性及 NORMAL=1 node tools/career.mjs。短途錄影 390×844，正常速度 103 秒。tools/roads.mjs chromium 另驗證分岔、工坊與各境首領、終戰重播和敗北重開。
+- 15 項檢查全過。型別、圖集、牌面、重按與略過、爆牌及四品質、分階養成、操作決策、自由陣形、設定與失敗復原、Chromium 320/390/430/568/844、WebKit 320、WebKit 下注、兩引擎可讀性及 NORMAL=1 node tools/career.mjs。短途錄影 390×844，正常速度初版 103 秒，快取調整後重錄 117.68 秒（無聲）。tools/roads.mjs chromium 另驗證分岔、工坊與各境首領、終戰重播和敗北重開。
 
 ### 效能｜Linux Playwright WebKit 320×568，未錄影
 tools/pace.mjs 在相同 trial 入口取遊戲時鐘前 12 秒或結束前的 requestAnimationFrame 間隔。表格為平均 FPS / P95 毫秒。四倍速另用同檔只跑 speed=4 交錯補測，保留全部資料。短樣本易受排程影響。
@@ -587,3 +587,6 @@ tools/pace.mjs 在相同 trial 入口取遊戲時鐘前 12 秒或結束前的 re
 八人 4× 曾穩定低於舊版。最終版將重複的字樣及閃光遮罩做有上限的單場快取，純畫面用的隊形修正只算每幀最後一步。保留動畫與模擬。最終三輪中位 60/19，最低一輪仍為 55/31。tools/court-check.mjs 兩版七種長寬無水平溢出。新版編隊進出第 2 和 12 次 GC 後各 418 個 DOM 節點，JS 堆 2172、2335 KiB。只量短期，無 iPhone 實機證據。
 
 PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5 秒，60.3 FPS / P95 20 ms。畫面快取修改後重跑核心測試及受影響的操作案例，原有經濟、職業模擬及與繪圖無關的回歸共用前述證據。
+
+### 正式站 0.7.1
+[程式 412af63](https://github.com/Lucypigr/21-RPG/commit/412af63) · [gh-pages 50faab4](https://github.com/Lucypigr/21-RPG/commit/50faab4) · [Actions 成功](https://github.com/Lucypigr/21-RPG/actions/runs/53197543348)。[正式入口](https://lucypigr.github.io/21-RPG/) 55 個發行檔與分支逐位元一致，version.txt 指向 412af63。tools/site-check.mjs 驗證圖集、11 個 UI 表面及八人戰。tools/growth-ui.mjs webkit 於公開站獨立測試設定檔驗證 21 點、舊檔遷移、末戰、重播、兩階升級、重載及新召喚。採用上文指定的種子與測試存檔，未讀寫玩家裝置。
