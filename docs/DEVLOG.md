@@ -124,3 +124,5 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - 工作分支 feat/fatecards-act1。統一標題、選角、召喚、養成、佈陣、旅站及結算畫面。增加射程圈、危險與低血提示、暴擊粒子、戰報比例條和窄橫向指令區。保留既有角色、機率、成長、裝備、存檔與 20 Hz 戰鬥。
 - 齒輪提供音量、音效、原創配樂、觸覺、震屏及減少動態。一般遊戲記住偏好。無震動 API 時顯示限制。試玩入口採隔離儲存。
 - 驗收包含正常速度五站、十五路確認、八人戰、戰敗重開、重載、承襲競爭與 14 場連續測試。64 項測試通過。實機 Safari、觸覺、主觀美術及手感仍待玩家確認。額外支出 NT$0。
+
+[程式 20759ad](https://github.com/Lucypigr/21-RPG/commit/20759ad4db1de5e123627a52c5d1e8a5bf82d742) 已推送，[Pages 4ef823c](https://github.com/Lucypigr/21-RPG/commit/4ef823c55cf44dabf3c9f2328d3012d883b38050) 經 [Actions 53106412273](https://github.com/Lucypigr/21-RPG/actions/runs/53106412273) 成功發布。[公開試玩](https://lucypigr.github.io/21-RPG/) 45/45 檔案一致。WebKit 320 八人 1× 45.5～52.4 FPS，4× 37.2～43.9 FPS，4× P95 47～73 毫秒。公開 WebKit 新局、舊檔與八對六戰鬥通過。設定恢復曾一次超過測試觀察窗，完整重跑和另五次恢復均通過，待實機複查。詳見 docs/ACCEPTANCE.md。
