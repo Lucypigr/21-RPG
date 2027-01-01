@@ -117,7 +117,6 @@ const sounds: Record<string, number[]> = {
   branch: [510, 1840, 0.56],
   trade: [870, 1240, 0.23],
   arm: [520, 290, 0.16],
-  oath: [440, 110, 0.48, 1],
   heal: [560, 1190, 0.49],
   danger: [195, 70, 0.85],
   bust: [270, 48, 0.6],

@@ -112,8 +112,6 @@ function extension(seed: number) {
     embers: 0,
     guarded: false,
     supply: 3 + ((seed >>> 0) % 21),
-    chaosReady: false,
-    chaosSpent: false,
     ledger: [] as {
       cmd: string;
       to: number;
@@ -223,21 +221,13 @@ function settle(s: Run) {
         : ok
           ? "召喚成功"
           : "未能召喚");
-  const chaos = result === "bust" && s.chaosReady;
-  if (chaos) {
-    s.chaosReady = false;
-    s.chaosSpent = true;
-    s.note += " · 混沌契";
-  }
-  if (ok || pity || chaos) {
+  if (ok || pity) {
     s.fails = 0;
     s.hits++;
     if (pity) s.note += " · 保底";
     let r = roll(s, "recruit", 1000);
-    const q =
-      pity || chaos ? 0 : rates[score(s) - 18].findIndex((w) => (r -= w) < 0);
+    const q = pity ? 0 : rates[score(s) - 18].findIndex((w) => (r -= w) < 0);
     s.offers = recruit(s, q, result === "choice" ? 3 : 1);
-    if (chaos) s.offers[0].chaos = true;
   }
   s.discard.push(...s.hand);
   s.hand = [];
@@ -317,12 +307,6 @@ export function act(
         h.path = [...(h.path || []), y];
         break;
       }
-      case "oath":
-        if (s.chaosSpent || s.chaosReady || s.gold < 2) return false;
-        s.gold -= 2;
-        s.chaosReady = true;
-        s.note = "裂隙石已啟動 · 下次爆牌轉混沌，限一次";
-        break;
       case "challenge":
         if (s.node !== 4) return false;
         s.guarded = !s.guarded;
@@ -443,7 +427,9 @@ export function market(s: Run) {
 }
 export function restore(raw: string): Run {
   const old = JSON.parse(raw);
-  const s: Run = { ...extension(old.seed), ...old };
+  // Retire both legacy flags before the next save so refunds cannot stack.
+  const { chaosReady, chaosSpent, ...journey } = old;
+  const s: Run = { ...extension(old.seed), ...journey };
   const valid = (x: number) => Number.isSafeInteger(x) && x >= 0;
   const ids = new Set(s.party.map((h) => h.id));
   const cards = [...s.deck, ...s.hand, ...s.discard];
@@ -525,6 +511,11 @@ export function restore(raw: string): Run {
     s.offers.some((h) => ids.has(h.id))
   )
     throw Error("Invalid journey");
+  if (chaosReady === true && !chaosSpent) {
+    if (!valid(s.gold + 2)) throw Error("Invalid journey");
+    s.gold += 2;
+    if (s.note?.includes("下次爆牌")) s.note = "未使用的補給已退回 2 金";
+  }
   while (s.gear.length < equipment.length) s.gear.push(-1);
   return s;
 }

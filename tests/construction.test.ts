@@ -33,7 +33,7 @@ function sample(n = 3) {
   }
   return s;
 }
-test("birth snapshots and priority use actual ranks, distinct suits, soft A and capped chaos", () => {
+test("birth snapshots and priority use actual ranks, distinct suits, soft A and fourth-failure pity", () => {
   expect(covenant([6, 19, 32])).toBe(5);
   expect(covenant([10, 24])).toBe(0);
   expect(covenant([10, 24, 38])).toBe(0);
@@ -46,14 +46,14 @@ test("birth snapshots and priority use actual ranks, distinct suits, soft A and 
   const s = sample();
   s.fails = 3;
   s.deck = [...s.deck.filter((v) => ![9, 23, 37].includes(v)), 9, 23, 37];
-  expect(act(s, "oath")).toBe(true);
+  expect(act(s, "oath")).toBe(false);
   act(s, "deal");
   act(s, "draw");
   expect(s.offers.length).toBe(1);
-  expect(mainSeal(s.offers[0])).toBe(10);
+  expect(mainSeal(s.offers[0])).toBe(covenant([37, 23, 9]));
   act(s, "pick");
   expect(act(s, "oath")).toBe(false);
-  expect(s.gold).toBe(2);
+  expect(s.gold).toBe(4);
   expect(s.party[3].birth).toEqual([37, 23, 9]);
 });
 test("weighted traits respect rarity counts, exclusions and independent streams", () => {
@@ -419,4 +419,34 @@ test("familiar strike retains its source through a blocked hit and stops on expi
   tick(b);
   expect(owner.spirit).toBe(0);
   expect(b.events.some((e) => e.spiritOwner !== undefined)).toBe(false);
+});
+
+test("retired purchase refunds once and cannot convert a bust", () => {
+  const old = {
+    ...sample(),
+    gold: 2,
+    chaosReady: true,
+    chaosSpent: false,
+    note: "裂隙石已啟動 · 下次爆牌轉混沌，限一次",
+  };
+  const s = restore(JSON.stringify(old));
+  expect(s.gold).toBe(4);
+  expect(s.note).not.toContain("裂隙石");
+  expect(s).not.toHaveProperty("chaosReady");
+  expect(restore(JSON.stringify(s))).toEqual(s);
+  s.deck = [...s.deck.filter((v) => ![9, 23, 37].includes(v)), 9, 23, 37];
+  act(s, "deal");
+  act(s, "draw");
+  expect(s.note).toContain("爆牌");
+  expect(s.fails).toBe(1);
+  expect(s.offers).toEqual([]);
+});
+test("spent purchases preserve legacy heroes without refund", () => {
+  const old = { ...sample(), gold: 2, chaosReady: false, chaosSpent: true };
+  old.party[0].chaos = true;
+  const s = restore(JSON.stringify(old));
+  expect(s.gold).toBe(2);
+  expect(mainSeal(s.party[0])).toBe(10);
+  expect(s.party).toEqual(old.party);
+  expect(s).not.toHaveProperty("chaosSpent");
 });

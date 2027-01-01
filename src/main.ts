@@ -79,6 +79,12 @@ function save() {
     const next = JSON.stringify(s);
     if (
       raw &&
+      JSON.parse(raw).chaosReady === true &&
+      storage.getItem(key + "-before-refund") === null
+    )
+      storage.setItem(key + "-before-refund", raw);
+    if (
+      raw &&
       !Object.hasOwnProperty.call(JSON.parse(raw), "careerVersion") &&
       storage.getItem(key + "-before-career") === null
     )
@@ -290,7 +296,7 @@ function hand() {
   <div class="forecast">現在停牌　<b>${result}${guaranteed ? (n === 17 ? " ＋ 保底英雄" : "保底英雄") : ""}</b></div>
   ${n >= 18 ? '<div class="odds">' + rates[n - 18].map((v, i) => `<span class="q${i}">${quality[i]} <b>${v / 10}%</b></span>`).join("") + "</div>" : "<small>17 點得碎片　18–20 點召喚　21 點三選一</small>"}
   <div class="pair">${btn("stand", "停牌", n >= 18 ? "primary" : "")}${btn("draw", icon(3) + "抽一張", n >= 18 ? "" : "primary")}</div>
-  <small>${s.chaosReady ? "下次爆牌必得混沌英雄 · " : ""}連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
+  <small>連續失敗 ${s.fails} 次　·　第四次失敗保底普通英雄<br>A 可計 1 或 11　·　J Q K 計 10</small>
   </div></section>`;
 }
 function offer() {
@@ -382,7 +388,7 @@ function book() {
       .join("") +
     rule("命契 · 每人一主契一刻印") +
     '<details><summary>出生牌判定與優先順序</summary><div class="receipt">' +
-    [6, 5, 7, 1, 2, 3, 4, 8, 9, 10]
+    [6, 5, 7, 1, 2, 3, 4, 8, 9]
       .map(
         (i) =>
           "<p>" +
@@ -397,7 +403,6 @@ function book() {
             "五張未爆",
             "同階對子",
             "連續牌階，A 作 1",
-            "裂隙石爆牌",
           ][i] +
           "　" +
           seals[i] +
@@ -486,12 +491,6 @@ function shop() {
             (s.guarded ? "親衛挑戰 · 改回普通" : "挑戰親衛 · 六敵可切回"),
         )
       : "") +
-    (!s.chaosSpent && !s.chaosReady
-      ? btn("oath", icon(8) + "裂隙石<b>2 金</b>", "", s.gold < 2)
-      : "") +
-    "<small>裂隙石 · " +
-    (s.chaosSpent ? "已用完" : s.chaosReady ? "生效中" : "購買後") +
-    "，僅下次爆牌必得普通英雄，與保底不重複。混沌傷害 +25%、生命 −15%。</small>" +
     primary("back", "回到森林") +
     "</section>"
   );
@@ -934,8 +933,7 @@ function feedback(cmd: string, id: number) {
                   : cmd === "pick"
                     ? s.note
                     : "";
-  if (bust && offer)
-    message = "爆牌　·　" + (offer.chaos ? "混沌召喚" : "保底召喚");
+  if (bust && offer) message = "爆牌　·　保底召喚";
   if (!message) return;
   if (offer || bust || cmd === "promote" || cmd === "branch")
     pulse(offer?.q ? 22 : 14);
@@ -1322,7 +1320,6 @@ main.onclick = async (e) => {
             "favorite",
             "trade",
             "challenge",
-            "oath",
           ].includes(cmd)
         )
           view = "play";

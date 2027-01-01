@@ -131,3 +131,7 @@ WebKit 320×568 有單次瀏覽器中斷，重跑通過，後續優先檢查 iPh
 在 npm run preview 的 4173 埠，用 NORMAL=1 node tools/career.mjs 重現五站。node tools/gallery.mjs ship http://127.0.0.1:4173/ chromium 320,390,430,568,844,1280 檢視畫面。node tools/feedback.mjs chromium 核對十五路，node tools/endurance.mjs 查重播。效能命令與限制見 docs/ACCEPTANCE.md。維持 G02 和 main 原狀，不啟動 G03。後續優先用實機複查手勢區、旋轉、來電後聲音、八人快轉與實際手感，每個 Goal 同步改善美術。
 
 正式程式 20759ad，gh-pages 4ef823c，Actions 53106412273。https://lucypigr.github.io/21-RPG/ 已逐檔核對 45/45。此後一筆文件提交只補核對紀錄。八人 WebKit 4× 仍有 73 毫秒 P95，設定恢復一次延遲未再重現，保留 iPhone 檢查。Notion 未定位到專案頁，增量見 docs/DEVLOG.md。
+
+## G02 0.6.3 · 2027-01-01
+
+接續 3ef6198。撤除裂隙石交易和爆牌轉換。restore 讀入即移除舊旗標，已買未用退 2 金，首次寫回前備份至 fatecards-act1-v1-before-refund。保留原有混沌英雄、候選與刻印。後續維持一般四敗保底，不重新開放購買。

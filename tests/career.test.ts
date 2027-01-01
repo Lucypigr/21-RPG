@@ -24,9 +24,9 @@ test("unlock by victories only, with distinct 21 choices and one introduction", 
     expect(act(copy, "pick", 0)).toBe(false);
   }
 });
-test("shards, pity, chaos all respect the unlocked pool", () => {
+test("shards and pity respect the unlocked pool", () => {
   for (const node of [0, 1, 2])
-    for (const mode of ["redeem", "pity", "chaos"]) {
+    for (const mode of ["redeem", "pity"]) {
       const s = start(22, 1);
       s.node = node;
       if (mode === "redeem") {
@@ -34,14 +34,13 @@ test("shards, pity, chaos all respect the unlocked pool", () => {
         act(s, "redeem");
         expect(s.shards).toBe(0);
       } else {
-        if (mode === "pity") s.fails = 3;
-        else act(s, "oath");
+        s.fails = 3;
         s.deck = s.deck
           .filter((x) => ![9, 10, 11].includes(x))
           .concat(9, 10, 11);
         act(s, "deal");
         act(s, "draw");
-        expect(!!s.offers[0].chaos).toBe(mode === "chaos");
+        expect(s.offers[0].chaos).toBeUndefined();
       }
       expect(s.offers.length).toBe(1);
       expect(s.offers[0].k).toBeLessThan(3 + node);
