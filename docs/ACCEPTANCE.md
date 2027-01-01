@@ -326,3 +326,5 @@ npm run check、npm run build、npm test（5 套 43 項）、node tools/art-chec
 - 原步態測試曾因矩陣回傳 1.0000000149011612 而非 1 失敗。以 Math.fround 統一矩陣的單精度後重測，仍要求一個圖素對應一個畫布像素。影僕命中同步確認 6、7、8、9 秒。
 - tools/field.mjs、tools/cast-test.mjs、tools/spirit-test.ts 和 tools/play.mjs chromium 3 390 通過。實測佈陣、旋轉、技能、影僕、第一幕通關與重開，重播後存檔一致。
 - tools/trial.mjs 單人與八人、結算、存檔隔離及返回正常遊戲通過。Chromium 390×844 錄影平均 53.5、34.6 FPS，P95 33、83 ms。WebKit 320×568 平均 15.4、10.3 FPS，P95 229、284 ms。以上包含 1× 切換 4×，驗證工作部分並行。WebKit 長幀仍需改善，未在 iPhone 實測。
+- WebKit 320×568 獨立重測單人 40.5 FPS、P95 36 ms，八人 32.7 FPS、P95 70 ms。Chromium 390×844 八人 1× 錄影平均 37.9 FPS、P95 67 ms，錄影時另有回歸測試。未測 iPhone。
+- 程式 f1894f9、gh-pages 1bae00a、Actions 53086421921 成功。45/45 線上檔案相符，正式站 tools/site-check.mjs 及 tools/march.mjs https://lucypigr.github.io/21-RPG/ webkit 單人與滿編同框、接戰、戰後行進及結算通過。

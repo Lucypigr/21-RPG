@@ -101,3 +101,4 @@ Lucypigr/21-RPG，自 574b060 的 README 起步，分支 feat/fatecards-act1。�
 
 - 英雄與敵人顯示尺寸一律縮小 20%，第一幀即可看見雙方。開場由 3.9 秒減到 1.4 秒，勝利後由 2.45 秒減到 1.5 秒。保留全隊步行、分層背景和自動接戰。
 - src/stage.ts 調整顯示投影，未更動戰鬥判定、佈陣資料、存檔或素材。tools/march.mjs 增加雙方人數和圖框範圍斷言。Canvas 轉換矩陣有浮點尾差，步態和影僕測試依單精度比較相同比例。
+- [程式 f1894f9](https://github.com/Lucypigr/21-RPG/commit/f1894f9) 推送 feat/fatecards-act1，[Pages 1bae00a 部署成功](https://github.com/Lucypigr/21-RPG/actions/runs/53086421921)。45 檔相符，43 項測試通過。[正式站八人](https://lucypigr.github.io/21-RPG/?trial=eight) 及單人開場第一秒抽查 21 幀均同框。雲端 WebKit 320×568 獨立試玩平均單人 40.5、八人 32.7 FPS，仍有掉幀，未在 iPhone 實測。
