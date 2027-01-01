@@ -607,3 +607,4 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 - 基準 40fefa9。上陣腳點最小間距從 72 降至 16。拖到小於 16 才跟最近隊友換位，點到重疊按鈕時選離點擊位置最近的按鈕中心。可緊貼及部分重疊。存檔格式不變，舊版不接受新緊密陣形，避免降版。
 - 腳下青色正圓是等比例戰鬥雷達。半徑採 attackRange，敵點使用戰鬥的橫向 1.5、縱深 0.32 比例，對照敵人頭上紅標。判斷射程看紅點，勿用受透視影響的立繪位置判讀。保留原傷害、射程與尋路。SVG 原創線條，無新增資產或費用。
 - npm run check、npm test（11 檔 131 項）、npm run build、art-check 通過。tools/field.mjs、free-field.mjs 兩引擎通過。Chromium 390×844 觸控和 WebKit 320×568 觸控點選搭配滑鼠拖曳，覆蓋 1、3、6、8 人、正圓實際寬高、拖放、換位、重開及入戰。八人兩腳點橫距 18 可交替選取。WebKit 有小數像素，先取整至遊戲座標再比較觸控位置，另驗證實際圓心與腳點誤差小於 0.1。尚無 iPhone 實機。
+- 已發布 e2b3bed 至 gh-pages 8128758，[Actions 成功](https://github.com/Lucypigr/21-RPG/actions/runs/53201422837)，55 檔一致。WebKit 公開站八人貼身選取、重載、開戰與 site-check 通過。Chromium 本機通過，連公開站遇 ERR_CERT_AUTHORITY_INVALID。
