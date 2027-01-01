@@ -154,3 +154,5 @@ Lucypigr/21-RPG · feat/fatecards-act1，接續 4cae4b5／公開版 c0b8f20。�
 - feat/fatecards-act1 由 027afa7 接續。用 Sites 取得認可預覽的專案截圖，從 Hypnobius 免費下載 Dark Ages UI v1.0，採用實際 PNG 的九宮格框、三段量表、低飽和藍色與古銅按鈕、羊皮紙牌面。授權與建置流程見 ASSET_CREDITS.md。沒有上傳原包、圖集或單獨圖塊。額外支出 NT$0，無生成式圖片。
 - 首頁、旅程、佈陣、下注、抽牌、召喚、編隊、圖鑑、裝備、承襲、轉職、營火、戰鬥、結算、設定共用新風格。點數與風險並列，下注前調額，停牌前看結果。英雄頁保留四品質文字，補普攻次數、嘲諷、治療與裝備提示。未改傷害、金幣、召喚、成長、存檔與戰鬥規則。
 - 9 套 94 項通過。乾淨重建比對一致，20 英雄、15 路線、41 特性、10 命契、24 裝備已查。完成正常速度五站通關及手機尺寸操作驗證。詳見 docs/ACCEPTANCE.md。待玩家確認 iPhone 真機上的可讀性、四倍速與美術手感。
+
+2027-01-02 台灣發布核對。[程式 ba79829](https://github.com/Lucypigr/21-RPG/commit/ba79829f04a5c6a699abb9bea1c71deffc2ac4ec) 已推送工作分支。[Pages ebc4358](https://github.com/Lucypigr/21-RPG/commit/ebc43587fc18dd95118350003078b6599ef7959b) 經 [Actions 53172619152](https://github.com/Lucypigr/21-RPG/actions/runs/53172619152) 成功發布。[試玩站](https://lucypigr.github.io/21-RPG/) 45/45 檔案比對一致，version.txt 對應程式提交。公開 WebKit 驗證 11 個介面元件、英雄圖鑑、20 名英雄、15 條轉職說明、全押、爆牌、舊檔遷移及八人對六敵。main 仍為 574b060。此版供主觀試玩，四倍速偶有慢幀，尚無 iPhone 真機結果。

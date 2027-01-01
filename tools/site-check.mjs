@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -66,9 +67,45 @@ try {
     script,
   );
   await p.screenshot({ path: "evidence/live-home.png" });
+  // Validate the actual composited PNGs, not just the name of the CSS bundle.
+  const surfaces = readFileSync("assets/DARK-AGES.sha256", "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((line) => line.split(/ +/));
+  for (const [hash, name] of surfaces) {
+    const raw = await p.evaluate(async (k) => {
+      // WebKit escapes punctuation in raw CSS custom properties. Resolve a URL first.
+      const probe = document.createElement("i");
+      probe.style.backgroundImage = "var(--da-" + k + ")";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).backgroundImage;
+      probe.remove();
+      const src = value.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)?.[0];
+      if (!src) throw Error("Missing UI surface " + k);
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      if (!im.naturalWidth) throw Error("Invalid UI surface " + k);
+      return src.split(",")[1];
+    }, name);
+    assert.equal(
+      createHash("sha256").update(Buffer.from(raw, "base64")).digest("hex"),
+      hash,
+      name,
+    );
+  }
+  assert.equal(surfaces.length, 11);
+  console.log("Verified", surfaces.length, "Dark Ages surfaces");
   await tap("new");
   await tap("start:0");
   await tap("team");
+  assert.match(
+    await p
+      .locator(".detail")
+      .evaluate((el) => getComputedStyle(el).borderImageSource),
+    /data:image\/png/,
+  );
   await tap("book");
   assert.equal(await p.locator(".pages .wanderer").count(), 20);
   await tap("team");
@@ -89,7 +126,7 @@ try {
     "troupe",
     "summit",
     "journey",
-    "trail",
+    "icons",
     "party",
     "impacts",
 
@@ -99,6 +136,23 @@ try {
   const manifest = readFileSync("assets/PUBLISHED.sha256", "utf8")
     .trim()
     .split("\n");
+  // The old trail backdrop is no longer painted in the Dark Ages roster.
+  // Keep verifying the published legacy resource explicitly.
+  const digest = await p.evaluate(async () => {
+    const r = await fetch("art/trail.png");
+    if (!r.ok) throw Error("unavailable legacy resource");
+    return Array.from(
+      new Uint8Array(
+        await crypto.subtle.digest("SHA-256", await r.arrayBuffer()),
+      ),
+      (n) => n.toString(16).padStart(2, "0"),
+    ).join("");
+  });
+  assert(
+    manifest.some(
+      (line) => line.startsWith(digest + " ") && line.endsWith("art/trail.png"),
+    ),
+  );
   async function verifyImages() {
     assert(blobs.size === 4, "expected decoded sprite sheets");
     for (const key of blobs) {

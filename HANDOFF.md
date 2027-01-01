@@ -155,3 +155,5 @@ npm run check、npm test、npm run build、npm run preview -- --host 127.0.0.1�
 
 ## G02 0.6.6 · Dark Ages · 2027-01-02 台灣
 工作分支 feat/fatecards-act1，基準 027afa7，先前公開程式 0a2cbd4。首頁開始，編隊可拖曳，下注調整金額後看牌桌，編隊養成查看技能與裝備。存檔鍵、戰鬥、經濟及 RNG 不變。未進入 G03。原始碼不附授權圖集，啟動方式見 ASSET_CREDITS.md。介面共用元件在 src/court.css，建置工具 tools/dark-ages.mjs 及 tools/fetch-dark-ages.py。驗收與限制在 docs/ACCEPTANCE.md。後續每個 Goal 需保持原作美術方向、非 AI、零費用及比較證據。下一步確認 iPhone 真機、實際觸感及主觀可讀性。
+
+2027-01-02 台灣發布核對。[程式 ba79829](https://github.com/Lucypigr/21-RPG/commit/ba79829f04a5c6a699abb9bea1c71deffc2ac4ec) 已推送工作分支。[Pages ebc4358](https://github.com/Lucypigr/21-RPG/commit/ebc43587fc18dd95118350003078b6599ef7959b) 經 [Actions 53172619152](https://github.com/Lucypigr/21-RPG/actions/runs/53172619152) 成功發布。[試玩站](https://lucypigr.github.io/21-RPG/) 45/45 檔案比對一致，version.txt 對應程式提交。公開 WebKit 驗證 11 個介面元件、英雄圖鑑、20 名英雄、15 條轉職說明、全押、爆牌、舊檔遷移及八人對六敵。main 仍為 574b060。此版供主觀試玩，四倍速偶有慢幀，尚無 iPhone 真機結果。
