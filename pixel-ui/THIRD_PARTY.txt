@@ -1,0 +1,75 @@
+The MIT License (MIT)
+
+Copyright (c) 2024 Richard Davey, Phaser Studio Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+The MIT License (MIT)
+
+Copyright (c) 2014 Arnout Kazemier
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Dark Ages UI v1.0 — Hypnobius (https://hypnobius.itch.io/dark-ages-ui)
+Used in the game UI under the author's custom game-use license.
+Original art and its modifications are not licensed for redistribution as assets.
+Obtain the original from the author. No NFT, blockchain game or AI dataset use.
+
+## G02 0.6.7 · 2027-01-02 台灣 · 奇幻命牌與召喚
+
+來源為使用者核准的 Fatecards-Approved-Preview.html（aadb447a3a062b3e88ab56b273cc4b190ce88829）。依隨附授權紀錄使用以下遊戲整合圖集，保留原作者權利。禁止將整合內容抽出作獨立素材散布。
+- Kelano Studio, [MYTHS – 10 64×64 mythic pixelart character](https://kelano-studio.itch.io/myths-10-64x64-mythic-pixelart-character), CC BY 4.0, 作者標示非生成 AI；取神話角色、裁切、原生像素比例整合到新牌面。
+- Kelano Studio, [15 64×64 unique characters](https://kelano-studio.itch.io/15-64x64-unique-characters), 作者允許免費個人/商業遊戲，禁止原素材（含修改）獨立再散布；使用六種像素角色，裁切、加背襯及框線作遊戲卡面，非素材包。
+- KereneL, [FREE Pixel Art Playing Cards](https://kerenel.itch.io/pixelart-cards), CC0，取四種原始花色圖形。
+- A small, smart potato, [Pixel Magic Circles](https://a-small-smart-potato.itch.io/pixel-magic-circles), 手繪 Aseprite；使用逐格形成/循環/消散與火花，授權個人及商業遊戲、允許修改、不單獨轉散布。
+- Foozle / lordfitoi, [Pixel Magic Effects](https://foozlecc.itch.io/pixel-magic-sprite-effects), CC0；Portal 逐幀打包入圖集。
+- ChrisPpop, [Skull Enemy](https://chrisppop.itch.io/skeleton-head), CC0；使用 32x32 Idle sprite sheet。
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativecommons.org/publicdomain/zero/1.0/
+52 張牌面、紋章背與六組特效沿用原 PNG 位元組。改為原生像素裁切，動態染色、縮放及合成，英雄改用本作 party 圖集。沿用預覽 Web Audio 短音與演出邏輯。未使用舊版 Caz Wolf 牌面、預覽角色、AI 圖片或音樂。
+
+Five Realms (0.7.0) - art/adversaries, land1-4, view1-4. CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Luis Zuno (Ansimuz), Legacy Collection / Gothicvania
+https://ansimuz.itch.io/gothicvania-patreon-collection
+LuizMelo, Monsters Creatures Fantasy, Monsters Creatures Fantasy 2, EVil Wizard 2
+https://luizmelo.itch.io/monsters-creatures-fantasy
+https://luizmelo.itch.io/monsters-creatures-fantasy-2
+https://luizmelo.itch.io/evil-wizard-2
+Cropped, aligned, resampled animation frames, composed layers and adjusted color.
+Original relic motifs and procedural environmental effects by this project.
+
+Classes-50 · art/forms
+Animated derivatives of the existing troupe.png actors (same sources and
+attributions above). Pixel gear, cloth, crests and event effects drawn in
+tools/master-art.mjs and src/master-fx.ts. Full sources and terms in
+ASSET_CREDITS.md, https://github.com/Lucypigr/21-RPG/tree/feat/fatecards-act1
