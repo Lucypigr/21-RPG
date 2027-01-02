@@ -22,9 +22,9 @@ import {
   service,
   steps,
 } from "./core/voyage";
-import { storage } from "./trial";
+import { storage, prefix } from "./trial";
 import "./roads.css";
-const recordKey = "fc-atlas-v1";
+const recordKey = prefix + "fc-atlas-v1";
 function discoveries() {
   try {
     const ids = JSON.parse(storage.getItem(recordKey) || "[]");

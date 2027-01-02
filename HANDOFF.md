@@ -206,3 +206,9 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 ### v0.8.0 發布核對 · 2027-01-02
 [正式試玩](https://lucypigr.github.io/21-RPG/) · [程式 0d83b6e](https://github.com/Lucypigr/21-RPG/commit/0d83b6e)（feat/fatecards-act1） · [gh-pages 47fb9b0](https://github.com/Lucypigr/21-RPG/commit/47fb9b0) · [Pages 53205213536](https://github.com/Lucypigr/21-RPG/actions/runs/53205213536) 成功。除 .nojekyll 外 55 個公開檔案與發布分支逐位元組相符，version.txt 指向上述程式。main 保留 574b060。公開 WebKit 驗證既有圖集、單人及八人戰鬥。後續文件提交不更動遊戲版本。
 公開 WebKit 320×568 首次戰敗實收 6 枚，回首頁、重載及重匯結算前單局均未重發。另用隔離測試錢包核對節點、複製、收益能力、爆牌待決重載及兩種結算。iPhone 真機未測。
+
+## 2027-01-02 · 0.9.0 英雄永痕測試版
+- 從 639caf2、線上 V1 0d83b6e 接續。程式入口 src/main.ts，核心 src/core/eternal.ts、squad.ts、run.ts、build.ts、battle.ts。圖示與連線在 eternal-ui.ts，戰鬥演出在 stage.ts，音效在 sound.ts。保留 V1 卡片、既有永遠提升召喚等級的首領碎片、布陣、510 遊俠射程及原內容。未製作地圖永痕。
+- 原錢包 ID 0～14 保留，追加 15～29，永久解鎖費用 990。從首頁永痕下半部長按進入，買後下一局套用。指定招募在下注左上；重抽在新加入後的戰場按鈕或英雄詳情；承襲分配與傳詞綴在預覽；改職與戰術在編隊養成。後續技能分支索引保留。原首領培養與新贈級取高，上限 3，贈送 XP 不回收。
+- 試玩子路徑 /hero-v2/ 以 hero-v2: 前綴隔離同源 localStorage，首次單向初始化 V1 資料。之後兩邊不互寫，測試資料不得合回 V1。既有 trace 缺 squad 時補安全預設，首次保存保留 -before-heroes 備份。測試導入由隔離 Playwright 執行，不提供透過網址調整餘額或匯入外部存檔的入口。
+- 指令及結果見 docs/ACCEPTANCE.md。後續留意等級起點的收益、候補與素材的取捨、iPhone 真機手感與耗電。尚未替換主要網頁。真機和主觀美術仍需用戶確認。

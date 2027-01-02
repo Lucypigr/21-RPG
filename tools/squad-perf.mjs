@@ -1,0 +1,121 @@
+// Both versions must be hosted on the same local static server.
+// Run squad-fixtures.ts first. Fixed setup, no recording during measurements.
+import { chromium, webkit } from "playwright";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const [host = "http://127.0.0.1:4392/", cycles = "3"] = process.argv.slice(2);
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch();
+  try {
+    for (let j = 0; j < Number(cycles); j++)
+      for (const size of [6, 8])
+        for (const path of j % 2 ? ["hero-v2", "old"] : ["old", "hero-v2"]) {
+          const v2 = path === "hero-v2",
+            p = await browser.newPage({
+              viewport: { width: 390, height: 844 },
+              isMobile: true,
+              hasTouch: true,
+            });
+          const errors = [];
+          p.on("pageerror", (e) => errors.push(e.message));
+          const c =
+            engine === chromium ? await p.context().newCDPSession(p) : null;
+          const heap = async () =>
+            c
+              ? Math.round(
+                  (await c.send("Runtime.getHeapUsage")).usedSize / 1024,
+                )
+              : null;
+          const s = JSON.parse(
+            readFileSync("evidence/hero-saves/" + size + ".json"),
+          );
+          if (!v2) delete s.trace;
+          else
+            Object.assign(s.trace.squad, {
+              guard: 5,
+              ward: 1,
+              flee: 1,
+              bench: 18,
+            });
+          await p.addInitScript((s) => {
+            const k = s.trace ? "hero-v2:" : "";
+            localStorage.setItem(k + "fatecards-act1-v1", JSON.stringify(s));
+            if (s.trace) {
+              localStorage.setItem(k + "ready", "1");
+              localStorage.setItem(
+                k + "fatecards-eternal-v1",
+                JSON.stringify({
+                  version: 1,
+                  earned: 990,
+                  owned: s.trace.skills,
+                  seed: s.seed,
+                  active: "fixture",
+                }),
+              );
+            }
+          }, s);
+          await p.goto(host + path + "/");
+          const tap = (a) =>
+            p
+              .locator('[data-act="' + a + '"]')
+              .first()
+              .tap();
+          await tap("playMenu");
+          await tap("continue");
+          await p.evaluate(() => {
+            document.addEventListener(
+              "pointerdown",
+              () => (window.t = performance.now()),
+              { once: true, capture: true },
+            );
+            new MutationObserver((_, o) => {
+              if (document.querySelector(".battle")) {
+                o.disconnect();
+                requestAnimationFrame(
+                  () => (window.delay = performance.now() - window.t),
+                );
+              }
+            }).observe(document.body, { childList: true, subtree: true });
+          });
+          await tap("go");
+          await p.waitForFunction(
+            () => parseFloat(document.querySelector("#clock")?.textContent) >= 1,
+          );
+          const before = await heap();
+          const data = await p.evaluate(async () => {
+            const times = [];
+            let last;
+            for (let i = 0; i <= 180; i++) {
+              const t = await new Promise(requestAnimationFrame);
+              if (i) times.push(t - last);
+              last = t;
+            }
+            return {
+              load: performance.getEntriesByType("navigation")[0].loadEventEnd,
+              input: window.delay,
+              fps: 180000 / times.reduce((a, b) => a + b),
+              p95: times.sort((a, b) => a - b)[170],
+              canvas: [...document.querySelectorAll("canvas")].reduce(
+                (a, c) => a + c.width * c.height * 4,
+                0,
+              ),
+            };
+          });
+          assert.deepEqual(errors, []);
+          assert.equal(await p.locator(".squad .vital").count(), size);
+          console.log(
+            JSON.stringify({
+              engine: engine.name(),
+              size,
+              path,
+              ...data,
+              before,
+              after: await heap(),
+            }),
+          );
+          await p.close();
+        }
+  } finally {
+    await browser.close();
+  }
+}

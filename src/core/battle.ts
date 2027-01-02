@@ -1,3 +1,5 @@
+import { adjacent as linked } from "./squad";
+import { hasNode } from "./eternal";
 import {
   beasts,
   enemies,
@@ -86,11 +88,11 @@ export function battle(s: Run) {
   const ids = s.slots
     .filter((i) => i > 0)
     .concat(opponents(s).map((k, i) => -k - i * 10));
-  const units = ids.map((id, i) => {
+  function spawn(id: number, i: number, slot?: number) {
     const h = s.party.find((h) => h.id === id),
       k = h ? h.k : -id % 10,
       r = role(k),
-      p = h ? s.slots.indexOf(id) : i % 3,
+      p = slot ?? (h ? s.slots.indexOf(id) : i % 3),
       point = h
         ? s.field[p]
         : enemyPoint(i - ids.length + opponents(s).length, opponents(s).length);
@@ -185,14 +187,37 @@ export function battle(s: Run) {
       haste: h && boon === 7 ? 160 : 0,
       spirit: 0,
       exposed: 0,
+      retired: false,
+      replaced: false,
       revived: false,
       rescue: false,
       first: true,
       protect: 0,
     };
-  });
+  }
+  const units = ids.map((id, i) => spawn(id, i));
+  const t = s.trace?.squad;
+  const cover =
+    t && hasNode(s, 27) && linked(s, t.ward, t.guard)
+      ? { ward: t.ward, guard: t.guard, lethal: hasNode(s, 29) && t.lethal }
+      : null;
+  const reserve =
+    t &&
+    t.bench > 0 &&
+    hasNode(s, 26) &&
+    !ids.includes(t.bench) &&
+    s.party.some((h) => h.id === t.bench)
+      ? spawn(t.bench, 0, 0)
+      : null;
+  if (reserve && hasNode(s, 28)) reserve.opening = true;
   return {
     units,
+    cover,
+    reserve,
+    escape: hasNode(s, 25) ? t!.flee : 0,
+    escaped: 0,
+    sub: 0,
+    covered: 0,
     time: 0,
     end: "" as "" | "win" | "loss",
     events: [] as Event[],
@@ -252,6 +277,15 @@ export function tick(b: Fight) {
     if (!v.hp) return;
     const absorbed = Math.min(n, v.shield);
     v.shield -= absorbed;
+    if (v.id > 0 && v.id === b.escape && n - absorbed >= v.hp) {
+      v.hp = 0;
+      v.retired = true;
+      v.wind = 0;
+      b.escaped = v.id;
+      b.escape = 0;
+      emit(v, v, 0, "撤退");
+      return;
+    }
     const amount = Math.min(v.hp, n - absorbed);
     v.hp -= amount;
     if (v.id > 0 && !v.hp) b.fallen = true;
@@ -416,54 +450,79 @@ export function tick(b: Fight) {
       why = special ? u.skill : "普攻",
     ) => {
       if (!enemy.hp || !u.hp) return;
-      const w = enemy.protect
+      let w = enemy.protect
         ? b.units.find((f) => f.id === enemy.protect && f.hp && f.block) ||
           enemy
         : enemy;
-      const magic = u.r === 1 || u.r === 4 || u.k === 9 || u.k === 6;
-      const armor = magic
-        ? w.resist
-        : Math.max(0, w.armor - (w.exposed ? 15 : 0));
       const roll =
         (b.rng = (Math.imul(b.rng, 1664525) + 1013904223) >>> 0) % 100;
       const crit = roll < u.crit;
-      const mult =
-        boost *
-        (u.mirror && w.slow ? 1.3 : 1) *
-        (w.spec === 19 && b.units.some((a) => a !== w && a.id < 0 && a.hp)
-          ? 0.67
-          : 1) *
-        (w.spec === 22 &&
-        ((w.casts % 3 === 0 && !magic) || (w.casts % 3 === 1 && magic))
-          ? 0.55
-          : 1) *
-        (crit
-          ? eq(18)
-            ? 2.1
-            : 1.5
-          : t(22) || u.id < 0
-            ? 1
-            : 0.96 + (roll % 9) / 100) *
-        (t(18) && !adjacent ? 1.16 : 1) *
-        (eq(20) && adjacent ? 1.15 : 1) *
-        (t(24) && w.burn ? 1.16 : 1) *
-        (t(39) ? (u.front ? 1.15 : 0.9) : 1) *
-        (seal(1) && !magic ? 1.12 : 1) *
-        (seal(10) ? 1.25 : 1) *
-        (eq(9) && hp(w) < 0.4 ? 1.4 : 1) *
-        (b.lore && w.k === 9 ? 1.08 : 1) *
-        (w.block ? 0.45 : 1) *
-        (hasT(w, 35) ? 1.15 : 1) *
-        (w.first && hasT(w, 5) ? 0.5 : 1) *
-        (w.first && w.gear.includes(16) ? 0.35 : 1) *
-        (w.gear.includes(22) && hp(w) < 0.4 ? 0.75 : 1);
+      const damage = (w: Unit) => {
+        const magic = u.r === 1 || u.r === 4 || u.k === 9 || u.k === 6;
+        const armor = magic
+          ? w.resist
+          : Math.max(0, w.armor - (w.exposed ? 15 : 0));
+        const mult =
+          boost *
+          (u.mirror && w.slow ? 1.3 : 1) *
+          (w.spec === 19 && b.units.some((a) => a !== w && a.id < 0 && a.hp)
+            ? 0.67
+            : 1) *
+          (w.spec === 22 &&
+          ((w.casts % 3 === 0 && !magic) || (w.casts % 3 === 1 && magic))
+            ? 0.55
+            : 1) *
+          (crit
+            ? eq(18)
+              ? 2.1
+              : 1.5
+            : t(22) || u.id < 0
+              ? 1
+              : 0.96 + (roll % 9) / 100) *
+          (t(18) && !adjacent ? 1.16 : 1) *
+          (eq(20) && adjacent ? 1.15 : 1) *
+          (t(24) && w.burn ? 1.16 : 1) *
+          (t(39) ? (u.front ? 1.15 : 0.9) : 1) *
+          (seal(1) && !magic ? 1.12 : 1) *
+          (seal(10) ? 1.25 : 1) *
+          (eq(9) && hp(w) < 0.4 ? 1.4 : 1) *
+          (b.lore && w.k === 9 ? 1.08 : 1) *
+          (w.block ? 0.45 : 1) *
+          (hasT(w, 35) ? 1.15 : 1) *
+          (w.first && hasT(w, 5) ? 0.5 : 1) *
+          (w.first && w.gear.includes(16) ? 0.35 : 1) *
+          (w.gear.includes(22) && hp(w) < 0.4 ? 0.75 : 1);
+        return Math.max(
+          1,
+          Math.round((u.atk * power * mult * 100) / (100 + armor)),
+        );
+      };
+      let amount = damage(w);
+      const cover = b.cover;
+      // Area, multi-target, reflected and periodic damage bypass the tactical link.
+      const multi =
+        special &&
+        (u.spec >= 0
+          ? [4, 6, 12, 16, 17, 18, 19, 20, 21, 22].includes(u.spec)
+          : [8, 9].includes(u.k));
+      if (
+        cover &&
+        w === enemy &&
+        w.id === cover.ward &&
+        !multi &&
+        (!cover.lethal || amount >= w.hp + w.shield)
+      ) {
+        const ally = b.units.find((f) => f.id === cover.guard && f.hp);
+        if (ally) {
+          b.cover = null;
+          b.covered = ally.id;
+          emit(ally, w, 0, "代受");
+          w = ally;
+          amount = damage(w);
+        }
+      }
       w.first = false;
-      hurt(
-        u,
-        w,
-        Math.max(1, Math.round((u.atk * power * mult * 100) / (100 + armor))),
-        why + (crit ? " 暴擊" : ""),
-      );
+      hurt(u, w, amount, why + (crit ? " 暴擊" : ""));
       if (!special && eq(3)) {
         w.burn = 100;
         w.burner = u.id;
@@ -707,7 +766,9 @@ export function tick(b: Fight) {
           });
           break;
         case 24: {
-          const dead = b.units.find((f) => f.id > 0 && !f.hp && !f.revived);
+          const dead = b.units.find(
+            (f) => f.id > 0 && !f.hp && !f.revived && !f.retired && !f.replaced,
+          );
           if (dead && !u.revived) {
             u.revived = dead.revived = true;
             dead.hp = Math.ceil(dead.max * 0.35);
@@ -755,6 +816,22 @@ export function tick(b: Fight) {
       if (f.hp && f.spirit)
         hurt(f, other, Math.round(f.atk * 0.42), "影僕", f.id);
     }
+  // Resolve the vacancy after resurrection and the complete damage batch.
+  if (b.reserve && b.time < 1800 && b.units.some((v) => v.id < 0 && v.hp)) {
+    const out = b.units.find((v) => v.id > 0 && !v.hp && !v.replaced);
+    if (out) {
+      const incoming = b.reserve;
+      out.replaced = true;
+      incoming.x = out.x;
+      incoming.y = out.y;
+      incoming.p = out.p;
+      incoming.front = out.front;
+      b.units.push(incoming);
+      b.reserve = null;
+      b.sub = incoming.id;
+      emit(incoming, out, 0, "補位");
+    }
+  }
   if (!b.units.some((v) => v.hp && v.id < 0)) b.end = "win";
   else if (!b.units.some((v) => v.hp && v.id > 0) || b.time >= 1800)
     b.end = "loss";
@@ -772,8 +849,13 @@ export function finish(s: Run, b: Fight) {
   const team = b.units.filter((u) => u.id > 0);
   const e = s.trace;
   if (e && b.time > 0) {
+    e.squad.lastSub = b.sub;
+    e.squad.lastExit = b.escaped;
+    e.squad.lastGuard = b.covered;
+    if (b.escaped) e.squad.flee = -1;
+    if (b.sub) e.squad.bench = -1;
     e.round++;
-    e.died ||= b.fallen || team.some((u) => !u.hp || u.revived);
+    e.died ||= b.fallen || team.some((u) => !u.retired && (!u.hp || u.revived));
     if (team.some((u) => u.id === e.carrier && u.dealt > 0))
       e.worked = e.carrier;
     if (b.end === "win") {
@@ -807,7 +889,9 @@ export function finish(s: Run, b: Fight) {
         u.taken +
         "　療 " +
         u.heal +
-        (u.hp ? "" : "　倒下"),
+        (u.retired ? "　撤退" : u.hp ? "" : "　倒下") +
+        (b.sub === u.id ? " · 補位" : "") +
+        (b.covered === u.id ? " · 代受" : ""),
     )
     .join("\n");
   s.hands = 0;
@@ -817,11 +901,13 @@ export function finish(s: Run, b: Fight) {
     s.note =
       b.time >= 1800
         ? "超過 90 秒 · 試著提高輸出"
-        : "全隊倒下 · 試著讓守衛站在前排";
+        : b.escaped
+          ? "隊伍已離場 · 撤退不計死亡"
+          : "全隊倒下 · 試著讓守衛站在前排";
   } else {
     for (const u of team) {
       const h = s.party.find((h) => h.id === u.id)!;
-      h.hurt = !u.hp;
+      h.hurt = !u.hp && !u.retired;
       const win = fork(s) ? 12 : 3;
       h.xp = Math.min(
         520,

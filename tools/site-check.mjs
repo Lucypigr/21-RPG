@@ -169,7 +169,12 @@ try {
   await verifyImages();
   // The isolated Playwright context never touches an existing player's save.
   await p.evaluate(
-    (save) => localStorage.setItem("fatecards-act1-v1", save),
+    (save) =>
+      localStorage.setItem(
+        (location.pathname.includes("/hero-v2/") ? "hero-v2:" : "") +
+          "fatecards-act1-v1",
+        save,
+      ),
     readFileSync("tests/saves/goal2-eight.json", "utf8"),
   );
   await p.reload();
@@ -178,7 +183,13 @@ try {
   await tap("fire");
   await tap("challenge");
   await p.waitForFunction(
-    () => JSON.parse(localStorage.getItem("fatecards-act1-v1")).guarded,
+    () =>
+      JSON.parse(
+        localStorage.getItem(
+          (location.pathname.includes("/hero-v2/") ? "hero-v2:" : "") +
+            "fatecards-act1-v1",
+        ),
+      ).guarded,
   );
   await tap("back");
   await tap("go");

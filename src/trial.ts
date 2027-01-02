@@ -3,6 +3,34 @@
 const scenario = new URLSearchParams(location.search).get("trial");
 export const trial =
   scenario === "solo" || scenario === "eight" ? scenario : null;
+// Pages deployments on the same origin share localStorage. A preview may
+// continue a V1 snapshot once, but must never write a V2 node into V1.
+export const prefix = location.pathname.split("/").includes("hero-v2")
+  ? "hero-v2:"
+  : "";
+export function bootstrapPreview() {
+  if (!prefix || trial || localStorage.getItem(prefix + "ready")) return;
+  const keys = [
+    "fatecards-eternal-v1",
+    "fatecards-act1-v1",
+    "fc-atlas-v1",
+    "fc-preferences-v1",
+  ];
+  if (localStorage.getItem(keys[0] + "-journal"))
+    throw Error("Pending V1 transaction");
+  const values = keys.map((k) => localStorage.getItem(k));
+  if (
+    localStorage.getItem(keys[0] + "-journal") ||
+    keys.some((k, i) => localStorage.getItem(k) !== values[i])
+  )
+    throw Error("Concurrent V1 transaction");
+  keys.forEach((k, i) => {
+    const value = values[i];
+    if (value !== null && localStorage.getItem(prefix + k) === null)
+      localStorage.setItem(prefix + k, value);
+  });
+  localStorage.setItem(prefix + "ready", "1");
+}
 const memory = new Map<string, string>();
 export const storage = trial
   ? {

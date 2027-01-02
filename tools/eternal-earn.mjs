@@ -93,7 +93,7 @@ try {
   await page.reload();
   await tap("eternal");
   await shot("bought");
-  assert.equal(await page.locator(".mark").count(), 5);
+  assert.equal(await page.locator(".mark").count(), 8);
   await tap("home", "playMenu", "new", "start:0", "wager", "deal");
   for (let i = 0; i < 3 && (await read(key)).phase === "offer"; i++)
     await tap("pick:0", "wager", "deal");

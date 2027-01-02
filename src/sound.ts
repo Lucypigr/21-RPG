@@ -98,6 +98,8 @@ const sounds: Record<string, number[]> = {
   rare: [442, 1540, 0.64],
   legend: [294, 2640, 1.3],
   level: [350, 1450, 0.75],
+  reinforce: [410, 1790, 0.48],
+  escape: [990, 230, 0.38, 1],
   death: [182, 38, 0.29, 1],
   critical: [134, 32, 0.31, 1],
   pause: [620, 410, 0.1],

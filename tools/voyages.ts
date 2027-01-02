@@ -13,6 +13,7 @@ import {
 } from "../src/core/voyage";
 import assert from "node:assert/strict";
 const plans = ["均衡", "主核", "反擊", "法術", "速召", "承襲"];
+const tactical = !!process.env.TACTICAL;
 const N = Number(process.argv[2] || 5);
 for (let plan = 0; plan < 6; plan++) {
   const deaths: Record<number, number> = {},
@@ -29,7 +30,17 @@ for (let plan = 0; plan < 6; plan++) {
       earned: [0, 8, 28][rank],
     });
     const trace = process.env.ECONOMY;
-    if (trace) s.trace = begin("sim", [], true);
+    if (trace)
+      s.trace = begin(
+        "sim",
+        process.env.HEROES
+          ? Array.from(
+              { length: process.env.HEROES === "all" ? 15 : 5 },
+              (_, i) => (Number(process.env.HEROES) || 15) + i,
+            )
+          : [],
+        true,
+      );
     const reached = new Set<number>();
     let turns = 0,
       time = 0,
@@ -84,6 +95,13 @@ for (let plan = 0; plan < 6; plan++) {
                     a.xp - b.xp
                   : a.xp - b.xp,
           );
+      if (
+        s.trace?.skills.includes(22) &&
+        s.trace.squad.job === -1 &&
+        s.node >= 2
+      )
+        play("seek", 4);
+      if (s.trace?.skills.includes(24) && !s.trace.squad.trained) play("train");
       for (let i = 0; i < 8; i++) {
         if (
           s.party.length >= slots(s) + 6 ||
@@ -109,6 +127,13 @@ for (let plan = 0; plan < 6; plan++) {
           const m = s.party[s.party.length - 1],
             to = sorted()[0];
           if (
+            !(
+              tactical &&
+              s.trace?.skills.includes(26) &&
+              s.trace.squad.bench === 0 &&
+              !s.slots.includes(m.id) &&
+              s.party.length === team().length + 1
+            ) &&
             to &&
             to !== m &&
             (!s.slots.includes(m.id) ||
@@ -157,12 +182,31 @@ for (let plan = 0; plan < 6; plan++) {
         s.trace!.carrier !== team()[0].id
       )
         play("carrier", team()[0].id);
+      if (s.trace?.skills.includes(25)) {
+        const t = s.trace.squad,
+          back = s.party.find((h) => !s.slots.includes(h.id));
+        const front = tactical
+          ? team().sort(
+              (a, b) =>
+                s.field[s.slots.indexOf(b.id)].x -
+                s.field[s.slots.indexOf(a.id)].x,
+            )
+          : team();
+        if (t.flee === 0) play("escape", front[0].id);
+        if (t.bench === 0 && back) play("reserve", back.id);
+        for (const ward of tactical ? front : [front[0]])
+          for (const a of front)
+            if (!t.guard && act(s, "cover", ward.id, a.id))
+              play("lethal", ward.id);
+      }
       play("go");
       if (s.phase !== "fight") continue;
       if (seed === 1) s = restore(JSON.stringify(s));
       const b = battle(s);
       while (!b.end) tick(b);
       assert(finish(s, b));
+      if (tactical && (b.escaped || b.sub || b.covered))
+        console.log("ORDERS", plan, seed, b.node, b.escaped, b.sub, b.covered);
       if (trace && b.node === 4)
         console.log("FOREST", plan, seed, s.phase, ...payout(s.trace!));
       time += b.time / 20;

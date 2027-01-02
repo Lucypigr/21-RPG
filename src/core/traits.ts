@@ -67,13 +67,21 @@ export function compatible(a: number, b: number) {
     ![damage, speed].some((g) => g.includes(a) && g.includes(b))
   );
 }
-export function rollTraits(q: number, roll: (n: number) => number) {
+export function rollTraits(
+  q: number,
+  roll: (n: number) => number,
+  training = false,
+) {
   const n = traitLimit(q);
   let pool = entries.filter((e) => q >= 2 || !eliteTrait(e.id));
   const ids: number[] = [];
   while (ids.length < n) {
-    let p = roll(pool.reduce((a, b) => a + b.weight, 0));
-    const e = pool.find((v) => (p -= v.weight) < 0)!;
+    const candidates =
+      training && !ids.length
+        ? pool.filter((v) => [0, 1, 2, 7, 8, 9, 12, 36].includes(v.id))
+        : pool;
+    let p = roll(candidates.reduce((a, b) => a + b.weight, 0));
+    const e = candidates.find((v) => (p -= v.weight) < 0)!;
     ids.push(e.id);
     pool = pool.filter((v) => compatible(v.id, e.id));
   }

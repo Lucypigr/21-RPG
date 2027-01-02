@@ -69,10 +69,10 @@
 .branches {
   position: absolute;
   width: 360px;
-  height: 490px;
+  height: 906px;
   left: 50%;
   top: 50%;
-  margin: -245px -180px;
+  margin: -453px -180px;
   transform-origin: center;
   will-change: transform;
 }
@@ -312,4 +312,76 @@ body main .trickRail .tricks button[data-act] {
 }
 body main .trickRail .tricks button:disabled {
   opacity: 0.72;
+}
+.orders {
+  display: grid;
+  gap: 7px;
+  padding: 10px 6px;
+  background: linear-gradient(95deg, #152733ab, #141722bd);
+  border-block: 1px solid #9b78544d;
+  color: #f9d694;
+  text-align: center;
+}
+.orders .sig,
+.seekBtn .sig {
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+}
+.orders button {
+  width: 100%;
+  min-height: 42px;
+  height: auto;
+}
+.orders small,
+.jewel button small {
+  display: block;
+  line-height: 1.5;
+  color: #e5d9c8;
+}
+.jewel button:has(small) {
+  height: auto;
+  padding-block: 12px;
+}
+main .wallet button.seekBtn {
+  width: auto;
+  min-width: 74px;
+  height: 36px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.trickRail > button[data-act] {
+  pointer-events: auto;
+  background-color: #131727;
+  min-height: 42px;
+}
+.orders .ordState {
+  display: block;
+  color: #96f7d9;
+}
+main section.orders button.routecard {
+  display: grid;
+  grid-template-columns: 65px 1fr;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 12px;
+}
+main section.orders .routecard .wanderer {
+  width: 64px;
+  height: 64px;
+}
+main section.orders .routecard .ability {
+  display: block;
+}
+main .inherit .orders {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+main .inherit .orders small {
+  grid-column: 1/-1;
+}
+main .inherit .orders button {
+  font-size: 13px;
+  white-space: normal;
+  line-height: 1.35;
 }

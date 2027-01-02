@@ -1,3 +1,5 @@
+import { canReplace, replace, tidy } from "./squad";
+import { hasNode } from "./eternal";
 import type { Hero, Run } from "./run";
 import { covenant } from "./traits";
 export const roster = [
@@ -75,7 +77,21 @@ export function xpParts(to: Hero, f: Hero) {
 }
 export const gain = (to: Hero, f: Hero) =>
   Math.min(520 - to.xp, xpParts(to, f).total);
-export function preview(s: Run, id: number, ids: number[], stamp = 0) {
+export type Division = {
+  second?: number;
+  overflow?: boolean;
+  from?: number;
+  trait?: number;
+  slot?: number;
+};
+export function preview(
+  s: Run,
+  id: number,
+  ids: number[],
+  stamp = 0,
+  d: Division = {},
+) {
+  if (s.trace?.squad.choice) return;
   const to = s.party.find((h) => h.id === id);
   if (!to || !ids.length || new Set(ids).size !== ids.length || to.xp >= 520)
     return;
@@ -102,7 +118,36 @@ export function preview(s: Run, id: number, ids: number[], stamp = 0) {
     charges * furnace +
     (s.voyage?.artifacts.includes(5) ? 12 * list.length : 0) +
     list.reduce((a, h) => a + xpParts(to, h).total, 0);
-  const xp = Math.min(520, to.xp + total);
+  // Calculate once against the original recipient and original donor traits.
+  const second = s.party.find((v) => v.id === d.second);
+  if (
+    d.second &&
+    (!second ||
+      second === to ||
+      list.includes(second) ||
+      second.xp >= 520 ||
+      !hasNode(s, d.overflow ? 19 : 16))
+  )
+    return;
+  const share = second
+    ? Math.min(
+        520 - second.xp,
+        d.overflow ? Math.max(0, total + to.xp - 520) : Math.floor(total / 2),
+      )
+    : 0;
+  if (second && !share) return;
+  const xp = Math.min(520, to.xp + total - share);
+  const source = list.find((h) => h.id === d.from);
+  const affix = source ? tags(source)[d.trait ?? 0] : undefined;
+  if (
+    d.from &&
+    (!source ||
+      affix === undefined ||
+      !hasNode(s, 23) ||
+      s.trace?.squad.transfer ||
+      !canReplace(to, d.slot ?? 0, affix))
+  )
+    return;
   return {
     to,
     charges,
@@ -111,7 +156,10 @@ export function preview(s: Run, id: number, ids: number[], stamp = 0) {
     seal,
     total,
     xp,
-    loss: total + to.xp - xp,
+    second,
+    share,
+    affix,
+    loss: total + to.xp - xp - share,
     returned: list.flatMap((h) => worn(s, h.id)),
     guard: list.some((h) => h.q >= 2 || s.slots.includes(h.id)),
   };
@@ -123,9 +171,10 @@ export function inherit(
   stamp: number,
   confirm: boolean,
   rev: number,
+  d: Division = {},
 ) {
   if (s.phase !== "map" || rev !== s.rev) return false;
-  const p = preview(s, id, ids, stamp);
+  const p = preview(s, id, ids, stamp, d);
   if (!p || p.cost > s.gold || (p.guard && !confirm)) return false;
   const { to, list, xp, seal } = p;
   s.embers -= p.charges;
@@ -142,6 +191,8 @@ export function inherit(
     to: id,
     ids,
     amount: xp - to.xp,
+    ...(p.second ? { second: p.second.id, shared: p.share } : {}),
+    ...(p.affix !== undefined ? { affix: p.affix } : {}),
     lost:
       p.loss +
       list.reduce((a, h) => a + earnedXP(h) - xpParts(to, h).recover, 0),
@@ -151,6 +202,15 @@ export function inherit(
   s.note =
     "承襲 +" + (xp - to.xp) + " XP　Lv." + level(to.xp) + " → " + level(xp);
   to.xp = xp;
+  if (p.second) {
+    p.second.xp += p.share;
+    s.note += " · 分出 " + p.share + " XP";
+  }
+  if (p.affix !== undefined) {
+    replace(to, d.slot ?? 0, p.affix);
+    s.trace!.squad.transfer = true;
+  }
+  tidy(s);
   s.rev++;
   return true;
 }

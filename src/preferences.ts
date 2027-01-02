@@ -1,4 +1,4 @@
-import { storage } from "./trial";
+import { storage, prefix } from "./trial";
 export const labels = {
   effects: "戰鬥與介面音效",
   music: "旅途配樂",
@@ -17,9 +17,15 @@ const defaults = {
   reduce: false,
 };
 export const prefs = { ...defaults };
-const key = "fc-preferences-v1";
+const key = prefix + "fc-preferences-v1";
 try {
-  const data = JSON.parse(storage.getItem(key) || "{}");
+  const data = JSON.parse(
+    storage.getItem(key) ||
+      (prefix &&
+        !storage.getItem(prefix + "ready") &&
+        storage.getItem("fc-preferences-v1")) ||
+      "{}",
+  );
   for (const k of Object.keys(labels) as Preference[])
     if (typeof data?.[k] === "boolean") prefs[k] = data[k];
 } catch {

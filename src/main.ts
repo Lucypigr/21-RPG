@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { summonRank, adjacent, tidy, canReplace, replace } from "./core/squad";
+import type { Division } from "./core/build";
 import {
   starters,
   careers,
@@ -7,7 +9,7 @@ import {
   poolFor,
   introduction,
 } from "./core/career";
-import { trial, storage, meter } from "./trial";
+import { trial, storage, meter, prefix, bootstrapPreview } from "./trial";
 import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
 import {
@@ -111,7 +113,7 @@ import {
   hasNode,
   wallet,
 } from "./core/eternal";
-const purseKey = "fatecards-eternal-v1";
+const purseKey = prefix + "fatecards-eternal-v1";
 let purse = emptyWallet(),
   purseRaw: string | null = null,
   intro = 0,
@@ -119,7 +121,7 @@ let purse = emptyWallet(),
   operation = 4,
   cardPick = -1;
 const main = document.querySelector("main")!;
-const key = "fatecards-act1-v1";
+const key = prefix + "fatecards-act1-v1";
 let raw: string | null = null,
   s: Run,
   view = "home",
@@ -184,6 +186,13 @@ function save() {
       !storage.getItem(key + "-before-eternal")
     )
       storage.setItem(key + "-before-eternal", raw);
+    if (
+      raw &&
+      prior.trace &&
+      !prior.trace.squad &&
+      !storage.getItem(key + "-before-heroes")
+    )
+      storage.setItem(key + "-before-heroes", raw);
     // Journal only transactions that change both records. A crash after writing
     // the run leaves an exact matching snapshot for recovery, never a new credit.
     const updated = JSON.stringify(purse);
@@ -291,7 +300,7 @@ const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs>
 function home() {
   return `<article class="home">${motes()}<aside>${mute().replace(audioButton(), "")}</aside>
 <div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${view === "menu" ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : s.phase === "lost" ? "旅途終止" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") + btn("home", "返回", "back") : primary(raw ? "playMenu" : "new", "遊玩") + (purse.earned ? btn("eternal", glyph(15) + " 永痕") : "")}</footer></article>`;
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${view === "menu" ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : s.phase === "lost" ? "旅途終止" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") + btn("home", "返回", "back") : primary(raw ? "playMenu" : "new", "遊玩") + (purse.earned ? btn("eternal", glyph(30) + " 永痕") : "")}</footer></article>`;
 }
 const purpose = ["近戰", "遠程", "遠程", "近戰", "遠程"];
 const tier = (q: number) => `<span class="tier q${q}">${quality[q]}</span>`;
@@ -321,7 +330,8 @@ function growthPanel() {
   const next = g.rank + 1,
     price = cost[next] - cost[g.rank],
     balance = permanent(g);
-  return `<details class="growth"><summary>${icon(6)} 永久碎片 ${balance} <b>召喚 Lv.${next} ${next === 3 ? "已滿" : "▾"}</b></summary>
+  return `<details class="growth"><summary>${icon(6)} 永久碎片 ${balance} <b>首領培養 Lv.${next} ${next === 3 ? "已滿" : "▾"}</b></summary>
+ ${s && summonRank(s) > g.rank ? "<small>本局永痕召喚 Lv." + (summonRank(s) + 1) + "，與首領培養取較高值，不疊加。</small>" : ""}
  <small>每位首領 +2，跨局保留。新旅伴及往後召喚生效，起始 XP 不可轉移。上限 Lv.3。</small>
  ${next === 3 ? "" : btn("upgrade:" + next, "花 " + price + " 永久碎片 · 升至 Lv." + (next + 1), "primary", balance < price || s?.phase === "fight")}
  </details>`;
@@ -352,6 +362,8 @@ function nextGoal() {
   if (fork(s))
     return beasts[enemies(s)[0]][2] + " · " + beasts[enemies(s)[0]][3];
 
+  if (s.trace && s.trace.squad.job >= 0)
+    return "下次召喚包含" + jobs[s.trace.squad.job];
   const guest = introduction(s);
   if (guest !== undefined) return "新職業 · 下次召喚成功可選" + jobs[guest];
   if (s.party.some(canPromote)) return "可轉職 · 打開編隊養成選擇路線";
@@ -462,11 +474,11 @@ function table() {
       v < floor || v > s.gold,
     );
   return `<section class="dock stakes">
- <div class="wallet"><strong>命牌下注</strong> ${coin}${s.gold} 金 <b>底注 ${floor} → 下手 ${floor + 1}</b></div>
+ <div class="wallet">${hasNode(s, 22) ? btn("recruitMenu", glyph(22) + (s.trace!.squad.job >= 0 ? jobs[s.trace!.squad.job] : "招募"), "seekBtn") : "<strong>命牌下注</strong>"} ${coin}${s.gold} 金 <b>底注 ${floor} → 下手 ${floor + 1}</b></div>
  <div class="chips">${option(floor, "最低")}${option(wager - 1, "−1")}<strong aria-live="polite">${wager} 金</strong>${option(wager + 1, "+1")}${option(wager + 5, "+5")}${option(s.gold, "全押")}</div>
  <div class="points" aria-label="切換點數查看召喚機率">${[18, 19, 20, 21].map((n) => btn("points:" + n, n + " 點", previewPoints === n ? "active" : "")).join("")}</div>
  ${oddsRow(previewPoints, wager)}
- <small>預覽 ${previewPoints} 點${previewPoints === 21 ? "三選一" : "停牌"} · 召喚 Lv.${s.growth.rank + 1} · 餘 ${s.gold - wager} 金</small>
+ <small>預覽 ${previewPoints} 點${previewPoints === 21 ? "三選一" : "停牌"} · 召喚 Lv.${summonRank(s) + 1} · 餘 ${s.gold - wager} 金</small>
  <small class="risknote">${s.fails === 3 ? "本手失敗保底普通英雄" : "爆牌失去押金 · 第四敗保底普通英雄"}<br>加注只提高品質機率 · 每手底注 +1，戰後重置</small>
  <div class="pair">${btn("back", "返回")}${primary("deal", "下注 " + wager + " 金")}</div></section>`;
 }
@@ -763,7 +775,10 @@ function book() {
           x.ids.join("、#") +
           " · +" +
           x.amount +
-          " XP<br>折損 " +
+          (x.second ? " XP · #" + x.second + " +" + x.shared : "") +
+          " XP" +
+          (x.affix !== undefined ? " · " + entries[x.affix].name : "") +
+          "<br>折損 " +
           x.lost +
           " XP　退回 " +
           (x.items.map(itemName).join("、") || "無") +
@@ -810,8 +825,167 @@ function fire() {
     "</section>"
   );
 }
+let division: Division = {};
+function sharing(h: Hero) {
+  const t = s.trace?.squad;
+  if (!t || (!hasNode(s, 16) && !hasNode(s, 23))) return "";
+  const buttons: string[] = [];
+  if (hasNode(s, 16))
+    for (const target of s.party) {
+      for (const overflow of [false, true]) {
+        if (overflow && !hasNode(s, 19)) continue;
+        const p = preview(s, h.id, batch, stamp, {
+          ...division,
+          second: target.id,
+          overflow,
+        });
+        if (!p) continue;
+        const chosen =
+          division.second === target.id && !!division.overflow === overflow;
+        buttons.push(
+          btn(
+            "divide:" + target.id + ":" + Number(overflow),
+            (chosen ? "✓ " : "") +
+              (overflow ? "轉溢出" : "平分") +
+              " · " +
+              label(target) +
+              " +" +
+              p.share,
+            chosen ? "primary" : "",
+          ),
+        );
+      }
+    }
+  if (hasNode(s, 23) && !t.transfer)
+    for (const v of s.party.filter((a) => batch.includes(a.id))) {
+      tags(v).forEach((id, trait) =>
+        tags(h).forEach((old, slot) => {
+          if (!canReplace(h, slot, id)) return;
+          const on =
+            division.from === v.id &&
+            division.trait === trait &&
+            division.slot === slot;
+          buttons.push(
+            btn(
+              "passTrait:" + v.id + ":" + (trait * 2 + slot),
+              (on ? "✓ " : "") +
+                "#" +
+                v.id +
+                " " +
+                entries[id].name +
+                " 取代 " +
+                entries[old].name,
+              on ? "primary" : "",
+            ),
+          );
+        }),
+      );
+    }
+  return buttons.length
+    ? '<div class="orders"><small>可選 · 分配經驗或傳詞綴（每局一次）</small>' +
+        buttons.join("") +
+        "</div>"
+    : "";
+}
+function recruitOptions() {
+  const t = s.trace!.squad;
+  return (
+    '<div class="orders"><b>下一次成功召喚</b><small>各限一次，選定即保留至成功，不影響品質或下注。</small>' +
+    (t.job === -1
+      ? poolFor(s.node)
+          .map((k) => btn("seek:" + k, "指定 · " + jobs[k]))
+          .join("")
+      : t.job >= 0
+        ? "已指定 " + jobs[t.job]
+        : "已使用指定職業") +
+    "<br>" +
+    (hasNode(s, 24)
+      ? !t.trained
+        ? btn("train", "指定一項養成詞綴")
+        : t.trainingSpent
+          ? "養成指定已用"
+          : "已指定養成詞綴"
+      : "") +
+    "</div>"
+  );
+}
+function orders(h: Hero) {
+  const t = s.trace?.squad;
+  if (!t || s.phase !== "map") return "";
+  const buttons: string[] = [];
+  if (t.fresh === h.id && !t.rerolled && hasNode(s, 20))
+    tags(h).forEach((id, i) =>
+      buttons.push(
+        btn(
+          "reroll:" + h.id + ":" + i,
+          glyph(20) + " 重抽 " + entries[id].name + " · 每局一次",
+        ),
+      ),
+    );
+  if (hasNode(s, 17) && h.k >= 10 && level(h.xp) >= 5 && !t.respec) {
+    buttons.push(btn("reclass:" + h.id, glyph(17) + " 改個主意 · 重新轉職"));
+  }
+  const field = s.slots.includes(h.id);
+  if (field && hasNode(s, 25) && t.flee >= 0)
+    buttons.push(
+      btn(
+        "escape:" + h.id,
+        glyph(25) + (t.flee === h.id ? " ✓ 已指定撤退" : " 致命時撤退"),
+        t.flee === h.id ? "primary" : "",
+      ),
+    );
+  if (!field && hasNode(s, 26) && t.bench >= 0)
+    buttons.push(
+      btn(
+        "reserve:" + h.id,
+        glyph(26) +
+          (t.bench === h.id ? " ✓ 已指定補位" : " 自動補位") +
+          (hasNode(s, 28) ? " · 入場施技" : ""),
+        t.bench === h.id ? "primary" : "",
+      ),
+    );
+  if (field && hasNode(s, 27)) {
+    const near = crew().filter((v) => adjacent(s, h.id, v.id));
+    for (const a of near) {
+      const on = t.ward === h.id && t.guard === a.id;
+      buttons.push(
+        btn(
+          "cover:" + h.id + ":" + a.id,
+          glyph(27) + (on ? " ✓ " : " ") + label(a) + " 幫我擋",
+          on ? "primary" : "",
+        ),
+      );
+    }
+    if (!near.length)
+      buttons.push("<small>布陣時靠近隊友（145 內）即可指定代受。</small>");
+    if (t.ward === h.id && hasNode(s, 29))
+      buttons.push(
+        btn(
+          "lethal:" + h.id,
+          glyph(29) + (t.lethal ? " ✓ 只擋致命傷" : " 改為只擋致命傷"),
+          t.lethal ? "primary" : "",
+        ),
+      );
+  }
+  const active = [
+    t.flee > 0 ? "撤退 #" + t.flee : t.flee < 0 ? "撤退已用" : "",
+    t.bench > 0 ? "補位 #" + t.bench : t.bench < 0 ? "補位已用" : "",
+    t.ward
+      ? "#" + t.guard + " 保護 #" + t.ward + (t.lethal ? "（致命）" : "")
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return buttons.length || active
+    ? '<div class="orders">' +
+        (active ? "<small>" + active + "</small>" : "") +
+        buttons.join("") +
+        "</div>"
+    : "";
+}
+
 function feed(h: Hero) {
-  const p = preview(s, h.id, batch, stamp);
+  const p = preview(s, h.id, batch, stamp, division);
   let list = s.party.filter(
     (v) =>
       v !== h &&
@@ -852,11 +1026,31 @@ function feed(h: Hero) {
     : `<div class="preview target q${h.q}">${actor(h.k)}<div><small>承襲對象 ${tier(h.q)}</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
   if (review && p) {
     const before = stats(s, h),
-      after = stats(s, { ...h, xp: p.xp, mark: p.seal || h.mark });
+      future = {
+        ...h,
+        extra: h.extra?.slice(),
+        xp: p.xp,
+        mark: p.seal || h.mark,
+      };
+    if (p.affix !== undefined) replace(future, division.slot ?? 0, p.affix);
+    const after = stats(s, future);
     return (
       title("確認承襲", "edit") +
       '<section class="inherit">' +
       selectedPreview +
+      sharing(h) +
+      (p.second
+        ? "<p>" +
+          label(p.second) +
+          " +" +
+          p.share +
+          " XP · Lv." +
+          level(p.second.xp + p.share) +
+          "</p>"
+        : "") +
+      (p.affix !== undefined
+        ? "<p>傳入 " + entries[p.affix].name + "</p>"
+        : "") +
       "<p>生命 " +
       before.max +
       " → " +
@@ -1065,6 +1259,7 @@ function powers(h: Hero) {
     <div class="moves">${ordinary(h.k)}${ability(h.k, path[2] === 1)}
     <small>基礎倍率，未計敵方防禦、暴擊與其他加成。${tactics(h.k)}</small></div>
     ${facts(h)}
+    ${orders(h)}
     ${path.map((v, i) => '<p class="learned">' + branches[i][v - 1] + "</p>").join("")}
     ${path[1] ? "<p>技能強化 · 技能直接傷害與治療提高 10%</p>" : ""}
     ${h.borrow ? "<p>借光 · 下次參戰獲得 35 點護盾</p>" : ""}
@@ -1188,6 +1383,20 @@ function team() {
   );
 }
 function report() {
+  const team = crew(),
+    rec = s.trace?.squad;
+  if (rec?.lastSub && hero(rec.lastSub) && !team.includes(hero(rec.lastSub)))
+    team.push(hero(rec.lastSub));
+  const actions = rec
+    ? [
+        [rec.lastGuard, "代受"],
+        [rec.lastExit, "撤退"],
+        [rec.lastSub, "補位"],
+      ]
+        .filter(([id]) => id)
+        .map(([id, action]) => "#" + id + " " + action)
+        .join("　·　")
+    : "";
   const rows = s.summary.split("\n");
   const peak = Math.max(
     1,
@@ -1199,18 +1408,19 @@ function report() {
         (fork(s) ? monster(enemies(s)[0]) : actor(opponents(s)[0])) +
         "</div>"
       : '<div class="survivors">' +
-        crew()
-          .filter((h) => !h.hurt)
+        team
+          .filter((h) => !h.hurt && h.id !== rec?.lastExit)
           .map((h) => actor(h.k))
           .join("") +
         "</div>"
   }</div><section>
 ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</small>" : rule(s.note) + "<small>召喚 " + s.hits + " / " + s.draws + "　·　承襲 " + s.fed + " 次</small>"}
-${s.trace?.receipt ? `<div class="income"><b>${glyph(15)} 永痕碎片 ＋${s.trace.receipt[3]}</b><small>進度 +${s.trace.receipt[0]}　無死亡 +${s.trace.receipt[1]}　撿碎片 +${s.trace.receipt[2]}${s.trace.worked ? " (#" + s.trace.worked + ")" : ""}</small></div>` : ""}
-<div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${crew()
+${s.trace?.receipt ? `<div class="income"><b>${glyph(30)} 永痕碎片 ＋${s.trace.receipt[3]}</b><small>進度 +${s.trace.receipt[0]}　無死亡 +${s.trace.receipt[1]}　撿碎片 +${s.trace.receipt[2]}${s.trace.worked ? " (#" + s.trace.worked + ")" : ""}</small></div>` : ""}
+${actions ? "<small class=orders>" + actions + "</small>" : ""}
+<div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${team
     .map(
       (h, i) =>
-        `<div class="q${h.q}" style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span class="named">${img(h.k)}${names[h.k]}${h.hurt ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
+        `<div class="q${h.q}" style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span class="named">${img(h.k)}${names[h.k]}${h.id === rec?.lastExit ? " ↩" : h.hurt || rows[i]?.includes("倒下") ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
     )
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
@@ -1304,7 +1514,44 @@ function render() {
   }
   if (view === "home" || view === "menu") main.innerHTML = home();
   else if (view === "choose") main.innerHTML = choose();
-  else if (view === "book") panel = book();
+  else if (view === "recruitMenu")
+    panel =
+      title("招募永痕", "toBet") +
+      "<section>" +
+      recruitOptions() +
+      btn("toBet", "返回下注") +
+      "</section>";
+  else if (view === "reclass") {
+    const h = hero(selected),
+      choices = careers(h.k).filter((k) => k !== h.k);
+    panel =
+      title("重新轉職", "team") +
+      '<section class="orders"><small>同系任選一次，保留已選專精、強化與覺醒，不重領獎勵。</small>' +
+      choices
+        .map((k) =>
+          btn(
+            "previewJob:" + k,
+            actor(k) +
+              "<div><b>" +
+              names[k] +
+              "</b>" +
+              ability(k, h.path?.[2] === 1) +
+              "<small>" +
+              routes[k] +
+              "</small></div>",
+            "routecard " + (routePreview === k ? "primary" : ""),
+          ),
+        )
+        .join("") +
+      (choices.includes(routePreview)
+        ? primary(
+            "respec:" + h.id + ":" + routePreview,
+            "確認改為" + names[routePreview],
+          )
+        : "") +
+      btn("team", "取消") +
+      "</section>";
+  } else if (view === "book") panel = book();
   else if (view === "routeMap") panel = title("五境遠征") + roadMap(s);
   else if (view === "fire") panel = fire();
   else if (ceremony) {
@@ -1412,6 +1659,51 @@ function render() {
   }
   if (s?.phase === "hand" || main.querySelector(".runeGrid canvas"))
     paintHand(main);
+  const t = s?.trace?.squad;
+  if (
+    t?.choice &&
+    s.phase === "map" &&
+    !["home", "menu", "choose", "eternal"].includes(view)
+  ) {
+    const h = hero(t.fresh),
+      old = tags(h)[t.choice.slot];
+    main.insertAdjacentHTML(
+      "beforeend",
+      '<div class="veil intro"><div class="jewel">' +
+        glyph(20) +
+        "<h2>留下哪一項？</h2>" +
+        [old, t.choice.next]
+          .map((id, i) =>
+            btn(
+              "decide:" + h.id + ":" + i,
+              (i ? "新 · " : "原 · ") +
+                entries[id].name +
+                "<small>" +
+                entries[id].desc +
+                "</small>",
+              i ? "primary" : "",
+            ),
+          )
+          .join("") +
+        "</div></div>",
+    );
+  } else if (
+    t?.fresh &&
+    view === "play" &&
+    s.phase === "map" &&
+    !panel &&
+    !moving &&
+    ready(s)
+  ) {
+    main
+      .querySelector(".scene")
+      ?.insertAdjacentHTML(
+        "beforeend",
+        '<div class="trickRail">' +
+          btn("freshHero:" + t.fresh, glyph(20) + " 重抽詞綴") +
+          "</div>",
+      );
+  }
   if (intro && view === "play")
     main.insertAdjacentHTML("beforeend", welcome(intro));
   main.dataset.last = view;
@@ -1505,7 +1797,8 @@ main.onclick = async (e) => {
     sound("tap");
     return;
   }
-  if (a !== "previewJob" && a !== "promote") routePreview = -1;
+  if (a !== "previewJob" && a !== "promote" && a !== "respec")
+    routePreview = -1;
   if (a === "branch") {
     if (performance.now() - lastBranch < 500) return;
     lastBranch = performance.now();
@@ -1586,6 +1879,20 @@ main.onclick = async (e) => {
     case "book":
       view = "book";
       break;
+    case "recruitMenu":
+      view = "recruitMenu";
+      break;
+    case "toBet":
+      view = "wager";
+      break;
+    case "freshHero":
+      selected = x;
+      moving = false;
+      view = "team";
+      break;
+    case "reclass":
+      view = "reclass";
+      break;
     case "wager":
       wager = minimum(s);
       previewPoints = 18;
@@ -1611,7 +1918,30 @@ main.onclick = async (e) => {
     case "arm":
       armed = !armed;
       break;
+    case "divide":
+      if (division.second === x && !!division.overflow === !!y) {
+        delete division.second;
+        delete division.overflow;
+      } else Object.assign(division, { second: x, overflow: !!y });
+      armed = false;
+      break;
+    case "passTrait":
+      if (
+        division.from === x &&
+        division.trait === Math.floor(y / 2) &&
+        division.slot === y % 2
+      )
+        delete division.from;
+      else
+        Object.assign(division, {
+          from: x,
+          trait: Math.floor(y / 2),
+          slot: y % 2,
+        });
+      armed = false;
+      break;
     case "review":
+      division = {};
       review = true;
       armed = false;
       break;
@@ -1688,6 +2018,7 @@ main.onclick = async (e) => {
       selected = hero(selected)?.id || s.party[0].id;
       break;
     case "inherit":
+      division = {};
       moving = false;
       view = "feed";
       batch = [];
@@ -1736,7 +2067,11 @@ main.onclick = async (e) => {
           location.reload();
           return;
         }
-        if (cmd === "promote" && (routePreview !== Y || selected !== X)) return;
+        if (
+          (cmd === "promote" || cmd === "respec") &&
+          (routePreview !== Y || selected !== X)
+        )
+          return;
         if (cmd === "start") {
           const fixed = new URLSearchParams(location.search).get("seed");
           s = start(
@@ -1769,7 +2104,10 @@ main.onclick = async (e) => {
           const h = hero(selected),
             old = level(h.xp),
             from = batch.map((i) => hero(i).k);
-          if (!review || !inherit(s, selected, batch, stamp, armed, s.rev))
+          if (
+            !review ||
+            !inherit(s, selected, batch, stamp, armed, s.rev, division)
+          )
             return;
           ceremony = { from, to: h.k, old, level: level(h.xp) };
           review = armed = moving = false;
@@ -1784,6 +2122,10 @@ main.onclick = async (e) => {
           routePreview = -1;
           showGear = false;
         }
+        if (cmd === "respec") {
+          view = "team";
+          routePreview = -1;
+        }
         if (cmd === "pick") {
           arrival = s.party[s.party.length - 1].id;
         }
@@ -1795,6 +2137,15 @@ main.onclick = async (e) => {
         rune = -1;
         if (
           ![
+            "seek",
+            "train",
+            "escape",
+            "cover",
+            "lethal",
+            "reserve",
+            "reroll",
+            "decide",
+            "respec",
             "carrier",
             "outfit",
             "gear",
@@ -1822,7 +2173,8 @@ main.onclick = async (e) => {
           return;
         }
         sound(
-          cmd === "consume" && ceremony && ceremony.level > ceremony.old
+          ["reroll", "decide", "respec", "seek", "train"].includes(cmd) ||
+            (cmd === "consume" && ceremony && ceremony.level > ceremony.old)
             ? "level"
             : s.phase === "offer"
               ? ["offer", "rare", "epic", "legend"][s.offers[0].q]
@@ -1834,6 +2186,25 @@ main.onclick = async (e) => {
         );
         render();
         feedback(cmd, X);
+        if (
+          [
+            "escape",
+            "cover",
+            "lethal",
+            "reserve",
+            "reroll",
+            "decide",
+            "respec",
+            "seek",
+            "train",
+          ].includes(cmd)
+        ) {
+          const active =
+            main.querySelector(".orders") || main.querySelector(".detail");
+          active?.classList.add("attuned");
+          if (!["seek", "train"].includes(cmd))
+            active?.scrollIntoView({ block: "center" });
+        }
         if (cmd === "gear" || cmd === "branch" || cmd === "promote") {
           const effect = main.querySelector<HTMLElement>(
             cmd === "gear" ? ".gear" : ".milestones",
@@ -1860,6 +2231,8 @@ main.onclick = async (e) => {
   else render();
   if (a === "bag" && showGear)
     main.querySelector(".bag")?.scrollIntoView({ block: "nearest" });
+  if (a === "freshHero" || a === "divide" || a === "passTrait")
+    main.querySelector(".orders")?.scrollIntoView({ block: "center" });
   if (a === "select")
     main.querySelector(".detail")?.scrollIntoView({ block: "start" });
   if (a === "previewJob") {
@@ -1882,6 +2255,7 @@ try {
     selected = 1;
     storage.setItem(key, JSON.stringify(s));
   }
+  bootstrapPreview();
   raw = storage.getItem(key);
   purseRaw = storage.getItem(purseKey);
   const journal = storage.getItem(purseKey + "-journal");
@@ -1891,6 +2265,7 @@ try {
       wallet(j.after);
       storage.setItem(purseKey, j.after);
       purseRaw = j.after;
+      localStorage.removeItem(purseKey + "-journal");
     }
   }
   purse = wallet(purseRaw);
@@ -1983,6 +2358,7 @@ async function relocate(p: Point, swap = -1) {
       )
         hint = "腳點重疊 · 稍微挪開即可";
       else {
+        tidy(s);
         if (!save()) return;
         hint = swap >= 0 ? "已換位 · 點空地可繼續移動" : "";
         sound("tap");

@@ -17,6 +17,31 @@ export const nodes = [
   ["多一張", "可複製一張牌加入本局牌庫。", 55, 10],
   ["少一張", "可從本局牌庫移除一張牌。", 100, 12],
   ["再改一次", "五境遠征擊敗鹿王後，再獲一次改牌機會。", 100, 11],
+  ["先練過了", "新召喚英雄至少 Lv.2。起始經驗不可回收。", 20, -1],
+  ["分一點給他", "承襲可指定第二人，平分同一份經驗。", 50, 15],
+  ["改個主意", "每局一次，同系重新轉職，保留專精、強化及覺醒選項。", 60, 15],
+  ["再練一級", "新召喚英雄改為 Lv.3，不疊加。", 100, 17],
+  ["別浪費", "承襲滿級時，可將溢出經驗交給另一人。", 100, 16],
+  ["換個個性", "每局一次，下一手或出戰前，重抽剛加入英雄的一項詞綴。", 20, -1],
+  ["還是原本好", "重抽後可保留原詞綴，或改用新詞綴。", 50, 20],
+  ["我就找你", "每局一次，指定下一次召喚至少一位候選的已開放職業。", 60, 20],
+  [
+    "這個特性留著",
+    "每局一次，承襲時用素材的一個相容詞綴替換受體詞綴。",
+    100,
+    21,
+  ],
+  ["當素材也行", "每局一次，下次召喚候選各有一項素材或成長詞綴。", 100, 22],
+  ["快跑！", "每局一次，指定上陣英雄遇致命傷時撤退，不計死亡。", 20, -1],
+  ["換人上！", "每局一次，指定候補在隊員死亡或撤退時補位至戰鬥結束。", 50, 25],
+  [
+    "幫我擋一下",
+    "每戰一次，布陣相距 145 內的指定隊友代受一次直接單體傷害。",
+    60,
+    25,
+  ],
+  ["剛上場就打", "補位英雄第一次攻擊直接施技，不增加攻擊次數。", 100, 26],
+  ["救命要緊", "可設定僅在直接單體傷害致命時才代受。", 100, 27],
 ] as const;
 export type Wallet = {
   version: 1;
@@ -63,10 +88,29 @@ export function wallet(raw: string | null) {
   for (const i of w.owned) if (!buy(check, i)) throw Error("Invalid purchase");
   return check;
 }
+export const squadState = () => ({
+  lastSub: 0,
+  lastExit: 0,
+  lastGuard: 0,
+  fresh: 0,
+  rerolled: false,
+  choice: null as null | { slot: number; next: number },
+  job: -1,
+  trained: false,
+  trainingSpent: false,
+  respec: false,
+  transfer: false,
+  flee: 0,
+  bench: 0,
+  ward: 0,
+  guard: 0,
+  lethal: false,
+});
 export function begin(id: string, skills: number[], enabled: boolean) {
   return {
     id,
     skills: [...skills],
+    squad: squadState(),
     enabled,
     round: 0,
     progress: 0,
@@ -169,6 +213,34 @@ export function validateTrace(s: Run) {
   )
     return false;
   const w = { ...emptyWallet(), earned: 5000 };
+  e.squad ??= squadState();
+  const t = e.squad;
+  if (
+    ![t.lastSub, t.lastExit, t.lastGuard, t.fresh, t.ward, t.guard].every(
+      nat,
+    ) ||
+    ![
+      t.rerolled,
+      t.trained,
+      t.trainingSpent,
+      t.respec,
+      t.transfer,
+      t.lethal,
+    ].every((v) => typeof v === "boolean") ||
+    ![t.job, t.flee, t.bench].every(
+      (v) => Number.isSafeInteger(v) && v >= -2,
+    ) ||
+    t.job > 4 ||
+    (t.choice &&
+      (!t.rerolled ||
+        !nat(t.choice.slot) ||
+        t.choice.slot > 1 ||
+        !nat(t.choice.next) ||
+        t.choice.next >= 41 ||
+        !hasNode(s, 21) ||
+        s.phase !== "map"))
+  )
+    return false;
   if (
     !e.skills.every((i) => buy(w, i)) ||
     e.round > 33 ||

@@ -1,3 +1,4 @@
+import { heroAction, summonRank, tidy, canReplace } from "./squad";
 import { edit, hasNode, validateTrace, type Trace } from "./eternal";
 import {
   embark,
@@ -186,6 +187,9 @@ function extension(seed: number) {
       to: number;
       ids: number[];
       amount: number;
+      second?: number;
+      shared?: number;
+      affix?: number;
       lost: number;
       items: number[];
       seal: number;
@@ -257,15 +261,22 @@ function shuffle(s: Run) {
   }
 }
 function create(s: Run, k: number, q: number): Hero {
-  const [t, ...extra] = rollTraits(q, (n) => roll(s, "trait", n));
+  const [t, ...extra] = rollTraits(
+    q,
+    (n) => roll(s, "trait", n),
+    s.trace?.squad.trained === true &&
+      hasNode(s, 24) &&
+      !s.trace.squad.trainingSpent,
+  );
+  const rank = summonRank(s);
   return {
     id: ++s.serial,
     k,
     q,
     t,
     extra,
-    xp: thresholds[s.growth.rank],
-    ...(s.growth.rank ? { initial: thresholds[s.growth.rank] } : {}),
+    xp: thresholds[rank],
+    ...(rank ? { initial: thresholds[rank] } : {}),
     hurt: false,
     locked: false,
     birth: [...s.hand],
@@ -367,13 +378,25 @@ function settle(s: Run) {
 function recruit(s: Run, q: number, count: number) {
   const pool = poolFor(s.node);
   const guest = introduction(s);
-  if (guest !== undefined) s.flags.push("初遇" + guest);
-  return Array.from({ length: count }, (_, i) => {
+  const t = s.trace?.squad;
+  const job = t && hasNode(s, 22) && pool.includes(t.job) ? t.job : undefined;
+  if (t && job !== undefined) t.job = -2;
+  if (t) t.fresh = 0;
+  const offers = Array.from({ length: count }, (_, i) => {
     // Keep the same number of RNG draws, even for a guaranteed introduction.
     const index = roll(s, "recruit", pool.length);
-    const pick = i === 0 && guest !== undefined ? pool.indexOf(guest) : index;
+    const fixed =
+      i === 0 && job !== undefined
+        ? job
+        : guest !== undefined && pool.includes(guest)
+          ? guest
+          : undefined;
+    if (fixed === guest && guest !== undefined) s.flags.push("初遇" + guest);
+    const pick = fixed === undefined ? index : pool.indexOf(fixed);
     return create(s, pool.splice(pick, 1)[0], q);
   });
+  if (t?.trained) t.trainingSpent = true;
+  return offers;
 }
 export function act(
   s: Run,
@@ -389,6 +412,13 @@ export function act(
       shuffle(s);
     }
     return true;
+  }
+  if (s.phase === "map" && e) {
+    const result = heroAction(s, a, x, y, (n) => roll(s, "trait", n));
+    if (result !== undefined) {
+      if (result) s.rev++;
+      return result;
+    }
   }
   if (
     a === "carrier" &&
@@ -466,6 +496,7 @@ export function act(
   } else if (s.phase === "offer" && a === "pick" && s.offers[x]) {
     const h = s.offers[x];
     join(s, h);
+    if (e && hasNode(s, 20) && !e.squad.rerolled) e.squad.fresh = h.id;
     s.note =
       quality[h.q] +
       " · " +
@@ -495,6 +526,7 @@ export function act(
           s.party.length >= slots(s) + 6
         )
           return false;
+        if (e) e.squad.fresh = 0;
         s.gold -= x;
         s.stake = x;
         s.draws++;
@@ -616,6 +648,7 @@ export function act(
       case "feed":
         return inherit(s, x, [y], 0, approved, s.rev);
       case "go":
+        if (e) e.squad.fresh = 0;
         if (s.node === 3) {
           if (hasTeam(s, 30)) s.flags.push("醫護");
           s.node++;
@@ -628,6 +661,7 @@ export function act(
         return false;
     }
   } else return false;
+  tidy(s);
   s.rev++;
   return true;
 }
@@ -749,7 +783,7 @@ export function restore(raw: string): Run {
         (h.initial !== undefined &&
           (![25, 60].includes(h.initial) ||
             h.initial > h.xp ||
-            h.initial > thresholds[s.growth.rank])) ||
+            h.initial > thresholds[summonRank(s)])) ||
         (h.practice !== undefined && typeof h.practice !== "boolean") ||
         (h.spark !== undefined && typeof h.spark !== "boolean") ||
         (h.extra !== undefined && !Array.isArray(h.extra)) ||
@@ -773,6 +807,21 @@ export function restore(raw: string): Run {
     s.offers.some((h) => ids.has(h.id))
   )
     throw Error("Invalid journey");
+  const orders = s.trace?.squad;
+  if (orders) {
+    const fresh = s.party.find((h) => h.id === orders.fresh);
+    if (
+      (orders.fresh && (!fresh || s.phase !== "map" || !hasNode(s, 20))) ||
+      (orders.choice &&
+        (!fresh ||
+          !canReplace(fresh, orders.choice.slot, orders.choice.next))) ||
+      (orders.job >= 0 &&
+        (!hasNode(s, 22) || !poolFor(s.node).includes(orders.job))) ||
+      (orders.trainingSpent && !orders.trained) ||
+      (orders.lethal && !hasNode(s, 29))
+    )
+      throw Error("Invalid squad");
+  }
   // Older heroes keep their original first affixes in stored order. Never touch RNG or re-grant XP.
   if (legacy)
     for (const h of [...s.party, ...s.offers]) {

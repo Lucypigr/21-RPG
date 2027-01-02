@@ -96,7 +96,7 @@ try {
     assert.equal(await p.locator(".home button").count(), 3);
     await tap("eternal");
     await shot("roots");
-    assert.equal(await p.locator(".mark").count(), 3);
+    assert.equal(await p.locator(".mark").count(), 6);
     await tap("node:0");
     assert.equal(await p.locator(".jewel").count(), 0);
     await hold(0);
@@ -183,7 +183,7 @@ try {
   await tap("buyMark:0");
   await shot("branch");
   assert.deepEqual((await read(pk)).owned, [0]);
-  assert.equal(await p.locator(".mark").count(), 5);
+  assert.equal(await p.locator(".mark").count(), 8);
   await tap("home");
   if (await act("playMenu").count()) await tap("playMenu");
   await tap("new");
@@ -198,7 +198,7 @@ try {
   await reset(Array.from({ length: 15 }, (_, i) => i));
   await tap("eternal");
   await shot("full");
-  assert.equal(await p.locator(".mark").count(), 15);
+  assert.equal(await p.locator(".mark").count(), 18);
   if (session) {
     const pose = () =>
       p.locator(".branches").evaluate((el) => el.style.transform);

@@ -56,6 +56,7 @@ export function stage(
     rest = 0,
     last = 0,
     end = -1,
+    orderUntil = 0,
     shock = -1000,
     lastSound = -1000;
   // Match each actor pixel to one raster cell. Keep text at 2× resolution.
@@ -64,7 +65,7 @@ export function stage(
   const g = surface(300, 375, true);
   g.scale(1 / pixel, 1 / pixel);
 
-  const actors = b.units.map((u) => {
+  const makeActor = (u: Unit) => {
     const x = (u.x + 20) / 1.5,
       y = u.y;
     const scale = pixel * (u.k === 9 ? 1.35 : 1);
@@ -84,12 +85,16 @@ export function stage(
       spiritStrike: -900,
       spiritTarget: 0,
       death: -1,
+      joined: -1000,
+      covered: -1000,
       hp: -1,
       pose: 0,
       hud: document.getElementById("hp" + u.id),
       num: document.getElementById("num" + u.id),
     };
-  });
+  };
+  const actors = b.units.map(makeActor),
+    order = actors.slice();
   type Actor = (typeof actors)[number];
   const ids = new Map(actors.map((a) => [a.u.id, a]));
   const hits: {
@@ -293,10 +298,60 @@ export function stage(
           (opener.u.r === 2 ? "　·　先手射擊" : "　·　遠程施法");
     }
     for (const e of b.events) {
+      if (e.label === "補位") {
+        const out = ids.get(e.to)!,
+          unit = b.units.find((v) => v.id === e.who)!;
+        const tile = out.hud?.closest<HTMLElement>(".vital")?.parentElement;
+        if (tile) {
+          const hero = s.party.find((h) => h.id === unit.id)!;
+          tile.className = "q" + hero.q;
+          tile.innerHTML =
+            '<div class="face"><img src="./art/unit' +
+            unit.k +
+            '.png" alt="' +
+            unit.name +
+            '"></div><div class="vital">' +
+            (count <= 2 ? unit.name : "") +
+            '<div class="health"><i id="hp' +
+            unit.id +
+            '"></i></div><span id="num' +
+            unit.id +
+            '"></span></div>';
+          out.hud = out.num = null;
+        }
+        const a = makeActor(unit);
+        a.x = a.px = a.dx = (unit.x + 20) / axis.x;
+        a.y = a.py = a.dy = 114 + (unit.y * axis.y) / axis.x;
+        a.joined = now;
+        actors.push(a);
+        order.push(a);
+        ids.set(unit.id, a);
+      }
+      if (["補位", "撤退", "代受"].includes(e.label)) {
+        const a = ids.get(e.who)!;
+        if (e.label === "代受") a.covered = now;
+        status.textContent =
+          e.label === "補位"
+            ? names[ids.get(e.to)!.u.k] +
+              (ids.get(e.to)!.u.retired ? " 撤退" : " 倒下") +
+              " → " +
+              a.u.name +
+              " 補位"
+            : a.u.name + " · " + e.label;
+        orderUntil = now + 1200 * speed;
+        sound(
+          e.label === "補位"
+            ? "reinforce"
+            : e.label === "撤退"
+              ? "escape"
+              : "shield",
+        );
+        continue;
+      }
       const u = ids.get(e.who)!.u;
       if (e.value || e.reason === "護盾抵擋") contact(e);
       else {
-        status.textContent = u.name + "　·　" + e.label;
+        if (now >= orderUntil) status.textContent = u.name + "　·　" + e.label;
         sound(
           u.k === 9
             ? "danger"
@@ -312,7 +367,7 @@ export function stage(
       if (a.u.hp) a.death = -1;
       else if (a.death < 0) {
         a.death = now;
-        sound("death");
+        if (!a.u.retired) sound("death");
       }
     }
     if (b.end) end = now;
@@ -346,6 +401,13 @@ export function stage(
       u.r === 1 || u.r === 2
         ? clamp((wind * duration) / (duration - flightTicks(u) + 1))
         : wind;
+    if (u.retired) {
+      a.px = snap(a.x - (reduce ? 0 : (now - a.death) * 0.18));
+      a.py = snap(a.y);
+      a.z = -1;
+      a.pose = 8 + (Math.floor((now - a.death) / 55) % 8);
+      return;
+    }
     a.pose = !u.hp
       ? 32 + Math.min(7, Math.floor((now - a.death) / 70))
       : recovery < 218
@@ -375,7 +437,7 @@ export function stage(
     if (!arena.isConnected) return;
 
     arena.replaceChildren(g.canvas);
-    const order = actors.slice();
+
     g.canvas.onclick = (event) => {
       const box = g.canvas.getBoundingClientRect();
       const scale = Math.min(box.width / 480, box.height / 600);
@@ -472,8 +534,9 @@ export function stage(
         if (a.hud && a.num) {
           const alive = u.hp > 0;
           a.hud.style.transform = "scaleX(" + u.hp / u.max + ")";
-          a.num.textContent =
-            count <= 2
+          a.num.textContent = u.retired
+            ? "已撤退"
+            : count <= 2
               ? u.hp + " / " + u.max
               : Math.ceil((u.hp / u.max) * 100) + "%";
           const tile = a.hud.closest<HTMLElement>(".vital")!.parentElement!;
@@ -604,7 +667,22 @@ export function stage(
               );
           }
         }
-      for (const a of order) model(a);
+      for (const a of order) {
+        model(a);
+        const age = now - Math.max(a.joined, a.covered);
+        if (age < 620 && a.u.hp) {
+          const guard = a.covered > a.joined;
+          g.save();
+          g.globalAlpha = clamp(1 - age / 620);
+          g.fillStyle = guard ? "#8edbff" : "#ffe586";
+          for (let i = 0; i < 9; i++) {
+            const dx = (i - 4) * 6,
+              dy = guard ? Math.abs(dx) * 0.6 + 7 : (age * 0.12 + i * 13) % 62;
+            g.fillRect(a.px + dx, a.py - dy, 4, guard ? 9 : 5);
+          }
+          g.restore();
+        }
+      }
       for (const a of order) {
         if (!walking() && a.u.spirit && a.u.hp) {
           // The familiar strikes the first living opponent at global one-second

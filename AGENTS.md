@@ -68,3 +68,7 @@
 ## 0.8.0 永痕
 - 永痕錢包和冒險分開，沿用 exclusive、雙版本比對及交易恢復。只在真正終局 finish 成功時 claim。禁止從冒險存檔導入錢包或未消耗資格。首局不展示永痕。新內容繼續改進非 AI 美術和手機操作，不預建英雄或地圖永痕頁。
 - 規則回歸 tests/eternal.test.ts、ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12。另跑 tools/eternal-earn.mjs 及 tools/eternal-ui.mjs，參數為引擎及含尾斜線的網址，隔離測試資料與正常遊玩。
+
+## 0.9.0 永痕 V2
+- 節點 ID 15～29 追加至原 nodes，圖示 30 是碎片。維持同一錢包、每局技能快照、次數及交易鎖。不得以重載重抽，贈送 XP 不可承襲。戰鬥只使用獨立快照，真正結算時才消耗戰術次數。保留所有既有美術、射程與驗收原則。
+- /hero-v2/ 是隔離的 Pages 試玩路徑，勿將測試錢包合回正式站。測試使用獨立瀏覽器 context。先跑 tools/squad-fixtures.ts，再跑 tools/squad-ui.mjs、tools/squad-migration.mjs、tools/squad-perf.mjs，保留 V1 與舊存檔回歸。參數見 docs/ACCEPTANCE.md。
