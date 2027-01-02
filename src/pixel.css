@@ -1,0 +1,722 @@
+/* Dusk palette. One gold trim on the primary action, cool outlines elsewhere. */
+:root {
+  --night: #101521;
+  --ink: #0e131e;
+  --gold: #ffdb93;
+  --teal: #85e4ca;
+  --paper: #fff2db;
+  --muted: #becadc;
+  --line: #374150;
+  --surface: #1c2639;
+  --edge: #46536a;
+  --key: var(--da-slot) 6 fill/5px stretch;
+  --action: var(--da-blue) 7 11 fill/11px 17px stretch;
+  --well: var(--da-inset) 12 fill/6px stretch;
+  --window: var(--da-court) 24 fill/14px round;
+}
+body,
+main {
+  font-variant-numeric: tabular-nums;
+  background: #0a0f1a;
+  line-height: 1.42;
+}
+main .px,
+.options .px {
+  display: inline-block;
+  vertical-align: -0.2em;
+  width: 1.18em;
+  height: 1.18em;
+  flex: none;
+  margin-right: 0.35em;
+  pointer-events: none;
+}
+body main :is(header, .scene header, .sheet header),
+body .options h2 {
+  background: #101521;
+  color: var(--gold);
+  box-shadow: 0 1px var(--line);
+  letter-spacing: 0.05em;
+}
+body main :is(header, .sheet header) button {
+  min-height: 42px;
+}
+body
+  :is(main, dialog.options)
+  button[data-act]:not(
+    .pawn,
+    .mark,
+    .settings,
+    .mute,
+    .back,
+    .primary,
+    .deal,
+    .riskButton
+  ),
+body .options button[role="switch"] {
+  border-image: none;
+  border: 1px solid var(--edge);
+  color: var(--paper);
+  background: linear-gradient(#243249, #192437) !important;
+  box-shadow:
+    inset 0 2px #ffffff0b,
+    inset 0 -3px #101927 !important;
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    0 calc(100% - 4px),
+    0 4px
+  );
+  border-radius: 0;
+  line-height: 1.35;
+}
+body
+  main
+  button[data-act]:is(.active, .chosen, [aria-pressed="true"]):not(
+    .pawn,
+    .mark,
+    .settings,
+    .mute,
+    .back,
+    .primary,
+    .deal
+  ),
+body .options button[aria-checked="true"] {
+  background: linear-gradient(105deg, #184344, #19313b) !important;
+  border-color: var(--teal);
+  box-shadow:
+    inset 3px 0 var(--teal),
+    inset 0 -2px #09192a !important;
+  color: #b7ffed;
+}
+body :is(main, dialog.options) button:is(.primary, .deal):not(:disabled):after {
+  content: none;
+}
+body :is(main, dialog.options) button:is(.primary, .deal):not(:disabled) {
+  border-image: var(--action);
+  font-weight: 700;
+}
+body main :is(.controls, aside) button {
+  min-width: 42px;
+  min-height: 42px;
+}
+body :is(main, dialog.options) button:disabled:not(.pawn) {
+  opacity: 0.65;
+}
+body :is(main, dialog.options) :is(button, summary):focus-visible {
+  outline: 2px solid #ffdb93;
+  outline-offset: -4px;
+}
+body
+  main
+  :is(
+    .origin,
+    .sheet,
+    .book,
+    .report section,
+    .roads,
+    .stakes,
+    .decision,
+    .travellers,
+    .team,
+    .review,
+    .engrave,
+    .prize,
+    .optionsList
+  )
+  button:not(.pawn, .mark, .mute, .settings) {
+  min-height: 44px;
+}
+body main .home footer {
+  width: min(82%, 342px);
+  margin-inline: auto;
+  gap: 10px;
+}
+body main .home footer button {
+  font-size: 19px;
+  min-height: 52px;
+  letter-spacing: 0.14em;
+}
+main .home .logo h2 {
+  letter-spacing: 0.38em;
+  padding-left: 0.38em;
+}
+main .home .logo small {
+  letter-spacing: 0.42em;
+}
+main .home .vanguard {
+  filter: drop-shadow(0 4px 1px #090f1d88);
+}
+body main .origin {
+  padding: 14px 4% calc(15px + env(safe-area-inset-bottom));
+  gap: clamp(8px, 1.8svh, 18px);
+  background: radial-gradient(ellipse at 20% 15%, #213247, #101521 68%);
+}
+body main .origin button.length {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+body main .origin button.founder,
+body main .sheet button.routecard,
+body main .board .recruits :is(.candidate, .choice) {
+  grid-template-columns: minmax(68px, 25%) minmax(0, 1fr) auto;
+  padding: 11px 8px;
+  gap: 8px;
+  text-align: left;
+}
+body main .origin button.founder {
+  min-height: clamp(105px, 15.8svh, 146px);
+}
+body
+  main
+  button.founder[data-act]:not(
+    .primary,
+    .deal,
+    .mark,
+    .pawn,
+    .settings,
+    .mute,
+    .back
+  ),
+body
+  main
+  button.routecard[data-act]:not(
+    .chosen,
+    .primary,
+    .deal,
+    .mark,
+    .pawn,
+    .settings,
+    .mute,
+    .back
+  ) {
+  background:
+    radial-gradient(ellipse at 10% 65%, var(--aura, #304259), transparent 48%),
+    linear-gradient(90deg, #172338, #131d2d) !important;
+  box-shadow:
+    inset 3px 0 var(--accent, #879bba),
+    inset 0 -2px #0b0f19 !important;
+}
+.job0 {
+  --accent: #ffa47b;
+  --aura: #63373b;
+}
+.job1 {
+  --accent: #b8aaff;
+  --aura: #423766;
+}
+.job2 {
+  --accent: #84e4c3;
+  --aura: #255451;
+}
+body main .founder .wanderer {
+  width: 116%;
+  max-width: 114px;
+  justify-self: center;
+}
+body main .founder b {
+  font-size: 19px;
+  display: block;
+  color: var(--paper);
+}
+body main .origin .founder small {
+  color: var(--accent);
+  font-size: 14px;
+  display: block;
+  margin: 3px 0;
+}
+body main :is(.ability, .ordinary) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  line-height: 1.45;
+  text-align: left;
+  margin: 3px 0;
+  padding: 1px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+body main :is(.ability, .ordinary) .px {
+  margin: 0;
+}
+body main :is(.ability, .ordinary) span {
+  color: var(--teal);
+  font-weight: 600;
+  white-space: nowrap;
+}
+body main :is(.ability, .ordinary) p,
+body main .board .sheet .powers .moves :is(.ability, .ordinary) p,
+body main .origin .ability p {
+  margin: 0;
+  display: inline;
+  color: var(--paper);
+  line-height: 1.45;
+  font-size: 14px;
+}
+body main .trailnote {
+  border-image: none;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+  padding: 11px 0;
+  background: none;
+}
+body
+  main
+  :is(.trailnote, .notice, .risknote, .forecast, .birth, .stock, .payout) {
+  font-size: 14px;
+}
+body main .board .base .scout {
+  background: #111928;
+  color: #efdfc4;
+}
+body main .board .base :is(.dock, .reveal, .drawdock, .roads),
+body main .battle > section {
+  background: linear-gradient(#182234, #101521 55%);
+  border-top: 2px solid #96794c;
+}
+body main .board .base :is(.travellers, .altar, .decision, .payout, .receipt),
+body
+  main
+  .board
+  .sheet
+  :is(.numbers, .moves, .facts, .learned, .pages > div, .preview),
+body main .report :is(.panel, .stats),
+body main .board details.hint {
+  border-image: none;
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+body main .board .base .travellers {
+  background: none;
+  padding: 2px 0 0;
+  gap: 8px;
+}
+body main .travellers .stock {
+  display: flex;
+  gap: 6px;
+  justify-content: space-around;
+  align-items: center;
+  padding: 6px 0 9px;
+  color: #e2e6ea;
+}
+body main .stock span {
+  white-space: nowrap;
+}
+body main .travellers .notice {
+  color: var(--gold);
+  font-size: 14px;
+  line-height: 1.5;
+}
+body main .board .base .decision {
+  background: none;
+  padding: 4px 0;
+}
+body main .board .base .altar {
+  border: 1px solid var(--edge);
+  padding: 7px 10px;
+  background: radial-gradient(ellipse at center, #204544, #132831);
+}
+body main .score strong {
+  color: var(--gold);
+}
+body main .board .stakes .payout {
+  padding: 6px 0;
+  background: none;
+}
+body main .payout span {
+  border-top: 2px solid var(--q);
+  padding-top: 5px;
+}
+body main .payout span b {
+  font-size: 17px;
+}
+body main .board .stakes .chips strong {
+  color: var(--gold);
+  font-size: 20px;
+  white-space: nowrap;
+}
+body main .board .stakes .risknote {
+  line-height: 1.45;
+  color: #ebceab;
+}
+body main .board .stakes .pair,
+body main .decision .pair {
+  gap: 8px;
+}
+body main .board .stakeLine {
+  font-size: 14px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+body main .board .base .reveal .recruits {
+  gap: 8px;
+}
+body
+  main
+  .board
+  .recruits
+  button[data-act]:is(.candidate, .choice):not(
+    .mark,
+    .pawn,
+    .settings,
+    .mute,
+    .back,
+    .primary,
+    .deal
+  ) {
+  border-inline-start: 4px solid var(--q);
+}
+body main .board .base .reveal :is(.receipt, .candidate, .choice) {
+  padding: 8px;
+}
+body main .board .sheet {
+  top: max(12%, env(safe-area-inset-top));
+  border-top: 2px solid #947346;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+body main .board .sheet header {
+  z-index: 6;
+}
+body main .sheet :is(.team, .inherit, .book, .review) {
+  padding-inline: 12px;
+}
+body main .board .sheet .detail {
+  padding: 10px 12px;
+  gap: 12px;
+  border-image: var(--rim);
+  grid-template-columns: 24% 1fr;
+  background: #142337;
+}
+body main .sheet .detail .portrait {
+  width: 100%;
+  border-image: none;
+  background: radial-gradient(ellipse, #48557088, transparent 75%);
+}
+body main .sheet .detail .portrait .wanderer {
+  width: 110%;
+}
+body main .sheet .detail b {
+  font-size: 18px;
+  line-height: 1.4;
+}
+body main .sheet .detail p {
+  margin: 3px 0;
+}
+body main .sheet .detail meter {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 3px 0;
+  appearance: none;
+  background: #0c1019;
+  border: none;
+}
+.detail meter::-webkit-meter-bar {
+  border: none;
+  background: #090e1a;
+}
+.detail meter::-webkit-meter-optimum-value {
+  background: #81baff;
+}
+.detail meter.hpTrack::-webkit-meter-optimum-value {
+  background: #65dcb2;
+}
+body main .sheet .wear {
+  color: var(--paper);
+  font-size: 13px;
+}
+body
+  main
+  .sheet
+  .roster
+  button[data-act]:not(.primary, .deal, .pawn, .back, .mute, .settings, .mark) {
+  border-bottom: 2px solid var(--q);
+  min-width: 43px;
+}
+body main .board .sheet .numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px 2px;
+  padding: 9px 4px;
+}
+body main .sheet .numbers span {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  grid-column: auto;
+}
+body main .sheet .numbers b {
+  display: block;
+  color: #fff4d8;
+  font-size: 16px;
+}
+body main .sheet .numbers span:last-child {
+  grid-column: span 2;
+}
+body main .board .sheet .moves {
+  padding: 8px 12px;
+}
+body main .board .sheet .powers .moves .ordinary {
+  font-size: 14px;
+}
+body main .board .sheet .powers .facts {
+  display: flex;
+  flex-wrap: wrap;
+  background: transparent;
+  gap: 6px;
+  padding: 0;
+}
+body main .board .sheet .facts small {
+  flex-basis: 100%;
+}
+body main .board details.hint {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  color: var(--paper);
+}
+body main .board details.hint[open] {
+  flex-basis: 100%;
+  background: #152234;
+  border-left: 2px solid #81dac1;
+}
+body main .hint summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  list-style: none;
+  min-height: 42px;
+  font-size: 14px;
+  padding: 6px 10px;
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+  color: #a8e5d7;
+}
+.hint summary::-webkit-details-marker {
+  display: none;
+}
+body main .hint summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--gold);
+}
+body main .hint[open] summary:after {
+  content: "−";
+}
+body main .board .sheet .hint > p,
+body main .board .base .hint > .facts {
+  padding: 2px 12px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+body main .board .sheet .milestones {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+body main .board .sheet .milestones span {
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  padding-inline: 0;
+}
+body main .sheet .milestones .achieved {
+  color: #83e5c6;
+  border-bottom-color: #83e5c6;
+}
+body main .sheet .gear button .px,
+body main .sheet .bag button .px,
+body main .roads button > .px,
+body main .prize button > .px {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 5px;
+}
+body main .sheet .gear button {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+body main .sheet .gear button .px {
+  grid-row: 1 / 3;
+  grid-column: 1;
+  margin: auto;
+}
+body main .sheet .gear button b {
+  display: block;
+}
+body main .board .sheet .learned {
+  padding: 6px;
+  font-size: 14px;
+}
+body main .board .sheet .pages > div {
+  padding: 9px;
+  align-content: start;
+  min-width: 0;
+}
+body main .pages .ability,
+body main .pages .ordinary {
+  justify-content: center;
+}
+body main .pages .codexJob {
+  line-height: 1.5;
+}
+body main .sheet .material {
+  text-align: left;
+}
+body main .board .sheet .preview {
+  border-left: 3px solid var(--q);
+}
+body main .sheet .review .warn {
+  color: #ffaf95;
+}
+body main .board .roads .horizon,
+body main .board .roads .caravan {
+  background: #1b2638;
+  color: var(--gold);
+  border-image: none;
+}
+body main .board .roads button small,
+body main .prize button small {
+  font-size: 14px;
+  color: #d1d9e6;
+  line-height: 1.48;
+}
+body main .board .roads .forkrail .now {
+  background: #26464b;
+  outline: 1px solid var(--teal);
+}
+body main .report .panel.stats {
+  padding: 8px 6px;
+}
+body main .stats > div:not(:first-child) {
+  border-bottom: 1px solid #364155;
+}
+body main .stats > div:first-child {
+  color: var(--gold);
+}
+body main .stats .px {
+  margin-right: 2px;
+  width: 15px;
+}
+body main .skyTree .price {
+  position: absolute;
+  transform: rotate(-45deg);
+  left: 25px;
+  top: 22px;
+  font-size: 13px;
+  line-height: 17px;
+  min-width: 24px;
+  padding: 0 2px;
+  background: #101421;
+  color: #ffdd90;
+  box-shadow: 0 1px #8b724c;
+}
+body main .skyTree .lit .price {
+  color: var(--teal);
+}
+body main .skyTree .jewel,
+body main .veil .jewel,
+body dialog.options {
+  background: var(--night);
+  color: var(--paper);
+}
+body .options .optionsList button[role="switch"] {
+  min-height: 47px;
+  padding: 8px 13px;
+}
+body .options .optionsList button[aria-checked="true"] b {
+  color: #97f0cc;
+}
+body .options .optionsList button b:before {
+  content: none;
+}
+body .options .optionsList input {
+  accent-color: var(--teal);
+}
+@media (max-width: 360px) {
+  body main .sheet :is(.team, .inherit, .review, .book) {
+    padding-inline: 7px;
+  }
+  body main .board .sheet .detail {
+    padding: 8px 10px;
+  }
+  body main .board .sheet .numbers {
+    padding-inline: 2px;
+  }
+  body main .board .sheet .numbers .px,
+  body main .stats .px {
+    display: none;
+  }
+  body main .board .base .altar {
+    padding: 5px;
+  }
+  body main .board .stakes .chips button {
+    padding-inline: 2px;
+    font-size: 14px;
+  }
+  body main .founder .ability .px {
+    display: none;
+  }
+  body main .origin button.founder {
+    padding: 8px 6px;
+    grid-template-columns: 22% 1fr 10px;
+  }
+  body main .board .sheet .pages {
+    grid-template-columns: 1fr;
+  }
+}
+.engrave .deckGrid canvas {
+  display: block;
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 2/3;
+  margin: auto;
+  image-rendering: pixelated;
+}
+.engrave .deckGrid button[data-act] {
+  padding: 2px;
+  height: auto;
+  min-width: 0;
+}
+
+body main .roads button > canvas {
+  width: 36px;
+  height: 54px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+body main .book .hint p {
+  padding: 8px 12px;
+  color: var(--muted);
+}
+body main .sheet .pages details.hint {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+body main .sheet .pages details.hint summary {
+  border-image: none;
+  background: #152234;
+  color: #a8e5d7;
+}
+/* Keep the visible strip of scenery, skip the obscured moving layer. */
+body
+  main
+  .board
+  .base[aria-hidden]
+  .fieldView
+  :is(.pawn, .hostile, .wanderer, .beast) {
+  visibility: hidden;
+  animation-play-state: paused;
+}

@@ -130,6 +130,7 @@ try {
     console.log(seed, ready.note, q, stats);
     const final = await state();
     await p.reload();
+    await tap("playMenu");
     await tap("continue");
     assert.deepEqual(await state(), final);
   }

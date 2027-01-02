@@ -99,7 +99,7 @@ export function tree(w: Wallet, focus: number) {
  ${shown
    .map((i) => {
      const [x, y] = spot(i);
-     return `<button class="mark ${w.owned.includes(i) ? "lit" : ""}" data-act="node:${i}" style="left:${x}px;top:${y}px;--tone:${["#70ffe1", "#ff98b0", "#bba5ff", "#ffbc71", "#67ceff", "#b2f58c", "#ff9ccb", "#ffdd86", "#a3b7ff", "#6ff8f1"][Math.floor(i / 5)]}" aria-label="${nodes[i][0]}" aria-pressed="${w.owned.includes(i)}">${glyph(i)}</button>`;
+     return `<button class="mark ${w.owned.includes(i) ? "lit" : ""}" data-act="node:${i}" style="left:${x}px;top:${y}px;--tone:${["#70ffe1", "#ff98b0", "#bba5ff", "#ffbc71", "#67ceff", "#b2f58c", "#ff9ccb", "#ffdd86", "#a3b7ff", "#6ff8f1"][Math.floor(i / 5)]}" aria-label="${nodes[i][0]}" aria-pressed="${w.owned.includes(i)}">${glyph(i)}<small class="price">${w.owned.includes(i) ? "✓" : nodes[i][2]}</small></button>`;
    })
    .join("")}</div></div>
  <div class="treeBar"><button class="back" data-act="home">‹ 返回</button><b>${glyph(48)} ${balance(w)}</b></div>
@@ -115,6 +115,7 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
   const pan = root.querySelector<HTMLElement>(".pan")!,
     layer = root.querySelector<HTMLElement>(".branches")!;
   const points = new Map<number, { x: number; y: number }>();
+  let tap: HTMLElement | null = null;
   let timer = 0,
     origin = { x: 0, y: 0 };
   const paint = () => {
@@ -142,15 +143,19 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
     origin = { x: e.clientX, y: e.clientY };
     points.set(e.pointerId, origin);
     const target = (e.target as HTMLElement).closest("button");
+    tap = points.size === 1 ? target : null;
     if (points.size === 1 && target)
       timer = window.setTimeout(() => {
+        tap = null;
         if (pan.isConnected) open(Number(target.dataset.act!.split(":")[1]));
       }, 470);
   };
   pan.onpointermove = (e) => {
     if (!points.has(e.pointerId)) return;
-    if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 7)
+    if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 7) {
+      tap = null;
       clearTimeout(timer);
+    }
     const prev = pose();
     points.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const now = pose();
@@ -173,8 +178,12 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
     pan.onpointerup =
     pan.onlostpointercapture =
       (e) => {
+        const node = tap;
+        tap = null;
         clearTimeout(timer);
         points.delete(e.pointerId);
+        if (e.type === "pointerup" && node && pan.isConnected)
+          open(Number(node.dataset.act!.split(":")[1]));
       };
   pan.onwheel = (e) => {
     e.preventDefault();
@@ -183,7 +192,7 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
   };
 }
 export function welcome(n: number) {
-  return `<div class="veil intro"><div class="jewel">${glyph(48)}<h2>永痕初現</h2><b>永痕碎片 ＋${n}</b><p>這些碎片可以永久強化接下來的冒險</p><small>回首頁進入永痕，長按圖示查看能力。</small><button class="primary" data-act="understood">收下</button></div></div>`;
+  return `<div class="veil intro"><div class="jewel">${glyph(48)}<h2>永痕初現</h2><b>永痕碎片 ＋${n}</b><p>這些碎片可以永久強化接下來的冒險</p><small>回首頁進入永痕，點選或長按查看能力。</small><button class="primary" data-act="understood">收下</button></div></div>`;
 }
 export function skillBar(s: Run) {
   const e = s.trace;
@@ -221,7 +230,7 @@ export function editor(s: Run, op: number, pick: number) {
   const items = [...new Set(s.deck.concat(s.discard))].sort((a, b) => a - b);
   const valid = (id: number) => allowed(e, op, id) && forgeable(s, id, op);
   return `<section class="engrave"><h2>${s.node ? "首領贈禮" : "開局改牌"}</h2><small>任選一項 · 僅本局有效</small><div>${ops.map((k) => `<button data-act="operation:${k}" class="${k === op ? "primary" : ""}">${["移除", "複製", "＋1", "−1", "♠", "♥", "♣", "♦"][k]}</button>`).join("")}</div>
- <div class="deckGrid">${items.map((i) => `<button data-act="selectCard:${i}" class="${i === pick ? "primary" : ""}" ${valid(i) ? "" : "disabled"}>${cardLabel(i)}</button>`).join("")}</div>
+ <div class="deckGrid">${items.map((i) => `<button data-act="selectCard:${i}" class="${i === pick ? "primary" : ""}" ${valid(i) ? "" : "disabled"} aria-label="${cardLabel(i)}"><canvas width="160" height="240" data-card="${i}"></canvas></button>`).join("")}</div>
  <p>${valid(pick) ? cardLabel(pick) + " → " + (op === 0 ? "移除" : op === 1 ? "多一張" : cardLabel(change(pick, op))) : "選一張牌"}</p>
  <div><button data-act="imprint:-1:0">略過</button><button class="primary" data-act="imprint:${op}:${pick}" ${valid(pick) ? "" : "disabled"}>確認改牌</button></div></section>`;
 }

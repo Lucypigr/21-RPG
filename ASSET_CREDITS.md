@@ -126,3 +126,6 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativeco
 
 - public/art/forms 的 100～129 各包含戰鬥、待機與縮圖三份 PNG，另有 lineup.png。原始動作取自本版 public/art/troupe.png 的 10～24 列，素材為上表 LuizMelo 的 CC0 1.0 系列，作品網址、上傳編號或檔名、非生成聲明和授權見「角色與場景」及「0.5 新增來源」。每個二轉與來源母職的對照見 src/core/mastery.ts。亡靈法師沿用枯骨弩手的逐格動作，來源為 Monsters Creatures Fantasy 與 Huntress 2。
 - tools/master-art.mjs 以像素座標逐款定義裝甲、武器、背飾、法器與披掛，按每幀身體位置合成、製作倒影。src/master-fx.ts 依實戰事件程式繪製光弧、毒液、冰晶、雷光、盾、復生等效果。原創程式及圖形隨專案提供，不增加第三方條款。未使用生成式圖片、付費素材或外部服務。發布雜湊列入 assets/PUBLISHED.sha256。
+
+## v0.12.0｜2027-01-03
+src/pixel.ts 以 16×16 整數 SVG 路徑定義專案內的職業、技能、裝備、資源和設定符號，色板及階級標記由程式組合。src/pixel.css 定義像素切角和面板。此批為專案原創介面程式，未引入外部圖檔、生成圖片、字型或新授權。底層 Dark Ages 面板、角色、牌圖、旅程背景及特效沿用上列來源及各自授權。改牌和秘店重用既有 160×240 牌圖裁切。

@@ -751,3 +751,33 @@ Canvas 緩衝估計均為 450000 bytes。Chromium JS heap 結束中位數六人 
 Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對圖鑑、四組試玩 30 個職業、皇家護衛選擇與重載、八人出戰及結算。main 保持 574b060，首頁程式 0d83b6e、永痕 V3 b745c15 不變。後續僅更新驗收紀錄，預覽維持程式 b9e6f07。八人二轉 Chromium 60.0 FPS、P95 16.8 ms，WebKit 60.2 FPS、P95 23 ms。WebKit 六人 56.9 FPS、P95 25 ms，列為真機觀察項目。
 
 公開驗證使用 Linux WebKit 26.0。雲端 Chromium 連線遇 net::ERR_CERT_AUTHORITY_INVALID，保留原錯誤，改用 WebKit 執行相同的隊伍切換與試玩流程。Chromium 的遊戲操作和效能為本機建置測試。無實體 iPhone 證據。
+
+## 2027-01-03 · v0.12.0 極簡介面
+
+基準為 ab25b99 的工作分支與 gh-pages a69fac3 的 classes-50（遊戲 b9e6f07）。使用 Node 24.22.3、Phaser 3.90 Canvas、Vite 6.4.3、Linux Playwright。保留 UI 基準截圖。規則程式只將原有 gearOffer 匯出給商店查詢。沒有改戰鬥、牌堆、消費或版本遷移邏輯。
+
+- npm run check、npm test、npm run build，15 套 200 項通過。Vite 單一主檔超過 500 kB 的既有提示仍在。art-check.mjs 驗證角色姿勢、介面及二轉圖層。card-check.mjs 在 320×568 逐像素核對 53 個裁切。
+- tools/pixel-ui.mjs URL chromium 390 以 seed 2 從新局經設定、選角、圖鑑、下注、補牌、停牌與召喚。接續既有正常遠征第 18 站存檔副本驗證路線、裝備、二轉、出戰到戰報。另測 webkit 320 和 chromium 430。INSETS=1 用 Chromium 模擬頂部 47、底部 34。檢查角色按鈕之外的主要按鈕與面板橫向溢出，角色另由 free-field.mjs 核對錨點。點選、Enter 與長按均可讀技能。真機 Safari 安全區及實機幀率仍待驗證。
+- wager-ui.mjs 以 20 金全押、重開與爆牌、勝利獲金、重播及舊票券備份驗證金額。summon.mjs 覆蓋爆牌、四品質、21 點三選一、略過及重載。兩支測試已同步先點「遊玩」再繼續。awakening.mjs 核對圖鑑、經驗、專精、強化、覺醒、舊檔備份與重載。
+- free-field.mjs 在 Chromium、WebKit 驗證 1/3/6/8 人布陣、換位、拖曳、射程投影與戰鬥。tests/range.test.ts 驗證距離 510／511、近戰離圈、斜向追擊。eternal-ui.mjs 實際新局首次收益、重播、雙頁籤去重、長按、點選、平移縮放、購買、改牌、選取代行者與摸牌。WebKit FIXTURE=1 補測鍵盤開啟、購買與改牌。
+- map-ui.mjs 檢查地圖分支、交易、風險及獎勵。roads.mjs 由 SNAP 指向既有種子 1 的各站副本，含工坊、遺物、四個後期首領、勝負及重播。RESUME=32 node tools/quest.mjs chromium URL 從遠征終站副本進行承襲與通關。分段測試，沒有宣稱重跑無中斷的 33 站或窮舉每個詞綴組合。
+- 候選迭代中 wager 舊腳本漏點遊玩、roads 首次未傳 SNAP、map 測試中重建導致切頁找不到 main，保留初輪紀錄並分別補正或獨立重跑。後續樣式修正含裝備圖示跨兩列、圖鑑展開跨整列。驗收涵蓋代表情境，保留使用者對畫面及手感的判斷。
+
+### 390×844 同場測量
+工具為 tools/pixel-perf.mjs。以靜態伺服器提供 before 與 after，無錄影。新瀏覽器頁面依舊新新舊順序交替。兩次各取 180 幀，使用 requestAnimationFrame 間距。介面壓力測試每五幀以 DOM click 依序切換編隊、返回、下注、返回，共 36 次。戰鬥為同組八人二轉、正常速度、入場後暖機 1.2 秒。載入以本機導覽 loadEventEnd 計算，不含公開網路。下表每列為兩次均值，P95 是各輪第 95 百分位的平均。
+
+|環境|介面|載入 ms|切換 FPS|切換 P95 ms|八人 FPS|八人 P95 ms|
+|---|---|---:|---:|---:|---:|---:|
+|webkit 首測|基準|209.0|32.0|103.5|45.9|41.5|
+|webkit 首測|新版|264.5|28.6|122.5|44.5|43.0|
+|webkit 複測|基準|200.5|28.5|121.5|44.5|42.5|
+|webkit 複測|新版|282.0|31.9|103.5|40.5|57.0|
+|chromium 複測|基準|146.5|57.0|16.8|58.4|16.8|
+|chromium 複測|新版|124.5|57.1|16.8|59.2|16.7|
+
+複測版停用面板下方被遮住的人物動畫及額外圖示濾鏡。兩輪 WebKit 介面壓測波動較大，複測單次戰鬥曾為 33.6 FPS、P95 75 ms，另一次為 47.3 FPS、39 ms。沒有以 Chromium 結果推論真機。建置輸出為 index-BMn9BHzl.js 與 index-BT4eI8LQ.css。BATTLE_ONLY=1 另以相同八人隊伍、不經切頁直接開戰複核。
+
+WebKit 八人獨立測試 基準，四次平均 41.3 FPS，平均 P95 52.0 ms。
+WebKit 八人獨立測試 候選，四次平均 36.0 FPS，平均 P95 61.2 ms。
+
+首次獨立量測候選慢於基準，尚未滿足 WebKit 60 FPS 目標。保留原始讀數與追加交替量測，需實機觀察。多瀏覽器並行時 tests/run.test.ts 的 full runs at two gold budgets 曾耗時 31.447 秒超過 30 秒，當輪 199/200。等待其他測試結束，以 npm test -- --maxWorkers=2 --minWorkers=1 重跑全套，該項耗時 17.898 秒，200/200 通過，無更動斷言、樣本或時限。版本只發布到隔離試玩入口。最終版三個寬度、站點與召喚重測皆通過。

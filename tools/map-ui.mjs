@@ -36,7 +36,7 @@ const shot = async (n) => {
   await p.waitForTimeout(280);
   await p.screenshot({ path: dir + "/" + n + ".png" });
 };
-const prefix = "map-v3:",
+const prefix = url.includes("pixel-ui/") ? "pixel-ui:" : "map-v3:",
   key = prefix + "fatecards-act1-v1",
   pk = prefix + "fatecards-eternal-v1",
   read = (k = key) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);

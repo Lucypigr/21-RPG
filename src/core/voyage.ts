@@ -275,7 +275,7 @@ export function relicOffers(s: Run) {
     .sort((a, b) => pick(s, 200 + a, 10000) - pick(s, 200 + b, 10000))
     .slice(0, 3);
 }
-function gearOffer(s: Run) {
+export function gearOffer(s: Run) {
   const unseen = equipment.map((_, i) => i).filter((i) => s.gear[i] === -1);
   const first = pick(s, 100, unseen.length);
   return (

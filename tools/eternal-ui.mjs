@@ -98,7 +98,8 @@ try {
     await shot("roots");
     assert.equal(await p.locator(".mark").count(), 10);
     await tap("node:0");
-    assert.equal(await p.locator(".jewel").count(), 0);
+    assert.equal(await p.locator(".jewel").count(), 1);
+    await tap("closeMark");
     await hold(0);
     assert(await act("buyMark:0").isDisabled());
     await shot("hold");
@@ -179,6 +180,10 @@ try {
   };
   await reset([]);
   await tap("eternal");
+  await act("node:0").press("Enter");
+  await p.locator(".jewel").waitFor();
+  await tap("closeMark");
+  assert.deepEqual((await read(pk)).owned, []);
   await hold(0);
   await tap("buyMark:0");
   await shot("branch");

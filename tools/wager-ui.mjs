@@ -69,6 +69,7 @@ try {
   assert.equal(paid.stake, 20);
   assert.equal(paid.draws, 1);
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   assert.deepEqual(await data(), paid);
   await shot("hand");
@@ -105,6 +106,7 @@ try {
     [key, old],
   );
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   await tap("fire");
   await tap("challenge");
@@ -119,6 +121,7 @@ try {
     old,
   );
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   await tap("fire");
   await tap("challenge");

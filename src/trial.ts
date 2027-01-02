@@ -7,15 +7,23 @@ export const trial =
     : null;
 // Pages deployments on the same origin share localStorage. A preview may
 // continue a V1 snapshot once, but must never write a V2 node into V1.
-export const prefix = location.pathname.split("/").includes("classes-50")
-  ? "classes-50:"
-  : location.pathname.split("/").includes("map-v3")
-    ? "map-v3:"
-    : location.pathname.split("/").includes("hero-v2")
-      ? "hero-v2:"
-      : "";
+export const prefix = location.pathname.split("/").includes("pixel-ui")
+  ? "pixel-ui:"
+  : location.pathname.split("/").includes("classes-50")
+    ? "classes-50:"
+    : location.pathname.split("/").includes("map-v3")
+      ? "map-v3:"
+      : location.pathname.split("/").includes("hero-v2")
+        ? "hero-v2:"
+        : "";
 export function bootstrapPreview() {
-  if (!prefix || trial || localStorage.getItem(prefix + "ready")) return;
+  if (
+    prefix === "pixel-ui:" ||
+    !prefix ||
+    trial ||
+    localStorage.getItem(prefix + "ready")
+  )
+    return;
   const keys = [
     "fatecards-eternal-v1",
     "fatecards-act1-v1",

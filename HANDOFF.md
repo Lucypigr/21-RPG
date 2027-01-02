@@ -234,3 +234,9 @@ Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 
 Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對圖鑑、四組試玩 30 個職業、皇家護衛選擇與重載、八人出戰及結算。main 保持 574b060，首頁程式 0d83b6e、永痕 V3 b745c15 不變。後續僅更新驗收紀錄，預覽維持程式 b9e6f07。八人二轉 Chromium 60.0 FPS、P95 16.8 ms，WebKit 60.2 FPS、P95 23 ms。WebKit 六人 56.9 FPS、P95 25 ms，列為真機觀察項目。
 
 公開驗證使用 Linux WebKit 26.0。雲端 Chromium 連線遇 net::ERR_CERT_AUTHORITY_INVALID，保留原錯誤，改用 WebKit 執行相同的隊伍切換與試玩流程。Chromium 的遊戲操作和效能為本機建置測試。無實體 iPhone 證據。
+
+## 2027-01-03 · v0.12.0 極簡像素介面
+- 基準 ab25b99，feat/fatecards-act1。首頁保留首次收益解鎖永痕，選角直接列射程。戰場、牌桌、召喚選角、布陣、養成、承襲、轉職、二轉、編隊指令、圖鑑、路線、商店、工坊、事件、改牌、遺物、戰報與設定共用介面樣式。點選、鍵盤或長按查看技能與詞綴，永痕可直接看價格。詳情保留觸發條件及購買確認。
+- 變更集中 src/pixel.ts、pixel.css、main.ts、roads.ts、eternal-ui.ts、settings.ts 及 trial.ts。職業、攻擊、費用和存檔格式不變。獨立 /pixel-ui/ 使用 pixel-ui: 前綴，不讀寫其他入口進度。?trial=masters 是八人二轉展示，不存檔。
+- 15 套 200 項規則測試、手機寬度 320/390/430、裝備欄位、圈內外驗證、四品質召喚、承襲養成、遠征首領、永痕、改牌、重播及結算的分段證據見 docs/ACCEPTANCE.md。新增 tools/pixel-ui.mjs、pixel-perf.mjs。無新付費或生成圖片。
+- 尚待實機 Safari 效能、安全區、使用者美術與手感確認。Notion 以「命牌」、「21-RPG」、「Fatecards」搜尋，沒有辨識出專案日誌，另附增量文字。
