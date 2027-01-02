@@ -94,7 +94,7 @@ try {
     await load(null, []);
     await tap("eternal");
     await shot("roots");
-    assert.equal(await p.locator(".mark").count(), 6);
+    assert.equal(await p.locator(".mark").count(), 10);
     await hold(15);
     await shot("hold");
     await tap("buyMark:15");

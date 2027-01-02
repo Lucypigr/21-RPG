@@ -214,3 +214,8 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 - 指令及結果見 docs/ACCEPTANCE.md。後續留意等級起點的收益、候補與素材的取捨、iPhone 真機手感與耗電。尚未替換主要網頁。真機和主觀美術仍需用戶確認。
 
 [英雄永痕試玩](https://lucypigr.github.io/21-RPG/hero-v2/) · [程式 4757893](https://github.com/Lucypigr/21-RPG/commit/4757893)（feat/fatecards-act1） · [發布 7f7f8f9](https://github.com/Lucypigr/21-RPG/commit/7f7f8f9) · [Pages 53248177263](https://github.com/Lucypigr/21-RPG/actions/runs/53248177263) 成功。公開子目錄 55 個檔案逐一比對相符。WebKit 公開版完成單人及八人戰鬥檢查，320×568 隔離樣本通過購買、招募、重抽、改職、承襲、戰術與結算，390×844 驗證舊局單向帶入、備份及重新開啟正式站。試玩進度不回寫。正式首頁仍為 0d83b6e，main 仍為 574b060。後續文件提交不變更遊戲版本。iPhone 真機與主觀手感待驗。
+
+## 2027-01-02 · 0.10.0 地圖永痕預覽
+從 feat/fatecards-act1 2668120 與 V2 4757893 接續。入口首頁永痕往上滑過英雄節點，長按地圖符號。解鎖後新冒險套用。第三境首領勝利後選能力，路線遺物可回顧。選旅伴可切夜行，五境岔路備戰可展開挑戰，事件挑戰占用當站選項。
+src/core/map-nodes.ts 定義費用及前置，atlas.ts 管理技能、抽選及檢核，voyage.ts 站點與交易，run.ts 牌局，battle.ts 波次及真實戰果，eternal.ts 結算。src/roads.ts、eternal-ui.ts、main.ts、stage.ts、sound.ts 負責介面、動畫及聲音。保留舊 ID；未建傳奇池內容。
+/map-v3/ 第一次開啟使用同瀏覽器的 V2 錢包及冒險；無 V2 錢包時由正式站帶入。只初始化一次，未完成交易會中止複製。map-v3: 前綴隔離，舊 trace 首次寫入有 -before-map 備份。不可把試玩資料合回正式站。測試與限制見 docs/ACCEPTANCE.md。保留原站，後續由使用者確認手感、iPhone 效能及正式推廣決定。

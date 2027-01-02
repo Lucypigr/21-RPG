@@ -41,18 +41,41 @@ const paths = [
   "M1 2h5V1h4v1h5v7h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1zM4 5v3h2v2h2V5z",
   "M9 1h5v2h-2v2h-2v2h4v2h-2v2h-2v2H8v2H5v-3h2V9H2V7h2V5h2V3h3z",
   "M1 2h14v8h-2v2h-2v2H5v-2H3v-2H1z" + plus,
+  // Map skills, indexed after the hero sigils.
+  star + "M1 1h2v2H1zM13 13h2v2h-2z",
+  "M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z",
+  "M3 3h8V1l4 4-4 4V6H4v3H1V5h2zM5 7v3h7V8h3v5H5v2l-4-4z",
+  eye + "M6 1h4v2H6zM6 13h4v2H6z",
+  "M1 3h6v10H1zM3 5v6h2V5zM9 3h6v10H9zM11 5v6h2V5z",
+  "M5 1h6l-1 4h2v2h2v6h-2v2H4v-2H2V7h2V5h2zM7 7v5h2V7z",
+  "M1 4h10V1l4 4-4 4V6H1zM15 10H5V7l-4 4 4 4v-3h10z",
+  "M1 5h2V3h10v2h2v3H9V7H7v1H1zM1 9h6v2h2V9h6v5H1z",
+  "M1 7l3-5h8l3 5v2H1zM2 10h12v5H2zM5 10v4h3v-4z",
+  "M1 3h14v5H1zM4 5v2h2V5zM10 5v2h2V5zM1 10h2V9h2v3h2v-2h2v2h2V9h2v1h2v4H1z",
+  "M3 1h10v8h-2v3H9v2H7v-2H5V9H3zM7 3v7h2V3z",
+  "M1 2l6 6-6 6v-4l2-2-2-2zM8 2l6 6-6 6v-4l2-2-2-2z",
+  "M2 4h3V2h6v2h3v6H2zM3 11h2v3H3zM7 12h2v3H7zM11 11h2v3h-2z",
+  "M1 3l4 4 3-6 3 6 4-4-2 9H3zM3 13h10v2H3z",
+  "M10 1H6v2H4v2H2v6h2v2h2v2h6v-2h2v-2H9V9H7V4h3zM12 3h2v2h-2z",
+  "M2 8l6-7 6 7-6 7zM6 8l2 3 2-3-2-3z",
+  "M1 8l4-6 4 6-4 6zM8 8l4-6 4 6-4 6z",
+  "M5 6l3-5 3 5-3 5zM1 11l3-4 3 4-3 4zM9 11l3-4 3 4-3 4z",
   "M6 1h4v2h2v2h2v5h-2v2h-2v2H8v2H6v-3H4v-2H2V5h2V3h2zM5 5v4h1V6h2V4H6v1z",
 ];
 export const glyph = (i: number) =>
   `<svg class="sig" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${paths[i]}"/></svg>`;
-const spot = (i: number) => [
-  60 +
-    120 * Math.floor((i % 15) / 5) +
-    [0, -30, 30, -30, 30][
-      [13, 18].includes(i) ? 4 : [14, 19].includes(i) ? 3 : i % 5
-    ],
-  453 + (i < 15 ? -1 : 1) * [88, 205, 205, 316, 316][i % 5],
-];
+const spot = (i: number) =>
+  i >= 45
+    ? [180, 1285 + (i - 45) * 94]
+    : [
+        60 +
+          120 * Math.floor((i % 15) / 5) +
+          [0, -30, 30, -30, 30][
+            [13, 18].includes(i) ? 4 : [14, 19].includes(i) ? 3 : i % 5
+          ],
+        (i >= 30 ? 855 : 453) +
+          (i < 15 ? -1 : 1) * [88, 205, 205, 316, 316][i % 5],
+      ];
 export function tree(w: Wallet, focus: number) {
   const shown = nodes
     .map((n, i) => i)
@@ -60,23 +83,26 @@ export function tree(w: Wallet, focus: number) {
   const item = nodes[focus];
   return `<div class="skyTree">
  <div class="pan"><div class="branches">
- <svg class="thread" viewBox="0 0 360 906"><g fill="none" stroke-width="2">${shown
+ <svg class="thread" viewBox="0 0 360 1560"><g fill="none" stroke-width="2">${shown
    .map((i) => {
      const [x, y] = spot(i),
        parent = nodes[i][3],
-       [a, b] = parent < 0 ? [180, 453] : spot(parent);
+       [a, b] =
+         parent < 0
+           ? [180, i >= 45 ? 1228 : i >= 30 ? 855 : 453]
+           : spot(parent);
      return `<path d="M${x} ${y}V${y + (i < 15 ? 40 : -40)}L${a} ${b + (i < 15 ? -26 : 26)}V${b}" stroke="${w.owned.includes(i) ? "#ffd477" : "#7d7964"}"/>`;
    })
    .join(
      "",
-   )}</g><path fill="#ffe8a6" d="M180 429l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/></svg>
+   )}<path d="M180 453V855M180 855L1 915V1202L180 1228" stroke="#ab9257"/><path d="M180 836l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#ffda81"/></g><path fill="#ffe8a6" d="M180 429l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/></svg>
  ${shown
    .map((i) => {
      const [x, y] = spot(i);
-     return `<button class="mark ${w.owned.includes(i) ? "lit" : ""}" data-act="node:${i}" style="left:${x}px;top:${y}px;--tone:${["#70ffe1", "#ff98b0", "#bba5ff", "#ffbc71", "#67ceff", "#b2f58c"][Math.floor(i / 5)]}" aria-label="${nodes[i][0]}" aria-pressed="${w.owned.includes(i)}">${glyph(i)}</button>`;
+     return `<button class="mark ${w.owned.includes(i) ? "lit" : ""}" data-act="node:${i}" style="left:${x}px;top:${y}px;--tone:${["#70ffe1", "#ff98b0", "#bba5ff", "#ffbc71", "#67ceff", "#b2f58c", "#ff9ccb", "#ffdd86", "#a3b7ff", "#6ff8f1"][Math.floor(i / 5)]}" aria-label="${nodes[i][0]}" aria-pressed="${w.owned.includes(i)}">${glyph(i)}</button>`;
    })
    .join("")}</div></div>
- <div class="treeBar"><button class="back" data-act="home">‹ 返回</button><b>${glyph(30)} ${balance(w)}</b></div>
+ <div class="treeBar"><button class="back" data-act="home">‹ 返回</button><b>${glyph(48)} ${balance(w)}</b></div>
  ${
    item
      ? `<div class="veil"><div class="jewel">${glyph(focus)}<h2>${item[0]}</h2><p>${item[1]}</p><small>前置 · ${nodes[Number(item[3])]?.[0] ?? "無"}　費用 · ${item[2]} 枚</small>
@@ -93,9 +119,9 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
     origin = { x: 0, y: 0 };
   const paint = () => {
     const limX = Math.max(68, 180 * camera.z - pan.clientWidth / 2 + 32),
-      limY = Math.max(96, 365 * camera.z - pan.clientHeight / 2 + 50);
+      limY = Math.max(96, 420 * camera.z - pan.clientHeight / 2 + 72);
     camera.x = Math.max(-limX, Math.min(limX, camera.x));
-    camera.y = Math.max(-limY, Math.min(limY, camera.y));
+    camera.y = Math.max(-limY - 660 * camera.z, Math.min(limY, camera.y));
     layer.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.z})`;
   };
   const pose = () => {
@@ -157,7 +183,7 @@ export function bindTree(root: HTMLElement, open: (i: number) => void) {
   };
 }
 export function welcome(n: number) {
-  return `<div class="veil intro"><div class="jewel">${glyph(30)}<h2>永痕初現</h2><b>永痕碎片 ＋${n}</b><p>這些碎片可以永久強化接下來的冒險</p><small>回首頁進入永痕，長按圖示查看能力。</small><button class="primary" data-act="understood">收下</button></div></div>`;
+  return `<div class="veil intro"><div class="jewel">${glyph(48)}<h2>永痕初現</h2><b>永痕碎片 ＋${n}</b><p>這些碎片可以永久強化接下來的冒險</p><small>回首頁進入永痕，長按圖示查看能力。</small><button class="primary" data-act="understood">收下</button></div></div>`;
 }
 export function skillBar(s: Run) {
   const e = s.trace;

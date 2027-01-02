@@ -72,3 +72,7 @@
 ## 0.9.0 永痕 V2
 - 節點 ID 15～29 追加至原 nodes，圖示 30 是碎片。維持同一錢包、每局技能快照、次數及交易鎖。不得以重載重抽，贈送 XP 不可承襲。戰鬥只使用獨立快照，真正結算時才消耗戰術次數。保留所有既有美術、射程與驗收原則。
 - /hero-v2/ 是隔離的 Pages 試玩路徑，勿將測試錢包合回正式站。測試使用獨立瀏覽器 context。先跑 tools/squad-fixtures.ts，再跑 tools/squad-ui.mjs、tools/squad-migration.mjs、tools/squad-perf.mjs，保留 V1 與舊存檔回歸。參數見 docs/ACCEPTANCE.md。
+
+## 0.10.0 永痕 V3
+- 地圖節點追加 30～47，碎片圖示 48。沿用 trace.atlas、單一錢包、交易鎖與局初技能快照，禁止用戰數、存檔讀取或額外路線觸發三境獎勵。站點亂數走 pick 的獨立鍵，兩波同一 Fight、一次 finish，裝備交換和能力選擇均走 act。維持原場次、合法素材及後續每次迭代的美術和手機驗收。
+- /map-v3/ 為隔離預覽。不可將試玩存檔回寫正式入口。新增技能時同步核對 src/core/map-nodes.ts、atlas.ts、永痕圖示與存檔驗證，保留舊節點 ID 和購買順序。跑 tests/map.test.ts 與 tools/map-*.mjs，重現方式見 docs/ACCEPTANCE.md。

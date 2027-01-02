@@ -1,3 +1,4 @@
+import { owns, artifact, power, treasures } from "./atlas";
 import type { Run } from "./run";
 import { hasTeam, equipment } from "./build";
 export const lands = [
@@ -154,9 +155,25 @@ export function enemies(s: Run, side = s.voyage!.side) {
   );
   if (boss(s)) list.splice(0, 2, 19 + a);
   else if (elite(s, side)) list[0] = [12, 13, 15, 17][a] + pick(s, 22, 2);
+  if (s.trace?.atlas.mode === 6) list.push(13);
   return list;
 }
 export function service(s: Run, side: number) {
+  const base = originalService(s, side);
+  const variants =
+    base === "神秘商人"
+      ? [35, 36, 38]
+      : base === "寶藏" || base === "奇遇"
+        ? [37, 39]
+        : [];
+  const slots = variants.filter((i) => owns(s, i));
+  if (!slots.length) return base;
+  const id = slots[pick(s, 4100 + side, slots.length + 2)];
+  return id === undefined
+    ? base
+    : ["旅行商人", "交換商人", "封印寶藏", "星夜秘店", "寶箱怪"][id - 35];
+}
+export function originalService(s: Run, side: number) {
   const d = depth(s);
   if (d === 0) return side ? "寶藏" : "遺物";
   if (boss(s)) return "營地";
@@ -286,6 +303,70 @@ export function choices(s: Run): Choice[] {
       rewards[i][0] +
       (i === 4 ? " · " + (g < 0 ? "已集齊，改得 3 碎片" : equipment[g]) : ""),
   });
+  const offer = (reward: number, name: string, detail: string, price = 0) => ({
+    reward,
+    name,
+    detail: detail + (price ? " · " + price + " 金" : ""),
+    price,
+  });
+  if (type === "旅行商人")
+    return [
+      offer(100, "急救包", "全體療傷並獲得 1 爐火", 3),
+      offer(101, "碎晶袋", "獲得 2 單局碎片", 5),
+    ];
+  if (type === "交換商人")
+    return s.gear.flatMap((v, i) =>
+      v === 0 && g >= 0
+        ? [
+            offer(
+              200 + i,
+              "交出 " +
+                equipment[i].split(" · ")[0] +
+                " → " +
+                equipment[g].split(" · ")[0],
+              equipment[g].split(" · ")[1] + " · 不可取回",
+            ),
+          ]
+        : [],
+    );
+  if (type === "封印寶藏")
+    return [
+      offer(102, "買鑰匙", "取得 3 單局碎片", 6),
+      offer(
+        103,
+        "破封挑戰",
+        "本戰敵人各帶 190 盾 · 勝利另得 10 金與 2 單局碎片",
+      ),
+    ];
+  if (type === "寶箱怪")
+    return [
+      offer(
+        104,
+        "挑戰金牙",
+        "本戰追加吞盾怪 · 勝利另得 14 金" +
+          (artifact(s, 2) ? "" : "及金牙，往後每勝 +3 金"),
+      ),
+    ];
+  if (type === "星夜秘店") {
+    const out = treasures
+      .slice(0, 2)
+      .flatMap(([n, d], i) =>
+        artifact(s, i) ? [] : [offer(105 + i, n, d, 9)],
+      );
+    for (const k of [12, 15]) {
+      const id = s.deck.concat(s.discard).find((c) => forgeable(s, c, k));
+      if (id !== undefined)
+        out.push(
+          offer(
+            300 + k * 52 + id,
+            runes[k][0] + " · " + cardLabel(id),
+            runes[k][1],
+            forgeCost(s, k),
+          ),
+        );
+    }
+    return out;
+  }
   if (type === "遺物")
     return relicOffers(s).map((i) => ({
       name: relics[i][0],
@@ -329,8 +410,15 @@ export function travel(s: Run, cmd: string, x: number, y: number) {
   }
   if (cmd === "forge") {
     if (type !== "命牌工坊" || !forge(s, x, y)) return false;
-  } else if (cmd === "pass") s.note = "保留資源，繼續出發";
-  else if (cmd === "take" && type !== "命牌工坊") {
+    if (power(s, 16)) s.embers = Math.min(4, s.embers + 1);
+    if (artifact(s, 1)) s.shards++;
+  } else if (cmd === "pass") {
+    s.note = "保留資源，繼續出發";
+    if (power(s, 15)) {
+      s.gold += 2;
+      s.note += " · 金 +2";
+    }
+  } else if (cmd === "take" && type !== "命牌工坊") {
     const c = choices(s)[x];
     if (
       !Number.isInteger(x) ||
@@ -340,9 +428,22 @@ export function travel(s: Run, cmd: string, x: number, y: number) {
     )
       return false;
     if (type === "奇遇") v.visits.push(incident(s));
-    s.gold -= c.price;
     const i = c.reward;
-    if (i >= 20) v.artifacts.push(i - 20);
+    if (i < 300) s.gold -= c.price;
+    if (i >= 300) {
+      if (!forge(s, Math.floor((i - 300) / 52), (i - 300) % 52)) return false;
+    } else if (i >= 200) {
+      const g = gearOffer(s);
+      if (g < 0 || s.gear[i - 200] !== 0) return false;
+      s.gear[i - 200] = -1;
+      s.gear[g] = 0;
+    } else if (i === 100) {
+      s.party.forEach((h) => (h.hurt = false));
+      s.embers = Math.min(4, s.embers + 1);
+    } else if (i === 101 || i === 102) s.shards += i === 101 ? 2 : 3;
+    else if (i === 103 || i === 104) s.trace!.atlas.mode = i === 103 ? 5 : 6;
+    else if (i === 105 || i === 106) s.trace!.atlas.relics.push(i - 105);
+    else if (i >= 20) v.artifacts.push(i - 20);
     else {
       v.boon = i;
       s.gold += [0, 12, 0, 16, 0, 6, 0, 0, 2, 0, 0, 0, 9, 0, 0, 12][i];
@@ -366,6 +467,8 @@ export function travel(s: Run, cmd: string, x: number, y: number) {
         h.xp = Math.min(520, h.xp + gain);
       }
     }
+    if (type === "營地" && power(s, 17))
+      for (const h of s.party) h.xp = Math.min(520, h.xp + 18);
     s.note = c.name + " · " + c.detail;
   } else return false;
   v.done = true;

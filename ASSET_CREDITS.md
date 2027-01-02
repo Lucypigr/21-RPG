@@ -117,3 +117,7 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativeco
 ## 2027-01-02 · 永痕 V2
 - src/eternal-ui.ts 新增 15 個以座標逐筆定義的原創像素符號與下半部連線，沿用現有星圖底圖、按鈕與色票。src/stage.ts 復用原本逐格走路圖及人物頭像，以程序繪製撤離、代受及補位光效。src/sound.ts 新增 Web Audio 撤退及補位音效，代受沿用護盾音效。
 - 新程式沿用本專案權利範圍。既有圖集、原作者及授權見上方各條目，不另授權原圖。未新增外部資產、AI 圖片、生成服務或成本。
+
+## 2027-01-02 · 永痕 V3
+- src/eternal-ui.ts 以 16 格座標繪製 18 枚地圖符號及接線。src/roads.ts 以 24 格路徑繪製小販與旅商服色，src/stage.ts 程序繪製王影冠、毒霧與入場粒子。src/sound.ts 為本版新增 Web Audio 音效。這些程式沿用本專案權利範圍。
+- 金牙使用既有 adversaries 圖集第 13 列偽金匣，王影重用同站首領列，商店與技能選擇重用既有 view2、紋章及視窗。原始人繪圖集、來源與授權見前文與 assets/REALMS.sha256、assets/PUBLISHED.sha256。沒有引入新外部圖檔、AI 圖像或付費素材。

@@ -1,3 +1,4 @@
+import { power, artifact, draft, risks, treasures } from "./atlas";
 import { adjacent as linked } from "./squad";
 import { hasNode } from "./eternal";
 import {
@@ -83,6 +84,8 @@ type Event = {
   y: number;
 };
 export function battle(s: Run) {
+  const mode = s.trace?.atlas.mode ?? 0,
+    hard = !!s.trace?.atlas.hard && fork(s);
   const types = fork(s) ? enemies(s) : [];
   const boon = s.voyage?.boon ?? -1;
   const ids = s.slots
@@ -131,10 +134,19 @@ export function battle(s: Run) {
       st.resist = tier === 2 ? 24 : 8;
     } else if (h && relic(14) && ids.length - types.length <= 4)
       st.atk = Math.round(st.atk * 1.3);
+    if (spec >= 0) {
+      st.max = Math.round(st.max * (hard ? 1.12 : 1) * (mode === 1 ? 1.25 : 1));
+      if (mode === 1) st.atk = Math.ceil(st.atk * 1.1);
+    }
     const solo = relic(14) && ids.length - types.length <= 4;
     return {
       spec,
-      name: spec >= 0 ? beasts[spec][0] : names[k],
+      name:
+        mode === 6 && i === ids.length - 1
+          ? "金牙寶箱怪"
+          : spec >= 0
+            ? beasts[spec][0]
+            : names[k],
       skill: spec >= 0 ? beasts[spec][2] : skills[k].split(" ·")[0],
       thorns: relic(3) && suits.includes(0),
       flame: relic(4) && r === 1,
@@ -196,6 +208,24 @@ export function battle(s: Run) {
     };
   }
   const units = ids.map((id, i) => spawn(id, i));
+  const foes = units.filter((v) => v.id < 0);
+  const mage = units.some((u) => u.id > 0 && u.r === 1) && power(s, 4);
+  const guard = units.some((u) => u.id > 0 && u.r === 3) && power(s, 6);
+  for (const u of units) {
+    if (u.id < 0) {
+      if (mage) u.slow = 60;
+      if (u.spec >= 12 && power(s, 21)) u.exposed = 120;
+      if (mode === 5) u.shield = 190;
+    } else {
+      if (artifact(s, 0)) shield(u, 40);
+      if (artifact(s, 3) && u.front) u.haste = Math.max(u.haste, 100);
+      if ((u.r === 0 && power(s, 3)) || (!u.gear.length && power(s, 13)))
+        u.opening = true;
+      if (u.r === 2 && power(s, 5)) u.haste = 160;
+      if (!u.front && guard) shield(u, 70);
+      if (u.gear.length === 3 && power(s, 12)) shield(u, 90);
+    }
+  }
   const t = s.trace?.squad;
   const cover =
     t && hasNode(s, 27) && linked(s, t.ward, t.guard)
@@ -212,6 +242,16 @@ export function battle(s: Run) {
   if (reserve && hasNode(s, 28)) reserve.opening = true;
   return {
     units,
+    mode,
+    night: hard ? foes[0].id : 0,
+    chain: power(s, 0),
+    rescueShield: power(s, 1),
+    wave: (mode === 2 ? foes : mode === 4 ? foes.slice(0, 1) : []).map((u) => ({
+      ...u,
+      max: Math.ceil(u.max * (mode === 2 ? 0.55 : 0.45)),
+      slow: 0,
+      exposed: 0,
+    })),
     cover,
     reserve,
     escape: hasNode(s, 25) ? t!.flee : 0,
@@ -288,11 +328,30 @@ export function tick(b: Fight) {
     }
     const amount = Math.min(v.hp, n - absorbed);
     v.hp -= amount;
-    if (v.id > 0 && !v.hp) b.fallen = true;
+    if (!v.hp && v.id > 0) {
+      if (!b.fallen && b.rescueShield)
+        for (const a of b.units)
+          if (a.id > 0 && a.hp) {
+            shield(a, 95);
+            emit(a, a, 0, "最後援手");
+          }
+      b.fallen = true;
+    }
     v.taken += amount;
     u.dealt += amount;
     if (amount) emit(u, v, amount, "−" + amount, why, spiritOwner);
     else emit(v, v, 0, "護盾抵擋", "護盾抵擋", spiritOwner);
+    if (!v.hp && v.id === b.night) {
+      b.night = 0;
+      v.hp = Math.ceil(v.max * 0.25);
+      emit(v, v, -v.hp, "夜行復起");
+    }
+    if (!v.hp && v.id < 0 && b.chain) {
+      b.chain = false;
+      for (const a of b.units)
+        if (a.id < 0 && a.hp && combatDistance(a, v) <= 210)
+          hurt(u, a, 180, "連鎖反應");
+    }
     if (!v.hp && v.path[2] === 2 && !v.revived) {
       v.revived = true;
       v.hp = Math.ceil(0.4 * v.max);
@@ -816,6 +875,21 @@ export function tick(b: Fight) {
       if (f.hp && f.spirit)
         hurt(f, other, Math.round(f.atk * 0.42), "影僕", f.id);
     }
+  if (b.mode === 3 && b.time % 100 === 0) {
+    const source = b.units.find((u) => u.id < 0 && u.hp);
+    if (source)
+      for (const a of b.units)
+        if (a.id > 0 && a.hp) hurt(source, a, 12, "毒霧");
+  }
+  // Reuse the enemy slots so projectiles, UI and replay share stable IDs.
+  if (b.wave.length && !b.units.some((u) => u.id < 0 && u.hp)) {
+    for (const template of b.wave) {
+      const u = b.units.find((a) => a.id === template.id)!;
+      Object.assign(u, template, { hp: template.max, wait: 16 });
+      emit(u, u, 0, b.mode === 4 ? "王影降臨" : "第二波");
+    }
+    b.wave = [];
+  }
   // Resolve the vacancy after resurrection and the complete damage batch.
   if (b.reserve && b.time < 1800 && b.units.some((v) => v.id < 0 && v.hp)) {
     const out = b.units.find((v) => v.id > 0 && !v.hp && !v.replaced);
@@ -862,6 +936,10 @@ export function finish(s: Run, b: Fight) {
       e.progress += fork(s)
         ? 1 + area(s) + (boss(s) ? 3 : elite(s, s.voyage!.side) ? 1 : 0)
         : 1 + Number(s.node === 4 && s.guarded);
+      if (fork(s)) {
+        e.progress += Number(e.atlas.hard) + Number(!!e.atlas.mode);
+        if (boss(s) && power(s, 19)) e.atlas.gleam = true;
+      }
       if (s.node === 4 && s.voyage && e.skills.includes(14)) e.edit = true;
     }
   }
@@ -923,22 +1001,61 @@ export function finish(s: Run, b: Fight) {
       const v = s.voyage!,
         major = boss(s),
         danger = elite(s, v.side);
-      const gold = major ? 25 : danger ? 17 + Number(hasRelic(s, 11)) * 6 : 11;
+      const m = e?.atlas;
+      const mode = m?.mode ?? 0;
+      const gold =
+        (major ? 25 : danger ? 17 + Number(hasRelic(s, 11)) * 6 : 11) +
+        risks[mode][2] +
+        (artifact(s, 2) ? 3 : 0) +
+        (s.gold < 5 && power(s, 20) ? 5 : 0) +
+        (danger && power(s, 18) && !b.fallen ? 8 : 0);
       s.gold += gold;
       s.note = b.units.find((u) => u.id < 0)!.name + " 討伐 · 金 +" + gold;
+      if (m) {
+        if (mode) s.note += " · " + risks[mode][0];
+        if (mode === 5) {
+          s.shards += 2;
+          s.note += " · 碎片 +2";
+        }
+        const relic = mode === 6 ? 2 : mode === 4 ? 3 : -1;
+        if (relic >= 0 && !artifact(s, relic)) {
+          m.relics.push(relic);
+          s.note += " · " + treasures[Number(relic)][0];
+        }
+        m.mode = 0;
+      }
       const loot = equipmentIndex(s);
+      if (danger && loot < 0 && power(s, 14)) {
+        s.shards += 3;
+        s.note += " · 碎片 +3";
+      }
       if (loot >= 0 && (major || danger || depth(s) === 2)) {
-        s.gear[loot] = 0;
-        s.note += " · " + itemName(loot);
+        const second = s.gear.findIndex((v, i) => v < 0 && i !== loot);
+        if (danger && power(s, 2) && second >= 0 && m) {
+          m.loot = [loot, second];
+          s.note += " · 待挑裝備";
+        } else {
+          s.gear[loot] = 0;
+          s.note += " · " + itemName(loot);
+        }
       }
       if (major) s.note += " · 永久碎片 +2";
-      if (major) s.party.forEach((h) => (h.hurt = false));
+      if (major || (power(s, 7) && team.some((h) => h.r === 4)))
+        s.party.forEach((h) => (h.hurt = false));
       else if (hasRelic(s, 7)) {
         const h = s.party.find((h) => h.hurt);
         if (h) h.hurt = false;
       }
       Object.assign(v, { side: -1, done: false, boon: -1, roll: 0 });
+      const completed = area(s) + 1;
       s.phase = ++s.node === endNode ? "won" : "report";
+      if (
+        major &&
+        completed % 3 === 0 &&
+        hasNode(s, 30) &&
+        s.phase === "report"
+      )
+        draft(s);
       s.rev++;
       return true;
     }

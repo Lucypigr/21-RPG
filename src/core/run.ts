@@ -1,3 +1,4 @@
+import { power, mapAction } from "./atlas";
 import { heroAction, summonRank, tidy, canReplace } from "./squad";
 import { edit, hasNode, validateTrace, type Trace } from "./eternal";
 import {
@@ -345,6 +346,15 @@ function settle(s: Run) {
         : ok
           ? "召喚成功"
           : "未能召喚");
+  if (e && result === "bust" && power(s, 9) && e.atlas.refund !== s.node) {
+    e.atlas.refund = s.node;
+    s.gold++;
+    s.note += " · 退 1 金";
+  }
+  if (result === "shard" && power(s, 10)) {
+    const h = s.party.find((h) => h.hurt);
+    if (h) h.hurt = false;
+  }
   if (ok || pity) {
     s.fails = 0;
     s.hits++;
@@ -368,6 +378,15 @@ function settle(s: Run) {
     )
       for (const hero of s.offers) hero.spark = true;
   }
+  if (ok)
+    for (const h of s.offers) {
+      if (power(s, 8) && s.hand.length >= 4) h.xp += 35;
+      if (
+        power(s, 11) &&
+        s.hand.filter((id) => Math.floor(id / 13) === 1).length >= 2
+      )
+        h.borrow = true;
+    }
   if (near) s.note += " · 差一點 碎片 +1";
   if (cup || (result === "shard" && hasRelic(s, 6))) s.note += " · 遺物碎片 +1";
   s.note += " · 注 " + s.stake + " 金";
@@ -414,6 +433,11 @@ export function act(
     return true;
   }
   if (s.phase === "map" && e) {
+    const mapResult = mapAction(s, a, x);
+    if (mapResult !== undefined) {
+      if (mapResult) s.rev++;
+      return mapResult;
+    }
     const result = heroAction(s, a, x, y, (n) => roll(s, "trait", n));
     if (result !== undefined) {
       if (result) s.rev++;

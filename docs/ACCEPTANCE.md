@@ -674,3 +674,32 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 8 人維持約 60 FPS。WebKit 載入增加 19～43 ms，6 人 P95 多 1 ms。Chromium 結束堆積中位 6 人 3981→4388 KiB、8 人 3391→3780 KiB。WebKit 無堆積讀數。樣本不足以排除小幅退步，待 iPhone 驗證。首次腳本遇到時鐘尚未掛載，改等候後完整重測。
 
 [英雄永痕試玩](https://lucypigr.github.io/21-RPG/hero-v2/) · [程式 4757893](https://github.com/Lucypigr/21-RPG/commit/4757893)（feat/fatecards-act1） · [發布 7f7f8f9](https://github.com/Lucypigr/21-RPG/commit/7f7f8f9) · [Pages 53248177263](https://github.com/Lucypigr/21-RPG/actions/runs/53248177263) 成功。公開子目錄 55 個檔案逐一比對相符。WebKit 公開版完成單人及八人戰鬥檢查，320×568 隔離樣本通過購買、招募、重抽、改職、承襲、戰術與結算，390×844 驗證舊局單向帶入、備份及重新開啟正式站。試玩進度不回寫。正式首頁仍為 0d83b6e，main 仍為 574b060。後續文件提交不變更遊戲版本。iPhone 真機與主觀手感待驗。
+
+## 0.10.0 永痕 V3 地圖預覽 · 2027-01-02
+基準 feat/fatecards-act1 2668120，公開首頁 0d83b6e，英雄試玩 4757893。原測試 13 檔 168 項。沿用 Node 24.22.3、固定 20 Hz、Canvas 圖集、同一儲存交易及備份。Notion 技術索引與專案 ART.md 的 2D 分類相符，不更換渲染器。未找到可確認的 Notion 專案日誌頁。
+
+- npm run check、npm run build 通過。JS 597.17 kB，gzip 370.45 kB，保留 Vite 大於 500 kB 警告。npm test 14 檔 180 項通過。初次載入 mapNodes 迴圈相依已拆為資料檔，測試不支援 Array.at 已改為 slice。tools/art-check.mjs 比對 1200 姿勢、18 圖面，card-check.mjs 53 張完全相符。
+- tests/map.test.ts 核對 18 項節點的父子關係、扣費、存檔、新局、五境推進、三選／四選、50 種子重抽與保證、雙選、22 能力、實際交易、機制、上限、敗北、重複領取。部分邊界使用控制勝利或傷害的固定場景。2000 種子原商人 809，旅行 396，交換 392，星夜 403。另一站原奇遇 1004，封印 488，寶箱怪 508。
+- Chromium 390×844、WebKit 320×568。隔離 context 使用測試錢包，tools/map-ui.mjs 由長按購買開始，確認夜行，再以第三境首領戰、商人、寶箱怪及王影存檔驗證多路徑。先前交換效果塞在標題，已拆分並加入商人肖像、挑戰展開自動捲動，兩引擎重測。WebKit 長按和拖曳由滑鼠模擬，按鈕為觸控。tools/map-migration.mjs 由 V2 下注牌局及隔離錢包驗證單向遷移、首次寫入備份、購買後不改當局技能及舊站。公開版不發測試碎片。
+- 回歸 tools/eternal-ui.mjs Chromium 首次入帳、重載、匯回、長按、雙指、改牌、撿碎片、保留爆牌與取消，tools/squad-ui.mjs WebKit 轉職、詞綴、雙受體、戰術及結算。field.mjs 與 free-field.mjs 兩引擎 1/3/6/8 人布陣及射程。roads.mjs WebKit 四位遠征首領、重播、戰敗及重開。
+
+### 648 局策略對照
+
+每組六種固定打法 × 相同 12 種子，交替選路，奇數種子使用撿碎片，取可支付第一選項，包含主動挑戰寶箱怪。夜行可單開，另有選擇所有可用站點風險的組別。起始首領成長為零。數字為實際模擬，非玩家勝率預測。
+
+| 節點與難度 | 通關／72 | 無死亡通關 | 通關永痕中位 | 通關範圍 |
+|---|---:|---:|---:|---:|
+| 無 | 61 | 27 | 93 | 67～133 |
+| 地圖四根 | 59 | 26 | 93 | 73～133 |
+| 地圖全開 | 53 | 20 | 95 | 88～137 |
+| 地圖全開、夜行加挑戰 | 6 | 3 | 161.5 | 133～190 |
+| 英雄與地圖全開 | 67 | 40 | 135 | 88～137 |
+| 英雄與地圖、夜行加挑戰 | 24 | 9 | 133 | 123～190 |
+| 48 點普通 | 67 | 44 | 130 | 88～137 |
+| 48 點夜行 | 50 | 28 | 156 | 106～165 |
+| 48 點夜行加挑戰 | 25 | 8 | 133 | 123～190 |
+
+單開地圖在主動挑戰寶箱怪及自動購物下通關下降，夜行全接時反擊打法 0/12。夜行加挑戰提高進度但死亡失去 30%，不保證比只開夜行多拿。保留可選性，後續追蹤實際玩家對風險與交換價格的選擇。無限資源防線為每站一次服務、有限牌堆、退金小於最低注、能力不可重選、同場只結算一次及原錢包交易。無法防止玩家刻意覆寫整個本機資料庫。
+
+### 重現
+執行 ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12。MAPS 留空、partial、full、dark、night 分別對應無地圖、四根、全開、夜行、夜行加逐站挑戰。HEROES=all 開英雄，CARDS=1 開卡片。以 MAPS=full、未開英雄與卡片、SNAP=evidence/map-saves 另存路線場景。執行 node tools/map-ui.mjs chromium URL 或 webkit URL，網址結尾 /map-v3/，VIDEO=1 可錄影。node tools/map-migration.mjs V2網址 V3網址。由 tools/squad-fixtures.ts 產生六、八人樣本，同一主機分別掛 /hero-v2/ 與 /map-v3/，以 node tools/map-perf.mjs 主機網址 3 測量。不宣稱 iPhone 實機結果。

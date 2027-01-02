@@ -1,3 +1,4 @@
+import { modes } from "../src/core/atlas";
 import { begin, payout } from "../src/core/eternal";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { start, act, score, minimum, restore, type Run } from "../src/core/run";
@@ -41,6 +42,19 @@ for (let plan = 0; plan < 6; plan++) {
           : [],
         true,
       );
+    const maps = process.env.MAPS;
+    if (maps && s.trace) {
+      s.trace.skills.push(
+        ...(maps === "partial"
+          ? [30, 35, 40, 45]
+          : Array.from({ length: 18 }, (_, i) => 30 + i)),
+      );
+      s.trace.atlas.hard = maps === "night" || maps === "dark";
+    }
+    if (process.env.CARDS && s.trace) {
+      s.trace.skills.unshift(...Array.from({ length: 15 }, (_, i) => i));
+      s.trace.edit = true;
+    }
     const reached = new Set<number>();
     let turns = 0,
       time = 0,
@@ -51,6 +65,22 @@ for (let plan = 0; plan < 6; plan++) {
     };
     while (!["lost", "won"].includes(s.phase) && turns++ < 40) {
       if (s.phase === "report") play("next");
+      if (s.trace?.edit)
+        play(
+          "imprint",
+          1,
+          s.deck.concat(s.discard).find((i) => forgeable(s, i, 1)),
+        );
+      if (maps && s.trace) {
+        const m = s.trace.atlas;
+        if (m.loot.length) play("loot", m.loot[0]);
+        if (m.offers.length) {
+          if (seed % 2 === 0 && maps !== "partial") play("again");
+          play("boon", m.offers[0]);
+          if (m.second) play("boon", m.offers[0]);
+          console.log("DRAFT", plan, seed, s.node, m.powers.join(","));
+        }
+      }
       if (!ready(s)) {
         if (process.env.SNAP && seed <= 2 && plan === 0) {
           mkdirSync(process.env.SNAP, { recursive: true });
@@ -62,6 +92,7 @@ for (let plan = 0; plan < 6; plan++) {
         let side = boss(s) ? 0 : (s.node + seed) % 2;
         play("road", side);
         const t = service(s, side);
+        if (maps) console.log("VISIT", t);
         if (
           t === "命牌工坊" &&
           s.gold >= 8 &&
@@ -117,7 +148,10 @@ for (let plan = 0; plan < 6; plan++) {
               minimum(s) + (plan === 4 ? 0 : s.node >= 4 ? 5 : 1),
             ),
           );
-          while (s.phase === "hand") play(score(s) < 18 ? "draw" : "stand");
+          while (s.phase === "hand")
+            play(
+              s.trace?.pending ? "undoBust" : score(s) < 18 ? "draw" : "stand",
+            );
         } else break;
         if (s.phase === "offer") {
           const pick = s.offers.findIndex(
@@ -199,9 +233,13 @@ for (let plan = 0; plan < 6; plan++) {
             if (!t.guard && act(s, "cover", ward.id, a.id))
               play("lethal", ward.id);
       }
+      if (maps === "night" && !s.trace!.atlas.mode) {
+        const avail = modes(s);
+        if (avail.length) play("risk", avail[(s.node + seed) % avail.length]);
+      }
       play("go");
       if (s.phase !== "fight") continue;
-      if (seed === 1) s = restore(JSON.stringify(s));
+      if (seed === 1 || maps) s = restore(JSON.stringify(s));
       const b = battle(s);
       while (!b.end) tick(b);
       assert(finish(s, b));

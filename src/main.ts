@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { risks, modes } from "./core/atlas";
+import { mapPrize } from "./roads";
 import { summonRank, adjacent, tidy, canReplace, replace } from "./core/squad";
 import type { Division } from "./core/build";
 import {
@@ -63,6 +65,7 @@ import {
   ready,
   hasRelic,
 } from "./core/voyage";
+let night = false;
 let shortRun = false,
   rune = -1;
 
@@ -193,6 +196,13 @@ function save() {
       !storage.getItem(key + "-before-heroes")
     )
       storage.setItem(key + "-before-heroes", raw);
+    if (
+      raw &&
+      prior.trace &&
+      !prior.trace.atlas &&
+      !storage.getItem(key + "-before-map")
+    )
+      storage.setItem(key + "-before-map", raw);
     // Journal only transactions that change both records. A crash after writing
     // the run leaves an exact matching snapshot for recovery, never a new credit.
     const updated = JSON.stringify(purse);
@@ -300,7 +310,7 @@ const crest = `<svg viewBox="0 0 240 48" class="crest" aria-hidden="true"><defs>
 function home() {
   return `<article class="home">${motes()}<aside>${mute().replace(audioButton(), "")}</aside>
 <div class="logo"><div class="sigil"><i>♠</i><i>♦</i><i>♣</i></div>${crest}<h1>命牌</h1><h2>無盡征途</h2><small>FATECARDS</small></div>
-<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${view === "menu" ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : s.phase === "lost" ? "旅途終止" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") + btn("home", "返回", "back") : primary(raw ? "playMenu" : "new", "遊玩") + (purse.earned ? btn("eternal", glyph(30) + " 永痕") : "")}</footer></article>`;
+<div class="vanguard">${[2, 0, 1].map(actor).join("")}</div><footer>${view === "menu" ? '<small class="save-line">' + (s.phase === "won" ? "冒險完成" : s.phase === "lost" ? "旅途終止" : fork(s) ? marker(s) : route[s.node]) + "　·　旅伴 " + s.party.length + " 人</small>" + primary("continue", "繼續旅程") + btn("new", "新冒險") + btn("home", "返回", "back") : primary(raw ? "playMenu" : "new", "遊玩") + (purse.earned ? btn("eternal", glyph(48) + " 永痕") : "")}</footer></article>`;
 }
 const purpose = ["近戰", "遠程", "遠程", "近戰", "遠程"];
 const tier = (q: number) => `<span class="tier q${q}">${quality[q]}</span>`;
@@ -341,6 +351,7 @@ function choose() {
     title("選擇旅伴") +
     `<section class="choose origin">
   ${btn("length", shortRun ? "森林短途　·　切換五境遠征" : "五境遠征　·　切換森林短途", "length")}
+ ${!shortRun && purse.owned.includes(44) ? btn("night", night ? "✓ 夜行 · 岔路敵生命 +12%，首敵復起 25%，每勝進度 +1" : "普通 · 點此選夜行挑戰", "length") : ""}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
   ${s?.growth?.earned ? growthPanel() : ""}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.5 選擇轉職。</p></div></section>`
@@ -482,6 +493,26 @@ function table() {
  <small class="risknote">${s.fails === 3 ? "本手失敗保底普通英雄" : "爆牌失去押金 · 第四敗保底普通英雄"}<br>加注只提高品質機率 · 每手底注 +1，戰後重置</small>
  <div class="pair">${btn("back", "返回")}${primary("deal", "下注 " + wager + " 金")}</div></section>`;
 }
+function riskPanel() {
+  const m = s.trace?.atlas;
+  if (!m || !fork(s)) return "";
+  const list = modes(s);
+  if (!list.length && !m.mode && !m.hard) return "";
+  const label = (i: number) =>
+    risks[i][0] + (i ? " · 勝利另得 " + risks[i][2] + " 金" : "");
+  const note = m.hard ? "夜行 · 首敵復起 25%，全敵生命 +12% · 進度 +1" : "";
+  const body =
+    list.length && m.mode < 5
+      ? `<details class="risk"><summary>${glyph(40)} ${label(m.mode)}　▾ 挑戰</summary>${[0, ...list].map((i) => btn("risk:" + i, label(i) + "<small>" + risks[i][1] + "</small>")).join("")}</details>`
+      : m.mode
+        ? "<b>" + label(m.mode) + "</b>"
+        : "";
+  return (
+    body +
+    (m.mode ? "<small>" + risks[m.mode][1] + " · 進度 +1</small>" : "") +
+    (note ? "<small>" + note + "</small>" : "")
+  );
+}
 function map() {
   if (!ready(s)) return roads(s, rune);
   if (view === "wager") return table();
@@ -503,7 +534,7 @@ function map() {
     : `<p role="status" class="notice ${s.note.includes("爆牌") ? "warn" : ""}">${full ? "名額已滿，請先承襲 · " + s.note : s.note}</p>
  <div class="pair">${btn("wager", "下注 " + minimum(s) + " 金起", "deal", s.gold < minimum(s) || full)}${btn("team", icon(4) + "編隊養成")}</div>
  ${s.shards >= 3 ? btn("redeem", "兌換普通英雄 · 3 碎片", "", full) : ""}
- <div class="${n >= 3 ? "pair" : "marchbtn"}">${fork(s) ? btn("routeMap", icon(8) + "路線遺物") : n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", fork(s) && boss(s) ? "挑戰首領" : n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
+ ${riskPanel()}<div class="${n >= 3 ? "pair" : "marchbtn"}">${fork(s) ? btn("routeMap", icon(8) + "路線遺物") : n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", fork(s) && boss(s) ? "挑戰首領" : n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
   return `<section class="dock">${moving ? "" : journey()}<div class="travellers"><div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
  ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
@@ -1263,7 +1294,7 @@ function powers(h: Hero) {
     ${path.map((v, i) => '<p class="learned">' + branches[i][v - 1] + "</p>").join("")}
     ${path[1] ? "<p>技能強化 · 技能直接傷害與治療提高 10%</p>" : ""}
     ${h.borrow ? "<p>借光 · 下次參戰獲得 35 點護盾</p>" : ""}
-    ${s.trace?.enabled ? btn("carrier:" + h.id, (s.trace.carrier === h.id ? "取消" : "啟用") + "撿碎片 · 攻擊 −15%", "", s.phase !== "map") + "<small>指定一人，出戰造成傷害後結算加成 20%，不疊加。" + (s.trace.worked ? "本局已生效" : "") + "</small>" : ""}
+    ${s.trace?.enabled ? btn("carrier:" + h.id, (s.trace.carrier === h.id ? "取消" : "啟用") + "撿碎片 · 攻擊 −15%", "", s.phase !== "map") + "<small>指定一人，出戰造成傷害後能力收益 +20 個百分點，合計上限 20%。" + (s.trace.worked ? "本局已生效" : "") + "</small>" : ""}
     ${training(h)}
     ${btn("bag", showGear ? "收合背包" : "比較裝備 · " + s.gear.filter((x) => x >= 0).length + " 件")}` +
     (showGear
@@ -1415,7 +1446,7 @@ function report() {
         "</div>"
   }</div><section>
 ${trial ? rule("試玩結算　·　未存檔") + "<small>" + trialStats + "</small>" : rule(s.note) + "<small>召喚 " + s.hits + " / " + s.draws + "　·　承襲 " + s.fed + " 次</small>"}
-${s.trace?.receipt ? `<div class="income"><b>${glyph(30)} 永痕碎片 ＋${s.trace.receipt[3]}</b><small>進度 +${s.trace.receipt[0]}　無死亡 +${s.trace.receipt[1]}　撿碎片 +${s.trace.receipt[2]}${s.trace.worked ? " (#" + s.trace.worked + ")" : ""}</small></div>` : ""}
+${s.trace?.receipt ? `<div class="income"><b>${glyph(48)} 永痕碎片 ＋${s.trace.receipt[3]}</b><small>進度 +${s.trace.receipt[0]}　無死亡 +${s.trace.receipt[1]}　能力收益 +${s.trace.receipt[2]}${s.trace.worked ? " (#" + s.trace.worked + ")" : ""}</small></div>` : ""}
 ${actions ? "<small class=orders>" + actions + "</small>" : ""}
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${team
     .map(
@@ -1506,6 +1537,15 @@ function render() {
       sound("tap");
       render();
     });
+    return;
+  }
+  if (
+    view === "play" &&
+    s?.phase === "map" &&
+    s.trace &&
+    (s.trace.atlas.offers.length || s.trace.atlas.loot.length)
+  ) {
+    main.innerHTML = mapPrize(s);
     return;
   }
   if (view === "play" && s?.phase === "map" && s.trace?.edit) {
@@ -1645,6 +1685,11 @@ function render() {
           "beforeend",
           '<div class="trickRail">' + skillBar(s) + "</div>",
         );
+    const risk = main.querySelector<HTMLDetailsElement>(".risk");
+    if (risk)
+      risk.ontoggle = () => {
+        if (risk.open) risk.scrollIntoView({ block: "nearest" });
+      };
     const viewport = main.querySelector(".fieldView");
     if (viewport) fitField.observe(viewport);
     if (!panel) mountStrips();
@@ -1985,10 +2030,14 @@ main.onclick = async (e) => {
     case "rune":
       rune = x;
       break;
+    case "night":
+      night = !night;
+      break;
     case "length":
       shortRun = !shortRun;
       break;
     case "new":
+      night = false;
       shortRun = false;
       rune = -1;
       moving = false;
@@ -2090,6 +2139,7 @@ main.onclick = async (e) => {
             purse.seed = s.seed;
           }
           s.trace = begin(id, purse.owned, !!purse.earned);
+          s.trace.atlas.hard = night && !shortRun && hasNode(s, 44);
           operation = 4;
           cardPick = -1;
           selected = 1;

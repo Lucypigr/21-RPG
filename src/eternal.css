@@ -69,11 +69,11 @@
 .branches {
   position: absolute;
   width: 360px;
-  height: 906px;
+  height: 1560px;
   left: 50%;
   top: 50%;
   margin: -453px -180px;
-  transform-origin: center;
+  transform-origin: 180px 453px;
   will-change: transform;
 }
 .thread {
@@ -384,4 +384,106 @@ main .inherit .orders button {
   font-size: 13px;
   white-space: normal;
   line-height: 1.35;
+}
+.mapGift {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#071023ac, #0a0b19ed),
+    url(/art/view2.png) center/cover;
+  display: flex;
+  overflow: auto;
+  padding: 20px 14px;
+}
+.mapGift section {
+  margin: auto;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+.mapGift h2 {
+  margin: 8px 0;
+  color: #ffe197;
+}
+.mapGift p,
+.mapGift small,
+.risk small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d8e5fb;
+  margin: 4px 0 9px;
+  display: block;
+}
+.mapGift button,
+.caravan {
+  width: 100%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 16px;
+  margin: 7px 0;
+}
+.mapGift button small {
+  margin: 2px 0 0;
+}
+.mapGift button b,
+.risk summary {
+  color: #ffdf93;
+}
+.mapGift svg,
+.caravan svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 0 6px #62f6ff88);
+}
+.mapGift button:nth-child(even) svg {
+  color: #ffcc75;
+}
+.caravan {
+  background: linear-gradient(90deg, #3f306baa, #17223633);
+  color: #ffe1a6;
+  font-size: 14px;
+}
+.risk summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 7px;
+  background: #201a32;
+  border-block: 1px solid #84613a;
+}
+.risk button {
+  width: 100%;
+  display: block;
+  margin-top: 4px;
+}
+.risk small {
+  margin: 2px;
+}
+@keyframes constellation {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .mapGift button,
+  html:not(.still) .caravan {
+    animation: constellation 0.22s ease-out both;
+  }
+}
+.caravan .vendor {
+  width: 56px;
+  height: 56px;
+  filter: none;
+}
+.mapGift header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.mapGift header small {
+  margin: 0;
 }

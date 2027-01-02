@@ -171,8 +171,11 @@ try {
   await p.evaluate(
     (save) =>
       localStorage.setItem(
-        (location.pathname.includes("/hero-v2/") ? "hero-v2:" : "") +
-          "fatecards-act1-v1",
+        (location.pathname.includes("/map-v3/")
+          ? "map-v3:"
+          : location.pathname.includes("/hero-v2/")
+            ? "hero-v2:"
+            : "") + "fatecards-act1-v1",
         save,
       ),
     readFileSync("tests/saves/goal2-eight.json", "utf8"),
@@ -186,8 +189,11 @@ try {
     () =>
       JSON.parse(
         localStorage.getItem(
-          (location.pathname.includes("/hero-v2/") ? "hero-v2:" : "") +
-            "fatecards-act1-v1",
+          (location.pathname.includes("/map-v3/")
+            ? "map-v3:"
+            : location.pathname.includes("/hero-v2/")
+              ? "hero-v2:"
+              : "") + "fatecards-act1-v1",
         ),
       ).guarded,
   );

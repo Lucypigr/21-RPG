@@ -298,6 +298,22 @@ export function stage(
           (opener.u.r === 2 ? "　·　先手射擊" : "　·　遠程施法");
     }
     for (const e of b.events) {
+      if (["夜行復起", "第二波", "王影降臨", "最後援手"].includes(e.label)) {
+        const a = ids.get(e.who)!;
+        a.death = -1;
+        a.joined = now;
+        if (status.textContent !== e.label)
+          sound(
+            e.label === "最後援手"
+              ? "shield"
+              : e.label === "王影降臨"
+                ? "echo"
+                : "reinforce",
+          );
+        status.textContent = e.label;
+        orderUntil = now + 1100 * speed;
+        continue;
+      }
       if (e.label === "補位") {
         const out = ids.get(e.to)!,
           unit = b.units.find((v) => v.id === e.who)!;
@@ -640,6 +656,19 @@ export function stage(
         g.stroke();
         g.restore();
       }
+      if (b.mode === 3 && !walking() && !reduce) {
+        g.save();
+        g.fillStyle = "#b5ef84";
+        g.globalAlpha = 0.15 + (0.32 * (b.time % 100)) / 100;
+        for (let i = 0; i < 28; i++)
+          g.fillRect(
+            (i * 83 + now * 0.025) % 480,
+            570 - ((i * 13 + now * 0.045) % 155),
+            4 + (i % 4),
+            4,
+          );
+        g.restore();
+      }
       order.sort((a, c) => a.py - c.py);
       for (const a of order)
         if (a.u.hp) {
@@ -669,6 +698,23 @@ export function stage(
         }
       for (const a of order) {
         model(a);
+        if (a.u.hp && a.u.spec >= 19 && b.mode === 4 && !b.wave.length) {
+          g.save();
+          g.translate(a.px, a.py - 83);
+          g.fillStyle = "#431d64";
+          g.fillRect(-14, -7, 28, 9);
+          g.fillStyle = "#e799ff";
+          for (let i = -2; i <= 2; i++) {
+            const h = i % 2 ? 5 : 11;
+            g.fillRect(i * 5 - 2, -h, 5, h);
+          }
+          g.fillStyle = "#fff5aa";
+          g.fillRect(-2, -9, 4, 5);
+          if (!reduce)
+            for (let i = 0; i < 7; i++)
+              g.fillRect(i * 7 - 21, -(now * 0.045 + i * 13) % 26, 2, 2);
+          g.restore();
+        }
         const age = now - Math.max(a.joined, a.covered);
         if (age < 620 && a.u.hp) {
           const guard = a.covered > a.joined;

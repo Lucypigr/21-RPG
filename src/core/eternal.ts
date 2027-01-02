@@ -1,3 +1,5 @@
+import { mapNodes } from "./map-nodes";
+import { atlasState, validAtlas } from "./atlas";
 import type { Run } from "./run";
 import { change, forgeable } from "./voyage";
 
@@ -42,6 +44,7 @@ export const nodes = [
   ],
   ["剛上場就打", "補位英雄第一次攻擊直接施技，不增加攻擊次數。", 100, 26],
   ["救命要緊", "可設定僅在直接單體傷害致命時才代受。", 100, 27],
+  ...mapNodes,
 ] as const;
 export type Wallet = {
   version: 1;
@@ -111,6 +114,7 @@ export function begin(id: string, skills: number[], enabled: boolean) {
     id,
     skills: [...skills],
     squad: squadState(),
+    atlas: atlasState(),
     enabled,
     round: 0,
     progress: 0,
@@ -135,7 +139,21 @@ export function payout(e: Trace) {
   const base = 10 + e.progress;
   const path = Math.round(base * 0.5),
     safe = Math.round(base * (e.died ? 0.5 : 0.8)) - path;
-  const bonus = e.worked ? Math.floor(base * 0.2) : 0;
+  const permanent = e.skills.includes(47)
+    ? 15
+    : e.skills.includes(46)
+      ? 10
+      : e.skills.includes(45)
+        ? 5
+        : 0;
+  const bonus = Math.floor(
+    (base *
+      Math.min(
+        20,
+        permanent + (e.worked ? 20 : 0) + (e.atlas?.gleam ? 5 : 0),
+      )) /
+      100,
+  );
   return [path, safe, bonus, path + safe + bonus];
 }
 export function claim(w: Wallet, s: Run) {
@@ -213,6 +231,9 @@ export function validateTrace(s: Run) {
   )
     return false;
   const w = { ...emptyWallet(), earned: 5000 };
+  if (e.atlas === undefined && !e.skills.some((i) => i >= 30))
+    e.atlas = atlasState();
+  if (!validAtlas(s)) return false;
   e.squad ??= squadState();
   const t = e.squad;
   if (

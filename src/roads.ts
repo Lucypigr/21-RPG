@@ -1,3 +1,6 @@
+import { treasures, powers, owns, power } from "./core/atlas";
+import { glyph } from "./eternal-ui";
+import { equipment } from "./core/build";
 import { names, opponents, type Run } from "./core/run";
 import { hasTeam } from "./core/build";
 import {
@@ -85,6 +88,8 @@ export function roadMap(s: Run) {
   return `<div class="chronicle">${lands.map((l, i) => `<div class="landmark ${i === area(s) ? "here" : ""}" style="background-image:url(./art/${i ? "view" + i : "causeway"}.png)"><b>${l}</b><small>${i < area(s) ? "已通過" : i === area(s) ? marker(s) : "未抵達"}</small></div>`).join("")}
  <p>旅途紀錄　${v.history.map((x, i) => (i % steps === 0 ? " │ " : "") + (i % steps === steps - 1 ? "冠" : x ? "◆" : "◇")).join("")}　◇ 穩健　◆ 險路</p>
  <h3>遺物 · ${v.artifacts.length}</h3>${v.artifacts.map(relic).join("") || "通過鹿王後可選第一件遺物"}
+ ${s.trace?.atlas.relics.map((i) => "<p>" + treasures[i].join(" · ") + "</p>").join("") ?? ""}
+ ${s.trace?.atlas.powers.map((i) => "<p>" + powers[i].join(" · ") + "</p>").join("") ?? ""}
  <h3>牌組 · ${s.deck.length + s.discard.length} 張</h3><p>${Array.from({ length: 13 }, (_, i) => cardLabel(i).slice(1) + "×" + s.deck.concat(s.discard).filter((id) => id % 13 === i).length).join("　")}</p>
  ${v.edits.map(([, k, id]) => runes[k][0] + " " + cardLabel(id)).join(" · ")}
  ${codex()}</div>`;
@@ -136,7 +141,43 @@ export function roads(s: Run, op: number) {
     );
   }
   const type = service(s, side);
-  const pass = button("pass", "繼續前進", "不花費，放棄這次機會");
+  const pass = button(
+    "pass",
+    "繼續前進",
+    power(s, 15) ? "放棄服務 · 得 2 金" : "不花費，放棄這次機會",
+  );
+  const special = [
+    "旅行商人",
+    "交換商人",
+    "封印寶藏",
+    "星夜秘店",
+    "寶箱怪",
+  ].indexOf(type);
+  if (special >= 0) {
+    const stock = choices(s);
+    const art =
+      special === 4
+        ? monster(13)
+        : special === 2
+          ? glyph(37)
+          : merchant(special);
+    return head(
+      type,
+      `<div class="caravan">${art}<span>${["遠路辛苦了，補給帶著走。", "只收未穿戴的裝備。", "選擇代價，或帶著封印迎戰。", "星光散盡前，限選一件。", "箱裡有動靜，金牙會吞盾。"][special]}</span></div>` +
+        (stock
+          .map((c, i) =>
+            button(
+              "take:" + i,
+              c.name,
+              c.detail,
+              glyph(35 + special),
+              s.gold < c.price,
+            ),
+          )
+          .join("") || "<small>沒有可交換的裝備。</small>") +
+        pass,
+    );
+  }
   if (type === "命牌工坊") {
     if (op < 0)
       return head(
@@ -197,4 +238,31 @@ export function roads(s: Run, op: number) {
         : "") +
       pass,
   );
+}
+
+// Small portraits drawn on a 24px grid. Cloak and trade badge identify each shop.
+function merchant(kind: number) {
+  const [trim, cloth, light] =
+    kind === 0
+      ? ["#ffdf86", "#98492a", "#e98e45"]
+      : kind === 1
+        ? ["#8dfedc", "#206070", "#4ab493"]
+        : ["#fac8ff", "#633688", "#ae6be4"];
+  return `<svg class="vendor" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+ <path fill="#100f22" d="M4 19h2v-4H4v-4H2V8h3V5h3V3h4V1h7v3h-3v2h2v2h3v3h-2v5h-2v2h3v2h2v4H2v-3h2z"/>
+ <path fill="${cloth}" d="M6 8h2V6h2V4h3V2h5v1h-3v3h2v2h2v2H6zM5 11h2v4h2v2h6v-2h2v-4h1v5h-2v2h3v2h2v3H3v-2h2v-2h3v-2H6v-2H5z"/>
+ <path fill="${light}" d="M8 8V6h2V4h3V3h2v1h-2v2h-2v2zM4 21h2v-2h3v2H7v2H4zM15 19h3v2h2v2h-3v-2h-2z"/>
+ <path fill="${trim}" d="M3 9h17v1H3zM7 7h10v1H7zM8 17h2v1h4v-1h2v2h-2v1h-4v-1H8zM11 20h2v3h-2z"/>
+ <path fill="#ffe899" d="M8 12h2v2H8zM14 12h2v2h-2z"/>
+ <path fill="#fffada" d="M13 6h1V4h1v2h1v1h-1v1h-1V7h-1z"/>
+ </svg>`;
+}
+export function mapPrize(s: Run) {
+  const m = s.trace!.atlas;
+  const loot = !!m.loot.length;
+  return `<div class="mapGift"><section><header>${glyph(loot ? 37 : 34)}<small>${loot ? "精英戰利品" : "第三境 · 永凍山脈"}</small></header>
+ <h2>${loot ? "挑件好的" : m.second ? "再帶走一項？" : "選擇旅途能力"}</h2>
+ <p>${loot ? "選一件收進背包" : m.second ? "兩個都想要 · 本局限一次" : "保留至本局結束 · 可從路線遺物查看"}</p>
+ ${loot ? m.loot.map((i) => button("loot:" + i, equipment[i].split(" · ")[0], equipment[i].split(" · ")[1], stamp(i))).join("") : m.offers.map((i) => button("boon:" + i, powers[i][0], powers[i][1], glyph([40, 27, 37, 15, 17, 25, 29, 26, 9, 6, 7, 10, 18, 28, 36, 35, 38, 20, 42, 47, 45, 43][i]))).join("")}
+ ${m.second ? button("enough", "只帶一項", "繼續前進") : !loot && !m.rerolled && owns(s, 32) ? button("again", "不喜歡！", "重新抽取整批 · 本局限一次", glyph(32)) : ""}</section></div>`;
 }
