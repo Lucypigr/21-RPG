@@ -672,3 +672,5 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 | WebKit 8 | 61.71→61.75 | 17→17 | 172→152 | 144→187 |
 
 8 人維持約 60 FPS。WebKit 載入增加 19～43 ms，6 人 P95 多 1 ms。Chromium 結束堆積中位 6 人 3981→4388 KiB、8 人 3391→3780 KiB。WebKit 無堆積讀數。樣本不足以排除小幅退步，待 iPhone 驗證。首次腳本遇到時鐘尚未掛載，改等候後完整重測。
+
+[英雄永痕試玩](https://lucypigr.github.io/21-RPG/hero-v2/) · [程式 4757893](https://github.com/Lucypigr/21-RPG/commit/4757893)（feat/fatecards-act1） · [發布 7f7f8f9](https://github.com/Lucypigr/21-RPG/commit/7f7f8f9) · [Pages 53248177263](https://github.com/Lucypigr/21-RPG/actions/runs/53248177263) 成功。公開子目錄 55 個檔案逐一比對相符。WebKit 公開版完成單人及八人戰鬥檢查，320×568 隔離樣本通過購買、招募、重抽、改職、承襲、戰術與結算，390×844 驗證舊局單向帶入、備份及重新開啟正式站。試玩進度不回寫。正式首頁仍為 0d83b6e，main 仍為 574b060。後續文件提交不變更遊戲版本。iPhone 真機與主觀手感待驗。
