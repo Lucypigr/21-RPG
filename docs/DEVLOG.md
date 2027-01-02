@@ -228,3 +228,12 @@ Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對
 - 變更集中 src/pixel.ts、pixel.css、main.ts、roads.ts、eternal-ui.ts、settings.ts 及 trial.ts。職業、攻擊、費用和存檔格式不變。獨立 /pixel-ui/ 使用 pixel-ui: 前綴，不讀寫其他入口進度。?trial=masters 是八人二轉展示，不存檔。
 - 15 套 200 項規則測試、手機寬度 320/390/430、裝備欄位、圈內外驗證、四品質召喚、承襲養成、遠征首領、永痕、改牌、重播及結算的分段證據見 docs/ACCEPTANCE.md。新增 tools/pixel-ui.mjs、pixel-perf.mjs。無新付費或生成圖片。
 - 尚待實機 Safari 效能、安全區、使用者美術與手感確認。Notion 以「命牌」、「21-RPG」、「Fatecards」搜尋，沒有辨識出專案日誌，另附增量文字。
+
+WebKit 八人獨立測試 基準，八次平均 40.5 FPS，平均 P95 53.6 ms。
+WebKit 八人獨立測試 候選，八次平均 37.8 FPS，平均 P95 59.8 ms。
+
+兩輪合併，各八場的 Linux WebKit 未穩定達到 60 FPS。基準每場 26.8～51 FPS，候選 29.2～46.8 FPS，候選均值偏低。Chromium 八人複測 58.4 → 59.2 FPS，P95 16.8 → 16.7 ms。個別頻率受雲端排程影響，無法據此排除 WebKit 退步，尚待實機複驗。
+
+[試玩](https://lucypigr.github.io/21-RPG/pixel-ui/) · [八人二轉](https://lucypigr.github.io/21-RPG/pixel-ui/?trial=masters) · [程式 0af11a2](https://github.com/Lucypigr/21-RPG/commit/0af11a2dbb00711a9aadc23ed3f5c47807c171a1) · [Pages 03116e0](https://github.com/Lucypigr/21-RPG/commit/03116e0947d3abb635810e8d010bbab706f1f4b9) · [部署紀錄](https://github.com/Lucypigr/21-RPG/actions/runs/53337111201)
+
+公開預覽 146 份檔案逐一比對相符，包含 version.txt。Linux WebKit 公開入口確認資源、圖鑑、下注、養成、讀檔、二轉、八人戰鬥與結算。main 維持 574b060，原入口及其他試玩網址未變更。本次回填僅更新驗收與交接。

@@ -781,3 +781,12 @@ WebKit 八人獨立測試 基準，四次平均 41.3 FPS，平均 P95 52.0 ms。
 WebKit 八人獨立測試 候選，四次平均 36.0 FPS，平均 P95 61.2 ms。
 
 首次獨立量測候選慢於基準，尚未滿足 WebKit 60 FPS 目標。保留原始讀數與追加交替量測，需實機觀察。多瀏覽器並行時 tests/run.test.ts 的 full runs at two gold budgets 曾耗時 31.447 秒超過 30 秒，當輪 199/200。等待其他測試結束，以 npm test -- --maxWorkers=2 --minWorkers=1 重跑全套，該項耗時 17.898 秒，200/200 通過，無更動斷言、樣本或時限。版本只發布到隔離試玩入口。最終版三個寬度、站點與召喚重測皆通過。
+
+WebKit 八人獨立測試 基準，八次平均 40.5 FPS，平均 P95 53.6 ms。
+WebKit 八人獨立測試 候選，八次平均 37.8 FPS，平均 P95 59.8 ms。
+
+兩輪合併，各八場的 Linux WebKit 未穩定達到 60 FPS。基準每場 26.8～51 FPS，候選 29.2～46.8 FPS，候選均值偏低。Chromium 八人複測 58.4 → 59.2 FPS，P95 16.8 → 16.7 ms。個別頻率受雲端排程影響，無法據此排除 WebKit 退步，尚待實機複驗。
+
+[試玩](https://lucypigr.github.io/21-RPG/pixel-ui/) · [八人二轉](https://lucypigr.github.io/21-RPG/pixel-ui/?trial=masters) · [程式 0af11a2](https://github.com/Lucypigr/21-RPG/commit/0af11a2dbb00711a9aadc23ed3f5c47807c171a1) · [Pages 03116e0](https://github.com/Lucypigr/21-RPG/commit/03116e0947d3abb635810e8d010bbab706f1f4b9) · [部署紀錄](https://github.com/Lucypigr/21-RPG/actions/runs/53337111201)
+
+公開預覽 146 份檔案逐一比對相符，包含 version.txt。Linux WebKit 公開入口確認資源、圖鑑、下注、養成、讀檔、二轉、八人戰鬥與結算。main 維持 574b060，原入口及其他試玩網址未變更。本次回填僅更新驗收與交接。
