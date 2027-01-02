@@ -219,3 +219,6 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 從 feat/fatecards-act1 2668120 與 V2 4757893 接續。入口首頁永痕往上滑過英雄節點，長按地圖符號。解鎖後新冒險套用。第三境首領勝利後選能力，路線遺物可回顧。選旅伴可切夜行，五境岔路備戰可展開挑戰，事件挑戰占用當站選項。
 src/core/map-nodes.ts 定義費用及前置，atlas.ts 管理技能、抽選及檢核，voyage.ts 站點與交易，run.ts 牌局，battle.ts 波次及真實戰果，eternal.ts 結算。src/roads.ts、eternal-ui.ts、main.ts、stage.ts、sound.ts 負責介面、動畫及聲音。保留舊 ID；未建傳奇池內容。
 /map-v3/ 第一次開啟使用同瀏覽器的 V2 錢包及冒險；無 V2 錢包時由正式站帶入。只初始化一次，未完成交易會中止複製。map-v3: 前綴隔離，舊 trace 首次寫入有 -before-map 備份。不可把試玩資料合回正式站。測試與限制見 docs/ACCEPTANCE.md。保留原站，後續由使用者確認手感、iPhone 效能及正式推廣決定。
+
+[試玩站](https://lucypigr.github.io/21-RPG/map-v3/) · [程式 b745c15](https://github.com/Lucypigr/21-RPG/commit/b745c15741b912846b0405c4ba71930a6b467bf5)（feat/fatecards-act1） · [發布 647f211](https://github.com/Lucypigr/21-RPG/commit/647f211) · [Actions 53250562276](https://github.com/Lucypigr/21-RPG/actions/runs/53250562276) 成功。55 個檔案一致，公開 WebKit 驗證存檔隔離、購買、重抽、雙選、五種遭遇、雙波、毒霧、強襲與王影。正式站 0d83b6e、英雄試玩 4757893、main 574b060 保留。後續驗收工具及文件未改動部署。
+Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 三輪中位 16.7→16.7 ms、WebKit 七輪 20→19 ms。六人 WebKit 載入多 44 ms、P95 多 1 ms，真機待驗。初次 Chromium 八人開戰波動，追加 12 組輸入後中位數兩版均約 40 ms。詳見 docs/ACCEPTANCE.md。

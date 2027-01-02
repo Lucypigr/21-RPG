@@ -703,3 +703,21 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 
 ### 重現
 執行 ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12。MAPS 留空、partial、full、dark、night 分別對應無地圖、四根、全開、夜行、夜行加逐站挑戰。HEROES=all 開英雄，CARDS=1 開卡片。以 MAPS=full、未開英雄與卡片、SNAP=evidence/map-saves 另存路線場景。執行 node tools/map-ui.mjs chromium URL 或 webkit URL，網址結尾 /map-v3/，VIDEO=1 可錄影。node tools/map-migration.mjs V2網址 V3網址。由 tools/squad-fixtures.ts 產生六、八人樣本，同一主機分別掛 /hero-v2/ 與 /map-v3/，以 node tools/map-perf.mjs 主機網址 3 測量。不宣稱 iPhone 實機結果。
+
+### 公開試玩核對
+[試玩站](https://lucypigr.github.io/21-RPG/map-v3/) 程式 b745c15741b912846b0405c4ba71930a6b467bf5，gh-pages 647f211，Pages 53250562276 成功。發布進行中曾查到 404，完成後 55 個檔案逐一比對相符。正式站及英雄站版本仍為 0d83b6e 與 4757893。WebKit 公開驗證圖集解碼、單人及八人、V2 遷移、長按購買、夜行、第三境能力、重抽與雙選間重載、五種遭遇、金牙及王影實戰。
+另執行 RISKS=1 VIDEO=1 node tools/map-ui.mjs webkit https://lucypigr.github.io/21-RPG/map-v3/，再執行 node_modules/.bin/vite-node tools/map-replay.ts evidence/risk-webkit-live。320×568 操作雙波 687 tick、毒霧 436 tick、強襲 706 tick。毒霧實際命中 tick 100、200、300、400。三場各只推進一站，重開與重新執行整場後的狀態均和公開版戰後存檔相符。測試工具與文件的後續提交不改發行內容。
+
+### 同場 V2 → V3 效能與相容性
+另跑 tools/quest.mjs Chromium 390×844，從選旅伴、召喚、承襲、升階至命運裁決者，既有 33 站通關。無錄影效能量測在所有遊戲回歸程序結束後進行，本機靜態伺服器同源交替讀取公開英雄版與地圖版，390×844 觸控視窗、相同六／八人對六敵、相同 V2 戰術及種子、一般戰鬥。開始 1 秒後取 180 次 rAF 間隔，每組三次中位數。FPS 為瀏覽器回呼率。P95、點擊至戰場掛載後首個 rAF、導航 loadEventEnd 單位皆 ms。這個輸入指標不代表螢幕實際顯示時間。
+
+| 瀏覽器／人數 | FPS | P95 | 開戰 | 載入 |
+|---|---|---|---|---|
+| Chromium 6 | 57.76→58.07 | 16.8→16.7 | 40.8→34.8 | 128.3→97.9 |
+| Chromium 8 | 60→59.67 | 16.7→16.7 | 41.1→89.7 | 90→95.2 |
+| WebKit 6 | 60.59→60.18 | 18→19 | 171→127 | 161→205 |
+| WebKit 8 | 60.87→59.39 | 19→21 | 163→131 | 170→163 |
+
+Canvas 緩衝估計均為 450000 bytes。Chromium JS heap 結束中位數六人 4474→4485 KiB，八人 3776→3884 KiB。未量 WebKit heap、GPU、真機耗電或 Safari 記憶體。Chromium 首輪開戰 39、89.7、93.6 ms 有離散現象，另跑 INPUT_ONLY=1 node tools/map-perf.mjs http://127.0.0.1:4493/ 12。每引擎 12 對八人場，開戰中位數 Chromium 39.95→39.85 ms、WebKit 161→160 ms，同組載入 91.1→87.85、159.5→161.5 ms。未穩定重現原差距，未排除偶發尖峰。前述三次量測及追加記錄分別保留。
+
+為核對 WebKit 首輪差距，另跑 ENGINE=webkit node tools/map-perf.mjs http://127.0.0.1:4493/ 4。合併全七輪，六人 60.59→61.04 FPS、P95 18→19 ms、開戰 154→150 ms、載入 161→205 ms；八人 60.81→60.93 FPS、P95 20→19 ms、開戰 163→139 ms、載入 170→170 ms。八人未見持續幀率退步，六人 WebKit 載入多 44 ms、P95 多 1 ms，不能排除輕微退步。WebKit 模擬非 iPhone，真機載入、電量、手感、主觀美術待驗。無錄影量測與試玩錄影分開。

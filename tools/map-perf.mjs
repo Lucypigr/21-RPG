@@ -4,11 +4,13 @@ import { chromium, webkit } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const [host = "http://127.0.0.1:4493/", cycles = "3"] = process.argv.slice(2);
+const inputOnly = !!process.env.INPUT_ONLY;
 for (const engine of [chromium, webkit]) {
+  if (process.env.ENGINE && process.env.ENGINE !== engine.name()) continue;
   const browser = await engine.launch();
   try {
     for (let j = 0; j < Number(cycles); j++)
-      for (const size of [6, 8])
+      for (const size of inputOnly ? [8] : [6, 8])
         for (const path of j % 2
           ? ["map-v3", "hero-v2"]
           : ["hero-v2", "map-v3"]) {
@@ -71,8 +73,14 @@ for (const engine of [chromium, webkit]) {
               () => (window.t = performance.now()),
               { once: true, capture: true },
             );
+            document.addEventListener(
+              "click",
+              () => (window.clickTime = performance.now() - window.t),
+              { once: true, capture: true },
+            );
             new MutationObserver((_, o) => {
               if (document.querySelector(".battle")) {
+                window.mount = performance.now() - window.t;
                 o.disconnect();
                 requestAnimationFrame(
                   () => (window.delay = performance.now() - window.t),
@@ -81,6 +89,21 @@ for (const engine of [chromium, webkit]) {
             }).observe(document.body, { childList: true, subtree: true });
           });
           await tap("go");
+          if (inputOnly) {
+            await p.waitForFunction(() => window.delay > 0);
+            const result = await p.evaluate(() => ({
+              click: window.clickTime,
+              mount: window.mount,
+              input: window.delay,
+              load: performance.getEntriesByType("navigation")[0].loadEventEnd,
+            }));
+            assert.deepEqual(errors, []);
+            console.log(
+              JSON.stringify({ engine: engine.name(), size, path, ...result }),
+            );
+            await p.close();
+            continue;
+          }
           await p.waitForFunction(
             () =>
               parseFloat(document.querySelector("#clock")?.textContent) >= 1,
