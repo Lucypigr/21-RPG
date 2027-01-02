@@ -107,7 +107,8 @@ try {
     /data:image\/png/,
   );
   await tap("book");
-  assert.equal(await p.locator(".pages .wanderer").count(), 20);
+  assert.equal(await p.locator(".pages > div > .wanderer").count(), 20);
+  assert.equal(await p.locator(".pages .veteran").count(), 30);
   await tap("team");
   await tap("back");
   await tap("go");
@@ -171,11 +172,13 @@ try {
   await p.evaluate(
     (save) =>
       localStorage.setItem(
-        (location.pathname.includes("/map-v3/")
-          ? "map-v3:"
-          : location.pathname.includes("/hero-v2/")
-            ? "hero-v2:"
-            : "") + "fatecards-act1-v1",
+        (location.pathname.includes("/classes-50/")
+          ? "classes-50:"
+          : location.pathname.includes("/map-v3/")
+            ? "map-v3:"
+            : location.pathname.includes("/hero-v2/")
+              ? "hero-v2:"
+              : "") + "fatecards-act1-v1",
         save,
       ),
     readFileSync("tests/saves/goal2-eight.json", "utf8"),
@@ -189,11 +192,13 @@ try {
     () =>
       JSON.parse(
         localStorage.getItem(
-          (location.pathname.includes("/map-v3/")
-            ? "map-v3:"
-            : location.pathname.includes("/hero-v2/")
-              ? "hero-v2:"
-              : "") + "fatecards-act1-v1",
+          (location.pathname.includes("/classes-50/")
+            ? "classes-50:"
+            : location.pathname.includes("/map-v3/")
+              ? "map-v3:"
+              : location.pathname.includes("/hero-v2/")
+                ? "hero-v2:"
+                : "") + "fatecards-act1-v1",
         ),
       ).guarded,
   );

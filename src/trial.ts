@@ -1,15 +1,19 @@
-// Only the two public battle links enter a disposable session. No URL payload
+// Only the public battle links enter a disposable session. No URL payload
 // is deserialized and there is no route from this store into a campaign save.
 const scenario = new URLSearchParams(location.search).get("trial");
 export const trial =
-  scenario === "solo" || scenario === "eight" ? scenario : null;
+  scenario === "masters" || scenario === "solo" || scenario === "eight"
+    ? scenario
+    : null;
 // Pages deployments on the same origin share localStorage. A preview may
 // continue a V1 snapshot once, but must never write a V2 node into V1.
-export const prefix = location.pathname.split("/").includes("map-v3")
-  ? "map-v3:"
-  : location.pathname.split("/").includes("hero-v2")
-    ? "hero-v2:"
-    : "";
+export const prefix = location.pathname.split("/").includes("classes-50")
+  ? "classes-50:"
+  : location.pathname.split("/").includes("map-v3")
+    ? "map-v3:"
+    : location.pathname.split("/").includes("hero-v2")
+      ? "hero-v2:"
+      : "";
 export function bootstrapPreview() {
   if (!prefix || trial || localStorage.getItem(prefix + "ready")) return;
   const keys = [
@@ -19,9 +23,13 @@ export function bootstrapPreview() {
     "fc-preferences-v1",
   ];
   const from =
-    prefix === "map-v3:" && localStorage.getItem("hero-v2:fatecards-eternal-v1")
-      ? "hero-v2:"
-      : "";
+    prefix === "classes-50:" &&
+    localStorage.getItem("map-v3:fatecards-eternal-v1")
+      ? "map-v3:"
+      : (prefix === "classes-50:" || prefix === "map-v3:") &&
+          localStorage.getItem("hero-v2:fatecards-eternal-v1")
+        ? "hero-v2:"
+        : "";
   if (localStorage.getItem(from + keys[0] + "-journal"))
     throw Error("Pending V1 transaction");
   const values = keys.map((k) => localStorage.getItem(from + k));

@@ -99,7 +99,7 @@ test.each([false, true])(
       a = s.party[0],
       b = add(s, 2),
       m = add(s, 3);
-    a.xp = overflow ? 518 : 15;
+    a.xp = overflow ? 848 : 15;
     a.t = 4;
     m.xp = 160;
     m.initial = 60;
@@ -297,16 +297,16 @@ test("batched sharing respects both caps, consumes furnace once, and records los
   const s = game(),
     b = add(s, 2),
     a = s.party[0];
-  a.xp = 519;
-  b.xp = 518;
-  add(s, 3);
-  add(s, 4);
+  a.xp = 849;
+  b.xp = 848;
+  add(s, 3).xp = 519;
+  add(s, 4).xp = 519;
   s.embers = 1;
   const p = preview(s, 1, [3, 4], 0, { second: 2 })!;
   expect(p.total).toBe(p.loss + 3);
   expect(inherit(s, 1, [3, 4], 0, true, s.rev, { second: 2 })).toBe(true);
   expect(s.embers).toBe(0);
-  expect([a.xp, b.xp]).toEqual([520, 520]);
+  expect([a.xp, b.xp]).toEqual([850, 850]);
   // Both material heroes carried 519 earned XP. The ledger includes the unrecovered 40% as well as overflow.
   expect(p.total).toBe(45 + 2 * (10 + 311));
   expect(s.ledger[0]).toMatchObject({

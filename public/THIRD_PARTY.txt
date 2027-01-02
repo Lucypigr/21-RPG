@@ -67,3 +67,9 @@ https://luizmelo.itch.io/monsters-creatures-fantasy-2
 https://luizmelo.itch.io/evil-wizard-2
 Cropped, aligned, resampled animation frames, composed layers and adjusted color.
 Original relic motifs and procedural environmental effects by this project.
+
+Classes-50 · art/forms
+Animated derivatives of the existing troupe.png actors (same sources and
+attributions above). Pixel gear, cloth, crests and event effects drawn in
+tools/master-art.mjs and src/master-fx.ts. Full sources and terms in
+ASSET_CREDITS.md, https://github.com/Lucypigr/21-RPG/tree/feat/fatecards-act1

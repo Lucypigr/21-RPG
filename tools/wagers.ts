@@ -81,7 +81,7 @@ for (const strategy of ["low", "high", "mix", "all"])
                 .slice(1)
                 .sort((a, b) => a.q - b.q || a.xp - b.xp)[0];
               const target = s.party
-                .filter((v) => v !== food && v.xp < 520)
+                .filter((v) => v !== food && v.xp < 850)
                 .sort((a, b) => (focus ? b.xp - a.xp : a.xp - b.xp))[0];
               if (target) act(s, "feed", target.id, food.id, true);
             }

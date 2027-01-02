@@ -37,6 +37,9 @@ export function adjacent(s: Run, a: number, b: number) {
   );
 }
 export function tidy(s: Run) {
+  for (const h of s.party)
+    if (h.escort && (!s.slots.includes(h.id) || !s.slots.includes(h.escort)))
+      delete h.escort;
   const t = s.trace?.squad;
   if (!t) return;
   if (!s.party.some((h) => h.id === t.fresh)) t.fresh = 0;
@@ -90,6 +93,8 @@ export function heroAction(
       )
         return false;
       h.k = y;
+      delete h.mastery;
+      delete h.escort;
       t.respec = true;
       s.note = "已改職 · 保留原技能選項";
       break;

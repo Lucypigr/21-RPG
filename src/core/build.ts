@@ -1,3 +1,4 @@
+import { maxXP } from "./mastery";
 import { canReplace, replace, tidy } from "./squad";
 import { hasNode } from "./eternal";
 import type { Hero, Run } from "./run";
@@ -16,7 +17,7 @@ export const has = (h: Hero, t: number) => tags(h).includes(t);
 export const mainSeal = (h: Hero) => (h.chaos ? 10 : covenant(h.birth));
 export const milestones = [5, 7, 8] as const;
 export const furnace = 45;
-export const thresholds = [0, 25, 60, 110, 180, 270, 380, 520];
+export const thresholds = [0, 25, 60, 110, 180, 270, 380, 520, 680, maxXP];
 export const level = (xp: number) => thresholds.filter((x) => xp >= x).length;
 export const branches = [
   ["利鋒 · 技能直接傷害與治療提高 25%", "守心 · 生命上限提高 25%"],
@@ -76,7 +77,7 @@ export function xpParts(to: Hero, f: Hero) {
   return { base, rate, recover, bonus, total };
 }
 export const gain = (to: Hero, f: Hero) =>
-  Math.min(520 - to.xp, xpParts(to, f).total);
+  Math.min(maxXP - to.xp, xpParts(to, f).total);
 export type Division = {
   second?: number;
   overflow?: boolean;
@@ -93,7 +94,7 @@ export function preview(
 ) {
   if (s.trace?.squad.choice) return;
   const to = s.party.find((h) => h.id === id);
-  if (!to || !ids.length || new Set(ids).size !== ids.length || to.xp >= 520)
+  if (!to || !ids.length || new Set(ids).size !== ids.length || to.xp >= maxXP)
     return;
   const list = s.party.filter((h) => ids.includes(h.id));
   if (
@@ -125,18 +126,18 @@ export function preview(
     (!second ||
       second === to ||
       list.includes(second) ||
-      second.xp >= 520 ||
+      second.xp >= maxXP ||
       !hasNode(s, d.overflow ? 19 : 16))
   )
     return;
   const share = second
     ? Math.min(
-        520 - second.xp,
-        d.overflow ? Math.max(0, total + to.xp - 520) : Math.floor(total / 2),
+        maxXP - second.xp,
+        d.overflow ? Math.max(0, total + to.xp - maxXP) : Math.floor(total / 2),
       )
     : 0;
   if (second && !share) return;
-  const xp = Math.min(520, to.xp + total - share);
+  const xp = Math.min(maxXP, to.xp + total - share);
   const source = list.find((h) => h.id === d.from);
   const affix = source ? tags(source)[d.trait ?? 0] : undefined;
   if (

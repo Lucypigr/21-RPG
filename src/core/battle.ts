@@ -1,3 +1,4 @@
+import { maxXP, form } from "./mastery";
 import { power, artifact, draft, risks, treasures } from "./atlas";
 import { adjacent as linked } from "./squad";
 import { hasNode } from "./eternal";
@@ -141,12 +142,47 @@ export function battle(s: Run) {
     const solo = relic(14) && ids.length - types.length <= 4;
     return {
       spec,
+      m: h?.mastery ?? 0,
+      escort: h?.escort ?? 0,
+      hits: 0,
+      riposte: 0,
+      nextSkill: false,
+      executeAt: 0,
+      frozen: 0,
+      thaw: 0,
+      soulEnds: [] as number[],
+      skeleton: 0,
+      raised: false,
+      spread: false,
+      rend: 0,
+      wall: 0,
+      hardened: false,
+      interceptions: 0,
+      guardAt: 0,
+      saved: false,
+      grace: false,
+      reflectAt: 0,
+      fury: false,
+      bless: 0,
+      reviveShield: 0,
+      revivalEnd: 0,
+      rescued: false,
+      cures: 0,
+      immunities: { burn: 0, poison: 0, slow: 0, bleed: 0 },
+      wounds: [] as {
+        kind: string;
+        from: number;
+        damage: number;
+        next: number;
+        left: number;
+      }[],
       name:
-        mode === 6 && i === ids.length - 1
+        form(h?.mastery)?.[2] ??
+        (mode === 6 && i === ids.length - 1
           ? "金牙寶箱怪"
           : spec >= 0
             ? beasts[spec][0]
-            : names[k],
+            : names[k]),
       skill: spec >= 0 ? beasts[spec][2] : skills[k].split(" ·")[0],
       thorns: relic(3) && suits.includes(0),
       flame: relic(4) && r === 1,
@@ -313,10 +349,27 @@ export function tick(b: Fight) {
     n: number,
     why: string,
     spiritOwner?: number,
+    direct = false,
   ) {
-    if (!v.hp) return;
+    if (!v.hp) return 0;
     const absorbed = Math.min(n, v.shield);
     v.shield -= absorbed;
+    v.reviveShield = Math.max(0, v.reviveShield - absorbed);
+    if (direct && v.id > 0 && !v.grace && n - absorbed >= v.hp) {
+      const knight = b.units.find(
+        (a) =>
+          a !== v &&
+          a.m === 121 &&
+          a.hp &&
+          !a.saved &&
+          combatDistance(a, v) <= 175,
+      );
+      if (knight) {
+        knight.saved = v.grace = true;
+        n = absorbed + v.hp - 1;
+        emit(knight, v, 0, "聖盾");
+      }
+    }
     if (v.id > 0 && v.id === b.escape && n - absorbed >= v.hp) {
       v.hp = 0;
       v.retired = true;
@@ -324,7 +377,7 @@ export function tick(b: Fight) {
       b.escaped = v.id;
       b.escape = 0;
       emit(v, v, 0, "撤退");
-      return;
+      return 0;
     }
     const amount = Math.min(v.hp, n - absorbed);
     v.hp -= amount;
@@ -341,10 +394,58 @@ export function tick(b: Fight) {
     u.dealt += amount;
     if (amount) emit(u, v, amount, "−" + amount, why, spiritOwner);
     else emit(v, v, 0, "護盾抵擋", "護盾抵擋", spiritOwner);
+    if (amount && v.hp && v.id > 0) {
+      if (v.m === 118 && !v.hardened && hp(v) < 0.3) {
+        v.hardened = true;
+        v.wall = b.time + 60;
+        emit(v, v, 0, "鐵壁");
+      }
+      if (!v.rescued && hp(v) < 0.2) {
+        const priest = b.units.find(
+          (a) => a !== v && a.m === 129 && a.hp && a.cures < 2,
+        );
+        if (priest) {
+          v.rescued = true;
+          priest.cures++;
+          const value = Math.round(v.max * 0.2);
+          v.hp += value;
+          priest.heal += value;
+          emit(priest, v, -value, "急救");
+        }
+      }
+    }
     if (!v.hp && v.id === b.night) {
       b.night = 0;
       v.hp = Math.ceil(v.max * 0.25);
       emit(v, v, -v.hp, "夜行復起");
+    }
+    if (!v.hp && v.id < 0) {
+      if (u.hp && why !== "連鎖反應" && !spiritOwner) {
+        if (u.m === 104 && b.time >= u.executeAt) {
+          u.nextSkill = true;
+          u.executeAt = b.time + 120;
+          emit(u, u, 0, "處決");
+        }
+        if (u.m === 110 && !u.raised) {
+          u.raised = true;
+          u.skeleton = 120;
+          emit(u, u, 0, "召骸");
+        }
+      }
+      if (v.poison && !v.spread) {
+        const owner = b.units.find((a) => a.id === v.toxin && a.m === 112);
+        if (owner)
+          for (const a of b.units
+            .filter((a) => a.id < 0 && a.hp && combatDistance(a, v) <= 175)
+            .slice(0, 2)) {
+            if (!a.poison || a.spread) {
+              a.poison = 81;
+              a.spread = true;
+              a.toxin = owner.id;
+              wound(a, owner, "毒擴散", 4, 4);
+            }
+          }
+      }
     }
     if (!v.hp && v.id < 0 && b.chain) {
       b.chain = false;
@@ -363,6 +464,55 @@ export function tick(b: Fight) {
       if (u.gear.includes(23) && u.hp)
         u.hp = Math.min(u.max, u.hp + Math.ceil(u.max * 0.2));
     }
+    return amount;
+  }
+  function wound(
+    a: Unit,
+    from: Unit,
+    kind: string,
+    damage: number,
+    left: number,
+  ) {
+    a.wounds = a.wounds.filter((w) => w.kind !== kind);
+    a.wounds.push({
+      from: from.id,
+      kind,
+      damage: Math.round(damage),
+      next: b.time + 20,
+      left,
+    });
+    emit(from, a, 0, kind);
+  }
+  const ailments = ["burn", "bleed", "poison", "slow"] as const;
+  for (const a of b.units) {
+    if (a.reviveShield && a.revivalEnd <= b.time) {
+      a.shield = Math.max(0, a.shield - a.reviveShield);
+      a.reviveShield = 0;
+    }
+    if (!a.hp) {
+      a.soulEnds.length = 0;
+      a.skeleton = 0;
+      continue;
+    }
+    if (a.skeleton && --a.skeleton % 20 === 0) {
+      const target = b.units.find((v) => v.id < 0 && v.hp);
+      if (target) hurt(a, target, Math.round(a.atk * 0.3), "骷髏", a.id);
+    }
+    // Faster recasts refresh the attack animation, not the previous soul's deadline.
+    if (a.m === 111 && a.soulEnds[0] === b.time) {
+      a.soulEnds.shift();
+      const ally =
+        b.units.filter((f) => f.id > 0 && f.hp && f !== a).sort(weak)[0] ?? a;
+      shield(ally, Math.round(a.atk * 1.2));
+      emit(a, ally, 0, "魂盾");
+    }
+    for (const w of a.wounds)
+      if (w.next === b.time) {
+        hurt(b.units.find((f) => f.id === w.from)!, a, w.damage, w.kind);
+        w.left--;
+        w.next += 20;
+      }
+    if (a.wounds.length) a.wounds = a.wounds.filter((w) => w.left > 0);
   }
   for (const u of b.units) {
     if (!u.hp) continue;
@@ -381,6 +531,7 @@ export function tick(b: Fight) {
       "exposed",
     ] as const)
       if (u[key]) u[key]--;
+    if (u.frozen > b.time) continue;
     // Wind-up locks the action. Recovery limits attacks, not pursuit.
     if (u.wind > 1) {
       u.wind--;
@@ -427,7 +578,10 @@ export function tick(b: Fight) {
       Math.min(55, (v.dealt + v.heal * 2) * 0.13);
     const range = attackRange(u.k);
     const preferred = enemy.sort(
-      (a, c) => priority(a) - priority(c) || a.id - c.id,
+      (a, c) =>
+        (u.m === 114 ? hp(a) - hp(c) : 0) ||
+        priority(a) - priority(c) ||
+        a.id - c.id,
     )[0];
     // Rank targets within reach before chasing anyone outside the circle.
     const reachable = enemy.find((v) => dist(v) <= range);
@@ -449,7 +603,9 @@ export function tick(b: Fight) {
       if (--u.wait > 0) continue;
       u.count++;
       u.special =
-        u.count % 3 === 0 || (u.count === 1 && (u.path[2] === 1 || u.opening));
+        u.nextSkill ||
+        u.count % 3 === 0 ||
+        (u.count === 1 && (u.path[2] === 1 || u.opening));
       u.wind = u.special ? (u.k === 9 ? 27 : 13) : 7;
       if (u.special) {
         u.casts++;
@@ -475,8 +631,12 @@ export function tick(b: Fight) {
       u.wait = 1;
       continue;
     }
-    const v = locked ?? reachable;
+    const v = u.m === 114 ? reachable : (locked ?? reachable);
     const special = u.special;
+    if (special) u.nextSkill = false;
+    let skillDamage = 0;
+    const fury = u.fury;
+    let struck = false;
     const boost = special
       ? (u.path[1] ? 1.1 : 1) *
         (u.path[0] === 1 ? 1.25 : 1) *
@@ -496,8 +656,16 @@ export function tick(b: Fight) {
           (ally.gear.includes(19) ? 1.4 : 1),
       );
       const value = Math.min(ally.max - ally.hp, max);
+      if (u.m === 124 && max > value) {
+        shield(ally, Math.min(max - value, Math.floor(ally.max * 0.15)));
+        emit(u, ally, 0, "聖泉");
+      }
       if (t(25)) shield(ally, Math.min(18, max - value));
       if (value) {
+        if (u.m === 126 && special && reason === "治療") {
+          ally.fury = true;
+          emit(u, ally, 0, "戰禱");
+        }
         ally.hp += value;
         u.heal += value;
         emit(u, ally, -value, "+" + value, reason);
@@ -520,9 +688,11 @@ export function tick(b: Fight) {
         const magic = u.r === 1 || u.r === 4 || u.k === 9 || u.k === 6;
         const armor = magic
           ? w.resist
-          : Math.max(0, w.armor - (w.exposed ? 15 : 0));
+          : Math.max(0, w.armor - (w.rend > b.time ? 25 : w.exposed ? 15 : 0)) *
+            (u.m === 114 && special ? 0.7 : 1);
         const mult =
           boost *
+          (fury ? 1.3 : 1) *
           (u.mirror && w.slow ? 1.3 : 1) *
           (w.spec === 19 && b.units.some((a) => a !== w && a.id < 0 && a.hp)
             ? 0.67
@@ -546,7 +716,7 @@ export function tick(b: Fight) {
           (seal(10) ? 1.25 : 1) *
           (eq(9) && hp(w) < 0.4 ? 1.4 : 1) *
           (b.lore && w.k === 9 ? 1.08 : 1) *
-          (w.block ? 0.45 : 1) *
+          (w.wall > b.time ? 0.4 : w.block ? 0.45 : 1) *
           (hasT(w, 35) ? 1.15 : 1) *
           (w.first && hasT(w, 5) ? 0.5 : 1) *
           (w.first && w.gear.includes(16) ? 0.35 : 1) *
@@ -580,21 +750,99 @@ export function tick(b: Fight) {
           amount = damage(w);
         }
       }
+      if (w === enemy && !multi && w.id > 0) {
+        const knight = b.units.find(
+          (a) =>
+            a.m === 120 &&
+            a.hp &&
+            a.escort === w.id &&
+            !a.block &&
+            a.interceptions < 2 &&
+            a.guardAt <= b.time &&
+            combatDistance(a, w) <= 175,
+        );
+        if (knight) {
+          knight.interceptions++;
+          knight.guardAt = b.time + 100;
+          emit(knight, w, 0, "皇家護衛");
+          w = knight;
+          amount = damage(w);
+        }
+      }
+      if (!struck && fury) {
+        u.fury = false;
+        emit(u, w, 0, "奮擊");
+      }
+      struck = true;
       w.first = false;
-      hurt(u, w, amount, why + (crit ? " 暴擊" : ""));
+      const dealt = hurt(
+        u,
+        w,
+        amount,
+        why + (crit ? " 暴擊" : ""),
+        undefined,
+        true,
+      );
+      skillDamage += dealt;
+      if (
+        w.m === 122 &&
+        dealt &&
+        attackRange(u.k) <= 175 &&
+        w.reflectAt <= b.time
+      ) {
+        w.reflectAt = b.time + 20;
+        hurt(w, u, Math.round(dealt * 0.2), "荊棘");
+      }
+      if (w.hp && w.slow) {
+        if (u.m === 106 && w.thaw <= b.time) {
+          w.thaw = b.time + 120;
+          if (w.spec >= 19 || w.k === 9)
+            w.slow = Math.max(special ? 60 : 0, w.slow) + 20;
+          else w.frozen = b.time + 20;
+          emit(u, w, 0, "冰封");
+        }
+        if (u.m === 107)
+          hurt(u, w, Math.round((u.atk * 60) / (100 + w.resist)), "碎冰");
+      }
+      if (
+        w.hp &&
+        special &&
+        u.m === 113 &&
+        (w.spec >= 12 || w.k === 8 || w.k === 9)
+      )
+        wound(w, u, "獵印", u.atk * 0.2, 5);
+      if (w.hp && special && u.m === 117) {
+        w.burn = 80;
+        w.burner = u.id;
+        wound(w, u, "火箭", u.atk * 0.2, 4);
+      }
+      if (w.hp && w.m === 101 && ++w.hits <= 9 && w.hits % 3 === 0) {
+        shield(w, 40);
+        emit(w, w, 0, "重裝");
+      }
       if (!special && eq(3)) {
         w.burn = 100;
         w.burner = u.id;
       }
       if (!special && eq(12)) {
+        w.spread = false;
+        w.wounds = w.wounds.filter((a) => a.kind !== "毒擴散");
         w.poison = 120;
         w.toxin = u.id;
       }
       if (eq(21)) w.exposed = 100;
       if (!special && eq(14)) heal(u, u.atk * 0.15);
       if (w.hp && w.thorns) hurt(w, u, Math.ceil(w.atk * 0.2), "鐵棘");
-      if (w.hp && (w.gear.includes(4) || (w.k === 10 && w.block)))
+      if (w.hp && (w.gear.includes(4) || (w.k === 10 && w.block))) {
         hurt(w, u, Math.ceil(w.atk * (w.k === 10 ? 0.8 : 0.25)), "反擊");
+        if (w.riposte) {
+          w.riposte--;
+          const other = b.units.find(
+            (a) => a.id < 0 && a !== u && a.hp && combatDistance(w, a) <= 175,
+          );
+          if (other) hurt(w, other, Math.round(w.atk * 0.6), "反擊劍士");
+        }
+      }
       if (w.k === 23 && w.block) {
         u.burn = 100;
         u.burner = w.id;
@@ -603,8 +851,13 @@ export function tick(b: Fight) {
     const aoe = [1, 8, 9, 11, 15, 16, 22, 23].includes(u.k);
     const area = (n: number) =>
       enemy.forEach((e) => hit(e, n * (eq(15) ? 1.25 : 1)));
-    if (!special) hit(v, 1);
-    else if (u.spec >= 0) {
+    if (!special) {
+      hit(v, 1);
+      if (u.m === 116) {
+        const second = enemy.find((a) => a !== v && a.hp && dist(a) <= range);
+        if (second) hurt(u, second, Math.round(u.atk * 0.5), "多重射擊");
+      }
+    } else if (u.spec >= 0) {
       const burn = (a: Unit) => {
         a.burn = 105;
         a.burner = u.id;
@@ -658,7 +911,7 @@ export function tick(b: Fight) {
           hit(v, 1);
           break;
         case 11:
-          v.shield = 0;
+          v.reviveShield = v.shield = 0;
           hit(v, 1.3);
           break;
         case 12:
@@ -667,7 +920,7 @@ export function tick(b: Fight) {
           break;
         case 13:
           shield(u, v.shield);
-          v.shield = 0;
+          v.reviveShield = v.shield = 0;
           hit(v, 1.5);
           break;
         case 14:
@@ -720,7 +973,8 @@ export function tick(b: Fight) {
           }
           break;
         case 22:
-          if (u.casts % 3 === 0) enemy.forEach((a) => (a.shield = 0));
+          if (u.casts % 3 === 0)
+            enemy.forEach((a) => (a.reviveShield = a.shield = 0));
           area(1);
           emit(u, u, 0, ["物理屏障", "法術屏障", "屏障破碎"][u.casts % 3]);
           break;
@@ -752,25 +1006,45 @@ export function tick(b: Fight) {
           area(1);
           break;
         case 10:
+          if (u.m === 100) u.riposte = 2;
           u.block = 44;
           shield(u, Math.round(15 * boost));
           hit(v, 1.25);
           break;
         case 11:
           area(1.1);
-          enemy.forEach(chill);
+          enemy.forEach((a) => {
+            const old = a.slow;
+            chill(a);
+            if (a.thaw > b.time && a.k === 9) a.slow = Math.max(old, a.slow);
+          });
           break;
         case 12:
           v.toxin = u.id;
+          v.spread = false;
+          v.wounds = v.wounds.filter((a) => a.kind !== "毒擴散");
           v.poison = 160;
           hit(v, 1.8 + Math.min(0.65, v.max / 2000));
           break;
         case 13:
+          if (u.m === 119)
+            for (const f of friends
+              .filter((a) => a !== u && dist(a) <= 175)
+              .slice(0, 3)) {
+              shield(f, u.atk);
+              emit(u, f, 0, "戰旗");
+            }
           shield(u, Math.round(35 * boost));
           hit(v, 0.9);
           break;
         case 14:
           friends.slice(0, 2).forEach((f) => {
+            if (u.m === 125)
+              for (const key of ailments)
+                if (f[key]) {
+                  f.immunities[key] = b.time + 60;
+                  emit(u, f, 0, "淨化");
+                }
             f.bleed = f.burn = f.poison = f.slow = 0;
             heal(f, u.atk * 1.8);
           });
@@ -778,17 +1052,43 @@ export function tick(b: Fight) {
           break;
         case 15:
           area(1.15);
+          if (u.m === 103 && u.casts % 3 === 0)
+            for (const e of enemy) if (dist(e) <= 175) hit(e, 0.8, "旋風斬");
+          if (u.m === 102 && u.hp) {
+            const value = Math.min(
+              u.max - u.hp,
+              Math.floor(u.max * 0.15),
+              Math.round(skillDamage * 0.15),
+            );
+            u.hp += value;
+            u.heal += value;
+            emit(u, u, -value, "吸血");
+          }
           heal(u, u.atk * (0.7 + 0.3 * Math.min(4, enemy.length)));
           break;
         case 16:
-          for (let i = 0; i < 3; i++)
-            hit(
-              enemy[i % enemy.length],
-              (1.15 - i * 0.27) * (eq(15) ? 1.25 : 1),
-            );
+          if (u.m === 109 && u.casts === 1) {
+            for (const a of enemy) hit(a, 1.15, "雷暴");
+            break;
+          }
+          for (let i = 0; i < (u.m === 108 ? 4 : 3); i++) {
+            // Preserve the original three targets. Only the added bolt must find a survivor.
+            const aimed = enemy[i % enemy.length];
+            const a = i === 3 && !aimed.hp ? enemy.find((e) => e.hp) : aimed;
+            if (a)
+              hit(
+                a,
+                (i === 3 ? 0.5 : 1.15 - i * 0.27) * (eq(15) ? 1.25 : 1),
+                i === 3 ? "連鎖雷擊" : u.skill,
+              );
+          }
           break;
         case 17:
-          v.exposed = 110;
+          if (u.m === 115) {
+            v.rend = b.time + 120;
+            emit(u, v, 0, "破甲");
+          } else v.exposed = 110;
+          if (u.m === 114) emit(u, v, 0, "狙擊");
           hit(v, hp(v) < 0.45 ? 3.4 : 1.75);
           break;
         case 18: {
@@ -799,16 +1099,24 @@ export function tick(b: Fight) {
           break;
         }
         case 19:
-          friends.forEach((f) => (f.haste = 62));
+          friends.forEach((f) => {
+            f.haste = 62;
+            if (u.m === 127) f.bless = b.time + 62;
+          });
           heal(low, u.atk * 1.7);
           hit(v, 0.6);
           break;
         case 20:
           hit(v, hp(v) < 0.45 || v.poison ? 3 : 1.7);
           v.bleed = 90;
+          if (u.m === 105 && hp(u) < 0.4) {
+            v.bleed = 80;
+            wound(v, u, "血刃", u.atk * 0.25, 4);
+          }
           v.bleeder = u.id;
           break;
         case 21:
+          if (u.m === 111) u.soulEnds.push(b.time + 120);
           u.spirit = 120;
           shield(low, 15);
           hit(v, 1.35);
@@ -818,6 +1126,13 @@ export function tick(b: Fight) {
           hit(v, 0.6);
           break;
         case 23:
+          if (u.m === 123)
+            for (const a of enemy)
+              if (a.burn) {
+                a.burn = 0;
+                a.wounds = a.wounds.filter((w) => w.kind !== "火箭");
+                hurt(u, a, Math.round((u.atk * 80) / (100 + a.resist)), "引爆");
+              }
           area(0.85);
           enemy.forEach((e) => {
             e.burn = 90;
@@ -831,6 +1146,13 @@ export function tick(b: Fight) {
           if (dead && !u.revived) {
             u.revived = dead.revived = true;
             dead.hp = Math.ceil(dead.max * 0.35);
+            if (u.m === 128) {
+              const prev = dead.shield;
+              shield(dead, Math.round(dead.max * 0.25));
+              dead.reviveShield = dead.shield - prev;
+              dead.revivalEnd = b.time + 100;
+              emit(u, dead, 0, "復生盾");
+            }
             u.heal += dead.hp;
             emit(u, dead, -dead.hp, "+" + dead.hp, "返照");
           } else {
@@ -864,14 +1186,25 @@ export function tick(b: Fight) {
         (special && t(37) ? 1.4 : 1) *
         (u.k === 9 && hp(u) < 0.5 ? 0.72 : 1),
     );
+    if (struck && u.bless > b.time) {
+      u.bless = 0;
+      u.wait = Math.ceil(u.wait / 2);
+      emit(u, u, 0, "祝福");
+    }
+    if (u.id < 0)
+      for (const f of enemy)
+        for (const key of ailments) if (f.immunities[key] > b.time) f[key] = 0;
   }
   if (b.time % 20 === 0)
     for (const f of b.units) {
       const other = b.units.find((e) => e.hp && e.id * f.id < 0);
       if (!other || !f.hp) continue;
-      if (f.burn) hurt(b.units.find((e) => e.id === f.burner)!, f, 3, "燃燒");
-      if (f.poison) hurt(b.units.find((e) => e.id === f.toxin)!, f, 4, "毒傷");
-      if (f.bleed) hurt(b.units.find((e) => e.id === f.bleeder)!, f, 5, "流血");
+      if (f.burn && !f.wounds.some((w) => w.kind === "火箭"))
+        hurt(b.units.find((e) => e.id === f.burner)!, f, 3, "燃燒");
+      if (f.poison && !f.spread)
+        hurt(b.units.find((e) => e.id === f.toxin)!, f, 4, "毒傷");
+      if (f.bleed && !f.wounds.some((w) => w.kind === "血刃"))
+        hurt(b.units.find((e) => e.id === f.bleeder)!, f, 5, "流血");
       if (f.hp && f.spirit)
         hurt(f, other, Math.round(f.atk * 0.42), "影僕", f.id);
     }
@@ -948,7 +1281,7 @@ export function finish(s: Run, b: Fight) {
   s.log =
     (b.time / 20).toFixed(1) +
     " 秒 · 主力 " +
-    names[leader.k] +
+    leader.name +
     " " +
     leader.dealt +
     " 傷 · " +
@@ -960,7 +1293,7 @@ export function finish(s: Run, b: Fight) {
   s.summary = team
     .map(
       (u) =>
-        names[u.k] +
+        u.name +
         " · 傷 " +
         u.dealt +
         "　承 " +
@@ -988,7 +1321,7 @@ export function finish(s: Run, b: Fight) {
       h.hurt = !u.hp && !u.retired;
       const win = fork(s) ? 12 : 3;
       h.xp = Math.min(
-        520,
+        maxXP,
         h.xp + (has(h, 15) ? Math.floor(win / 2) : win) + (h.spark ? 25 : 0),
       );
       delete h.practice;

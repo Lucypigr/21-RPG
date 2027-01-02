@@ -1,3 +1,4 @@
+import { maxXP, form, eligible } from "./mastery";
 import { power, mapAction } from "./atlas";
 import { heroAction, summonRank, tidy, canReplace } from "./squad";
 import { edit, hasNode, validateTrace, type Trace } from "./eternal";
@@ -159,6 +160,8 @@ export type Hero = {
   q: number;
   xp: number;
   initial?: number;
+  mastery?: number;
+  escort?: number;
   practice?: boolean;
   spark?: boolean;
   t: number;
@@ -592,6 +595,26 @@ export function act(
         if (!h) return false;
         h.favorite = !h.favorite;
         break;
+      case "master": {
+        if (!h || !eligible(h) || form(y)?.[1] !== h.k) return false;
+        h.mastery = y;
+        s.note = "二轉 · " + form(y)![2];
+        break;
+      }
+      case "escort": {
+        if (
+          !h ||
+          h.mastery !== 120 ||
+          h.id === y ||
+          !s.slots.includes(x) ||
+          !s.slots.includes(y) ||
+          y <= 0
+        )
+          return false;
+        if (h.escort === y) delete h.escort;
+        else h.escort = y;
+        break;
+      }
       case "promote": {
         if (!h || !canPromote(h) || !careers(h.k).includes(y)) return false;
         h.k = y;
@@ -814,7 +837,19 @@ export function restore(raw: string): Run {
         (!legacy &&
           (tags(h).length > traitLimit(h.q) ||
             new Set(tags(h)).size !== tags(h).length)) ||
-        h.xp > 520 ||
+        h.xp > maxXP ||
+        (h.mastery !== undefined &&
+          (form(h.mastery)?.[1] !== h.k ||
+            h.xp < maxXP ||
+            h.path?.length !== 3 ||
+            !!h.practice ||
+            !ids.has(h.id))) ||
+        (h.escort !== undefined &&
+          (h.mastery !== 120 ||
+            !ids.has(h.escort) ||
+            !s.slots.includes(h.id) ||
+            !s.slots.includes(h.escort) ||
+            h.id === h.escort)) ||
         !valid(h.q) ||
         h.q > 3 ||
         !Array.isArray(h.birth) ||

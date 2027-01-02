@@ -121,3 +121,8 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · CC0 https://creativeco
 ## 2027-01-02 · 永痕 V3
 - src/eternal-ui.ts 以 16 格座標繪製 18 枚地圖符號及接線。src/roads.ts 以 24 格路徑繪製小販與旅商服色，src/stage.ts 程序繪製王影冠、毒霧與入場粒子。src/sound.ts 為本版新增 Web Audio 音效。這些程式沿用本專案權利範圍。
 - 金牙使用既有 adversaries 圖集第 13 列偽金匣，王影重用同站首領列，商店與技能選擇重用既有 view2、紋章及視窗。原始人繪圖集、來源與授權見前文與 assets/REALMS.sha256、assets/PUBLISHED.sha256。沒有引入新外部圖檔、AI 圖像或付費素材。
+
+## v0.11.0 五系二轉（2027-01-02）
+
+- public/art/forms 的 100～129 各包含戰鬥、待機與縮圖三份 PNG，另有 lineup.png。原始動作取自本版 public/art/troupe.png 的 10～24 列，素材為上表 LuizMelo 的 CC0 1.0 系列，作品網址、上傳編號或檔名、非生成聲明和授權見「角色與場景」及「0.5 新增來源」。每個二轉與來源母職的對照見 src/core/mastery.ts。亡靈法師沿用枯骨弩手的逐格動作，來源為 Monsters Creatures Fantasy 與 Huntress 2。
+- tools/master-art.mjs 以像素座標逐款定義裝甲、武器、背飾、法器與披掛，按每幀身體位置合成、製作倒影。src/master-fx.ts 依實戰事件程式繪製光弧、毒液、冰晶、雷光、盾、復生等效果。原創程式及圖形隨專案提供，不增加第三方條款。未使用生成式圖片、付費素材或外部服務。發布雜湊列入 assets/PUBLISHED.sha256。

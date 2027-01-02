@@ -2755,3 +2755,14 @@ main,
     padding-inline: 8px;
   }
 }
+.mastery .routecard p{font-size:14px;line-height:1.5;white-space:normal;color:#ece0cc;margin:.2rem 0}
+.mastery .veteran{width:72px;flex:none}
+.ward{display:flex;flex-wrap:wrap;gap:5px}
+.ward small{width:100%}
+.ward button{font-size:13px;min-height:40px}
+.codexJob{border-top:1px solid #ad87584d;padding:3px 4px;align-self:start}
+.codexJob .wanderer{margin:auto}
+.codexJob small{display:block;font-size:13px;line-height:1.5;text-align:left}
+.masterLearned{display:flex;gap:8px;align-items:center;margin:5px 0}
+.masterLearned .veteran{width:72px;flex:none}
+.masterLearned .learned{font-size:14px;line-height:1.5}

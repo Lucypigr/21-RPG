@@ -1,3 +1,4 @@
+import { options, eligible, maxXP } from "../src/core/mastery";
 import { modes } from "../src/core/atlas";
 import { begin, payout } from "../src/core/eternal";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -114,7 +115,7 @@ for (let plan = 0; plan < 6; plan++) {
       const team = () => s.party.filter((h) => s.slots.includes(h.id));
       const sorted = () =>
         team()
-          .filter((h) => h.xp < 520)
+          .filter((h) => h.xp < maxXP)
           .sort((a, b) =>
             plan === 1 || plan === 5
               ? a.id - b.id
@@ -191,6 +192,10 @@ for (let plan = 0; plan < 6; plan++) {
           );
         while (h.k >= 10 && act(s, "branch", h.id, plan === 2 ? 2 : 1))
           commands++;
+        if (eligible(h)) {
+          play("master", h.id, options(h.k)[(seed + plan + h.id) % 2][0]);
+          console.error("MASTER", plan, seed, s.node, h.mastery);
+        }
       }
       s.gear.forEach((g, i) => {
         if (!g) {

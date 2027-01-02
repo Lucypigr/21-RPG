@@ -7,7 +7,7 @@ const key = "fatecards-act1-v1",
 // Put the v1 party before two playable fights so each specialization can be practiced.
 data.node = 0;
 data.embers = 4;
-data.party[0].xp = 340;
+data.party[0].xp = 680;
 const small = process.argv[2] === "webkit";
 const b = await (small ? webkit : chromium).launch();
 try {
@@ -42,8 +42,9 @@ try {
       path: "evidence/" + (small ? "small-" : "") + name + ".png",
     });
   };
-  for (const a of ["continue", "team", "book"]) await tap(a);
-  assert.equal(await p.locator(".pages .wanderer").count(), 20);
+  for (const a of ["playMenu", "continue", "team", "book"]) await tap(a);
+  assert.equal(await p.locator(".pages > div > .wanderer").count(), 20);
+  assert.equal(await p.locator(".pages .veteran").count(), 30);
   await shot("guide");
   for (const a of [
     "team",
@@ -59,7 +60,7 @@ try {
   await tap("arm");
   await tap("consume");
   await tap("close");
-  assert.equal((await state()).party[0].xp, 520);
+  assert.equal((await state()).party[0].xp, 850);
   assert.equal(
     await p.evaluate((k) => localStorage.getItem(k + "-before-career"), key),
     JSON.stringify({ ...data, gold: 6 }),
@@ -91,9 +92,10 @@ try {
       (k) => JSON.parse(localStorage.getItem(k + "-before-g02")).party[0].xp,
       key,
     ),
-    340,
+    680,
   );
   await p.reload();
+  await tap("playMenu");
   await tap("continue");
   await tap("team");
   assert(await p.locator(".powers .facts").isVisible());

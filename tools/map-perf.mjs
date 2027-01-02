@@ -4,16 +4,22 @@ import { chromium, webkit } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const [host = "http://127.0.0.1:4493/", cycles = "3"] = process.argv.slice(2);
+const mastery = !!process.env.MASTERY;
 const inputOnly = !!process.env.INPUT_ONLY;
 for (const engine of [chromium, webkit]) {
   if (process.env.ENGINE && process.env.ENGINE !== engine.name()) continue;
   const browser = await engine.launch();
   try {
     for (let j = 0; j < Number(cycles); j++)
-      for (const size of inputOnly ? [8] : [6, 8])
-        for (const path of j % 2
-          ? ["map-v3", "hero-v2"]
-          : ["hero-v2", "map-v3"]) {
+      for (const size of inputOnly ? [8] : mastery ? [1, 6, 8] : [6, 8])
+        for (const scenario of mastery
+          ? j % 2
+            ? ["advanced", "classes-50", "map-v3"]
+            : ["map-v3", "classes-50", "advanced"]
+          : j % 2
+            ? ["map-v3", "hero-v2"]
+            : ["hero-v2", "map-v3"]) {
+          const path = scenario === "advanced" ? "classes-50" : scenario;
           const p = await browser.newPage({
             viewport: { width: 390, height: 844 },
             isMobile: true,
@@ -30,15 +36,45 @@ for (const engine of [chromium, webkit]) {
                 )
               : null;
           const s = JSON.parse(
-            readFileSync("evidence/hero-saves/" + size + ".json"),
+            readFileSync(
+              "evidence/hero-saves/" + (size === 1 ? 6 : size) + ".json",
+            ),
           );
 
-          Object.assign(s.trace.squad, {
-            guard: 5,
-            ward: 1,
-            flee: 1,
-            bench: 18,
-          });
+          if (mastery) {
+            if (size === 1)
+              s.slots = s.slots.map((v, i) => (i === 0 || v < 0 ? v : 0));
+            const lineup = [
+              [18, 120],
+              [16, 109],
+              [15, 103],
+              [22, 117],
+              [13, 119],
+              [21, 110],
+              [11, 106],
+              [19, 127],
+            ];
+            s.slots.forEach((id, i) => {
+              if (id < 1) return;
+              const [k, m] = lineup[i];
+              Object.assign(
+                s.party.find((h) => h.id === id),
+                {
+                  k,
+                  path: [1, 1, 1],
+                  hurt: false,
+                  xp: scenario === "advanced" ? 850 : 520,
+                  ...(scenario === "advanced" ? { mastery: m } : {}),
+                },
+              );
+            });
+          } else
+            Object.assign(s.trace.squad, {
+              guard: 5,
+              ward: 1,
+              flee: 1,
+              bench: 18,
+            });
           await p.addInitScript(
             ([s, path]) => {
               const k = path + ":";
@@ -134,7 +170,7 @@ for (const engine of [chromium, webkit]) {
             JSON.stringify({
               engine: engine.name(),
               size,
-              path,
+              path: scenario,
               ...data,
               before,
               after: await heap(),

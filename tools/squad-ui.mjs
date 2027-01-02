@@ -34,7 +34,11 @@ const shot = async (n) => {
   await p.waitForTimeout(280);
   await p.screenshot({ path: dir + "/" + n + ".png" });
 };
-const prefix = url.includes("/hero-v2/") ? "hero-v2:" : "",
+const prefix = url.includes("/classes-50/")
+    ? "classes-50:"
+    : url.includes("/hero-v2/")
+      ? "hero-v2:"
+      : "",
   key = prefix + "fatecards-act1-v1",
   pk = prefix + "fatecards-eternal-v1",
   read = (k = key) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
@@ -157,7 +161,7 @@ try {
     assert.equal(s.party[0].k, 15);
     assert.equal(s.party[0].t, 0);
     assert.equal(s.party[1].xp, 71);
-    assert.equal(s.party[0].xp, 520);
+    assert.equal(s.party[0].xp, 850);
   }
   await load(6);
   await seq(

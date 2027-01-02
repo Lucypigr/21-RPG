@@ -39,7 +39,7 @@ for (const size of [6, 8]) {
 const s = start(34, 0);
 s.trace = begin("fixture", skills, true);
 s.party[0].k = 10;
-s.party[0].xp = 516;
+s.party[0].xp = 846;
 s.party[0].path = [1, 2];
 s.party[0].t = 3;
 for (let i = 2; i <= 4; i++)

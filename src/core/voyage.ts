@@ -1,3 +1,4 @@
+import { maxXP } from "./mastery";
 import { owns, artifact, power, treasures } from "./atlas";
 import type { Run } from "./run";
 import { hasTeam, equipment } from "./build";
@@ -464,11 +465,11 @@ export function travel(s: Run, cmd: string, x: number, y: number) {
               : i === 13 && h.id === s.slots.find((n) => n > 0)
                 ? 55
                 : 0;
-        h.xp = Math.min(520, h.xp + gain);
+        h.xp = Math.min(maxXP, h.xp + gain);
       }
     }
     if (type === "營地" && power(s, 17))
-      for (const h of s.party) h.xp = Math.min(520, h.xp + 18);
+      for (const h of s.party) h.xp = Math.min(maxXP, h.xp + 18);
     s.note = c.name + " · " + c.detail;
   } else return false;
   v.done = true;

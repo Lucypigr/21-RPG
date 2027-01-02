@@ -212,3 +212,7 @@ WebKit 首次演出有掉幀風險，同局連押三手 51.7–58.9 FPS，詳見
 
 [試玩站](https://lucypigr.github.io/21-RPG/map-v3/) · [程式 b745c15](https://github.com/Lucypigr/21-RPG/commit/b745c15741b912846b0405c4ba71930a6b467bf5)（feat/fatecards-act1） · [發布 647f211](https://github.com/Lucypigr/21-RPG/commit/647f211) · [Actions 53250562276](https://github.com/Lucypigr/21-RPG/actions/runs/53250562276) 成功。55 個檔案一致，公開 WebKit 驗證存檔隔離、購買、重抽、雙選、五種遭遇、雙波、毒霧、強襲與王影。正式站 0d83b6e、英雄試玩 4757893、main 574b060 保留。後續驗收工具及文件未改動部署。
 Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 三輪中位 16.7→16.7 ms、WebKit 七輪 20→19 ms。六人 WebKit 載入多 44 ms、P95 多 1 ms，真機待驗。初次 Chromium 八人開戰波動，追加 12 組輸入後中位數兩版均約 40 ms。詳見 docs/ACCEPTANCE.md。
+
+## 2027-01-02 · v0.11.0 五系二轉
+沿用永痕 V3，5 個基礎、15 個一轉各分兩條二轉，共 50 種職業型態。保留 Lv.5、7、8 的分支與上陣前置，Lv.9、10 累積 680、850 XP，英雄頁二選一。圖鑑補全兩條能力、動作外觀與限制。皇家護衛可指定隊友，其他能力自動觸發。保留原職 ID、培養、牌契、裝備、詞綴及射程。二轉不進召喚池，改職不重發獎勵。
+沿用既有授權像素角色與自製裝備，30 套 1,440 格，事件特效同時上限 20，無額外支出。15 套 200 項通過。兩組各 72 局皆通關 62 局。Chromium 實際操作自新局培養旋風劍士，古堡初戰超時後從戰前副本改配裝，通關五境。Linux Chromium、WebKit 觸控模擬通過。未測實體 iPhone。預覽使用獨立存檔，正式站與 main 保留。玩家主觀手感、美術待試玩。

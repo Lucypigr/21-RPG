@@ -185,7 +185,8 @@ try {
         await shot("alternate" + n);
       }
       await find("forge:").tap();
-    } else if (await find("take:").count()) await find("take:").tap();
+    } else if (n === 11) await tap("take:2");
+    else if (await find("take:").count()) await find("take:").tap();
     else await tap("pass");
     await p.locator("[data-act=wager]").waitFor();
     if (d === 0) {
@@ -206,7 +207,7 @@ try {
     const reserve = r.party.filter((h) => !r.slots.includes(h.id));
     if (reserve.length >= 2 || (d === 6 && reserve.length)) {
       const h = r.party
-        .filter((h) => r.slots.includes(h.id) && h.xp < 520)
+        .filter((h) => r.slots.includes(h.id) && h.xp < 850)
         .sort(
           (a, b) => Number(b.id === 1) - Number(a.id === 1) || a.xp - b.xp,
         )[0];
@@ -220,7 +221,7 @@ try {
         );
         if (await p.locator("[data-act=arm]").count()) await tap("arm");
         await seq("consume", "close");
-        if (await find("previewJob:").count()) {
+        if (h.k < 5 && (await find("previewJob:").count())) {
           const route = h.k + 10 + (h.k === 4 ? 10 : 0);
           await seq("previewJob:" + route, "promote:" + h.id + ":" + route);
         }
@@ -243,6 +244,7 @@ try {
         );
       if ((await state()).phase === "offer") await tap("pick:0");
     }
+    if (n === 11) await seq("team", "select:6", "bag", "gear:6:6", "back");
     if (d === 6 || d === 0 || d === 3) {
       await tap("team");
       if (await find("outfit").count()) await tap("outfit");
@@ -273,6 +275,19 @@ try {
         await seq("branch:" + h.id + ":1");
         await shot("growth" + h.id + "-" + (h.path?.length || 0));
       }
+      await tap("back");
+    }
+    for (const h of (await state()).party.filter(
+      (h) => h.xp === 850 && h.path?.length === 3 && !h.mastery && !h.practice,
+    )) {
+      await seq("team", "select:" + h.id);
+      const id = (
+        await p.locator(".mastery .routecard").last().getAttribute("data-act")
+      ).split(":")[1];
+      await tap("previewJob:" + id);
+      await shot("choice10");
+      await seq("master:" + h.id + ":" + id);
+      await shot("master10");
       await tap("back");
     }
     await shot("ready" + n);

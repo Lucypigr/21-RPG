@@ -721,3 +721,27 @@ PERF=1 SNAP=/tmp/states node tools/roads.mjs webkit 的最終首領戰取樣 9.5
 Canvas 緩衝估計均為 450000 bytes。Chromium JS heap 結束中位數六人 4474→4485 KiB，八人 3776→3884 KiB。未量 WebKit heap、GPU、真機耗電或 Safari 記憶體。Chromium 首輪開戰 39、89.7、93.6 ms 有離散現象，另跑 INPUT_ONLY=1 node tools/map-perf.mjs http://127.0.0.1:4493/ 12。每引擎 12 對八人場，開戰中位數 Chromium 39.95→39.85 ms、WebKit 161→160 ms，同組載入 91.1→87.85、159.5→161.5 ms。未穩定重現原差距，未排除偶發尖峰。前述三次量測及追加記錄分別保留。
 
 為核對 WebKit 首輪差距，另跑 ENGINE=webkit node tools/map-perf.mjs http://127.0.0.1:4493/ 4。合併全七輪，六人 60.59→61.04 FPS、P95 18→19 ms、開戰 154→150 ms、載入 161→205 ms；八人 60.81→60.93 FPS、P95 20→19 ms、開戰 163→139 ms、載入 170→170 ms。八人未見持續幀率退步，六人 WebKit 載入多 44 ms、P95 多 1 ms，不能排除輕微退步。WebKit 模擬非 iPhone，真機載入、電量、手感、主觀美術待驗。無錄影量測與試玩錄影分開。
+
+## v0.11.0 · 職業型態 50（2027-01-02 台灣）
+
+- 基準 feat/fatecards-act1 04ca36b，Pages 647f211 的 map-v3/（程式 b745c15）。原 14 套 180 項通過。候選 Node 24.22.3 執行 npm run check、npm run build、npm test 成功。15 套 200 項，0 失敗、0 跳過。Vite 仍有單一 JS chunk 大於 500 kB 的警告。
+- tests/mastery.test.ts 使用實際 act、restore、battle、tick，覆蓋 30 × 4 品質選擇與讀檔、非法父職、重選與實戰前置、重置、各職效果、限次、時間、反傷、復生、燃燒交互及擴散。這些是可控戰況，含預設施放前搖、受擊血量或隊友。tests/range.test.ts 保留遊俠 510、法師 470、劍士 104、守衛 100、祭司 440 的射程邏輯。原圖鑑檢查預期 20，改為分別檢查母職 20 和二轉 30 後站點通過。更新滿級相關測試所用的頂點，保留舊 520 XP 樣本。
+- node tools/art-check.mjs 核對 141 份圖像的發布雜湊、原角色 1,200 幀座標、二轉 1,440 格非空及每列動作差異。node tools/card-check.mjs 核對 320×568 的 52 張牌與牌背 53/53 相符。tools/field.mjs、free-field.mjs 在 Chromium 和 WebKit 通過。tools/awakening.mjs 測舊存檔備份、順序升階和重開，tools/squad-ui.mjs 的 feed、代受、撤退和補位於 Chromium 通過。
+- tools/quest.mjs Chromium 390×844，seed 382 新局正常下注、召喚、承襲、重載、八人出戰。首次在節點 11 對葬鐘騎士超時，從該站戰前副本以 RESUME=11 重試，改選破城並給 #6 遊俠裝備。節點以 0 起算。節點 18 普通月潮劍客升旋風劍士，節點 32 擊敗命運裁決者。用 tools/master-replay.ts 重算第 5～32 份路線快照中的上一戰，28 場隊員、裝備、勝負和時間吻合，候選版再由 RESUME=32 重打末戰通關。未用修改經驗或移除敵人的方式通關。
+- ECONOMY=1 node_modules/.bin/vite-node tools/voyages.ts 12，每種策略 12 局，依均衡、主核、反擊、法術、速召、承襲順序通關 12、12、7、11、12、8。共 62/72，31 局發生 52 次二轉，首次節點 12～31，中位 18。再設 HEROES=all MAPS=full（英雄與地圖節點），通關 12、10、10、10、12、8，共 62/72，38 局 74 次二轉，首次節點中位 16。基礎主核 12 局全數二轉。均分經驗及速召可不靠二轉通關，保留 680／850 XP。樣本只支持這些策略與種子，不代表所有分支勝率相等。
+- node tools/master-ui.mjs chromium 或 webkit 加完整預覽網址，採獨立 context 的八人測試樣本。點選皇家護衛、指定 #5、重載、首領戰與結算，對照來源 map-v3: 資料完全相同且正式鍵保持空白。VIDEO=1 可錄影。node tools/master-trial.mjs 加相同網址，切換四組試玩隊員並收集 30 種實際角色排版。Chromium 141.0.7390.37 為 390×844、WebKit 26.0 為 320×568，Linux Playwright 模擬，未驗 iPhone。畫風和手感由玩家試玩評定。
+
+### 同場幀時間與頁面載入
+
+先以 tools/squad-fixtures.ts 建立森林節點 4 的測試隊伍，再把舊 map-v3/ 和候選 classes-50/ 放在同一靜態伺服器。執行 MASTERY=1 node tools/map-perf.mjs http://127.0.0.1:4495/ 1。兩個引擎皆在 Linux 無頭瀏覽器 390×844，無錄影，固定六敵與站位，遊戲時鐘 1 秒後採 180 個 requestAnimationFrame 間隔。前兩欄使用相同 Lv.8 與原技能，第三欄在同場換為 Lv.10 二轉。每格為 FPS／P95 毫秒／頁面 loadEventEnd 毫秒，載入時間不含點開始後的圖集解碼。初測時另有回歸工作，最終表採獨立重測，每組一段。測得的是瀏覽器幀調度，不能推論實機溫度、記憶體或長時間表現。
+
+|引擎|人數|V3 原陣容|候選原陣容|候選二轉|
+|---|---:|---:|---:|---:|
+|chromium|1|60.0／16.7／121|59.7／16.7／102|59.3／16.7／98|
+|chromium|6|58.1／16.8／80|60.0／16.7／110|59.7／16.8／99|
+|chromium|8|55.4／16.8／102|60.0／16.7／96|60.0／16.8／101|
+|webkit|1|61.8／17.0／219|58.8／19.0／174|61.7／17.0／158|
+|webkit|6|59.7／22.0／160|60.2／21.0／165|56.9／25.0／173|
+|webkit|8|57.4／22.0／176|58.1／25.0／270|60.2／23.0／191|
+
+八人二轉場 WebKit P95 比 V3 增加 1 ms，六人場增加 3 ms，六人未穩定達到 60 FPS。首輪同時執行其他工作時 WebKit 六人二轉也有 25 ms、八人 22 ms。這是後續真機優先觀察項目。未以刪除技能、縮減動作或移除畫質的方式追幀。

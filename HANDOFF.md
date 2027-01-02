@@ -222,3 +222,9 @@ src/core/map-nodes.ts 定義費用及前置，atlas.ts 管理技能、抽選及�
 
 [試玩站](https://lucypigr.github.io/21-RPG/map-v3/) · [程式 b745c15](https://github.com/Lucypigr/21-RPG/commit/b745c15741b912846b0405c4ba71930a6b467bf5)（feat/fatecards-act1） · [發布 647f211](https://github.com/Lucypigr/21-RPG/commit/647f211) · [Actions 53250562276](https://github.com/Lucypigr/21-RPG/actions/runs/53250562276) 成功。55 個檔案一致，公開 WebKit 驗證存檔隔離、購買、重抽、雙選、五種遭遇、雙波、毒霧、強襲與王影。正式站 0d83b6e、英雄試玩 4757893、main 574b060 保留。後續驗收工具及文件未改動部署。
 Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 三輪中位 16.7→16.7 ms、WebKit 七輪 20→19 ms。六人 WebKit 載入多 44 ms、P95 多 1 ms，真機待驗。初次 Chromium 八人開戰波動，追加 12 組輸入後中位數兩版均約 40 ms。詳見 docs/ACCEPTANCE.md。
+
+## 2027-01-02 · v0.11.0 二轉
+- 接續 04ca36b，開發分支 feat/fatecards-act1。獨立 classes-50/，?trial=masters 為不存檔的輪替隊伍。完整冒險從編隊養成進入，選擇路線後需再點確認。可由旅團圖鑑查看能力。
+- src/core/mastery.ts 是二轉表，Hero.k 與既有職業圖層不變。master 或 escort 寫入選擇，squad.ts 管重置和離隊，battle.ts 在 20 Hz 模擬執行，stage.ts 和 master-fx.ts 使用真實事件。tools/master-art.mjs 重製圖集。不可將 id 100～129 傳給舊的角色索引。
+- classes-50: 首次複製可用的 map-v3:、hero-v2: 或根站存檔，後續僅寫入本前綴。交易未完成不複製。首次跨越舊上限時保存 -before-mastery。禁止將測試資料寫回原站。維持 main、根站、/map-v3/、/hero-v2/ 不動。
+- 重驗見 docs/ACCEPTANCE.md。200 項通過，普通旋風劍士八人遠征完成。待 iPhone 觸控、持續效能和主觀美術試玩。傳說解鎖池另案，不含在本版。

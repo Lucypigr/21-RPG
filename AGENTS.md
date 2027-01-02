@@ -76,3 +76,8 @@
 ## 0.10.0 永痕 V3
 - 地圖節點追加 30～47，碎片圖示 48。沿用 trace.atlas、單一錢包、交易鎖與局初技能快照，禁止用戰數、存檔讀取或額外路線觸發三境獎勵。站點亂數走 pick 的獨立鍵，兩波同一 Fight、一次 finish，裝備交換和能力選擇均走 act。維持原場次、合法素材及後續每次迭代的美術和手機驗收。
 - /map-v3/ 為隔離預覽。不可將試玩存檔回寫正式入口。新增技能時同步核對 src/core/map-nodes.ts、atlas.ts、永痕圖示與存檔驗證，保留舊節點 ID 和購買順序。跑 tests/map.test.ts 與 tools/map-*.mjs，重現方式見 docs/ACCEPTANCE.md。
+
+## 0.11.0 五系二轉
+- 保持 Hero.k 對應原職系。二轉在 src/core/mastery.ts 追加不重用的 ID，更新戰鬥事件、圖集、圖鑑、說明、存檔檢核與測試。XP 上限共用 maxXP。召喚不得加入二轉。舊版路徑可讀，禁止倒退等級或重發資源。
+- /classes-50/ 僅寫入獨立前綴。試玩 ?trial=masters 只使用記憶體。勿將試玩資料合回舊預覽或正式站。現有的非生成式美術要求持續適用，每個 Goal 同步驗收像素角色、演出、UI 與手機可讀性。
+- Node 24 下執行 node tools/master-art.mjs 組裝，再跑建置、art-check、master-ui 及 master-trial。驗證方式見 docs/ACCEPTANCE.md。

@@ -130,7 +130,7 @@ for (const [m, name] of modes.entries())
       );
       expect(
         rows.every(
-          (v) => v.gold >= 0 && v.shards >= 0 && v.hands >= 0 && v.peak <= 520,
+          (v) => v.gold >= 0 && v.shards >= 0 && v.hands >= 0 && v.peak <= 850,
         ),
       ).toBe(true);
       if (m === 2) expect(rows.every((v) => v.quality === 0)).toBe(true);

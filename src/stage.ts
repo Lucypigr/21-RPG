@@ -1,8 +1,9 @@
+import { accents } from "./master-fx";
 import { area, fork } from "./core/voyage";
 import { bounds } from "./bounds";
 import { axis, radius } from "./core/field";
 import { attackRange, battle, tick, type Fight } from "./core/battle";
-import { names, type Run } from "./core/run";
+import { type Run } from "./core/run";
 import { prefs, reduced, pulse } from "./preferences";
 import { sound } from "./sound";
 
@@ -96,6 +97,7 @@ export function stage(
   const actors = b.units.map(makeActor),
     order = actors.slice();
   type Actor = (typeof actors)[number];
+  const bursts = accents(g);
   const ids = new Map(actors.map((a) => [a.u.id, a]));
   const hits: {
     a: Actor;
@@ -176,11 +178,19 @@ export function stage(
       source = ids.get(e.spiritOwner ?? e.who)!,
       u = source.u;
     const familiar = e.spiritOwner !== undefined;
-    if (familiar) {
+    if (familiar && e.reason !== "骷髏") {
       source.spiritTarget = e.to;
       source.spiritStrike = now;
     }
-    const dot = ["燃燒", "毒傷", "流血"].includes(e.reason),
+    const dot = [
+        "燃燒",
+        "毒傷",
+        "流血",
+        "火箭",
+        "血刃",
+        "獵印",
+        "毒擴散",
+      ].includes(e.reason),
       crit = e.reason.includes("暴擊"),
       heal = e.value < 0,
       block = e.reason === "護盾抵擋";
@@ -322,8 +332,8 @@ export function stage(
           const hero = s.party.find((h) => h.id === unit.id)!;
           tile.className = "q" + hero.q;
           tile.innerHTML =
-            '<div class="face"><img src="./art/unit' +
-            unit.k +
+            '<div class="face"><img src="./art/' +
+            (unit.m ? "forms/" + unit.m + "-face" : "unit" + unit.k) +
             '.png" alt="' +
             unit.name +
             '"></div><div class="vital">' +
@@ -348,7 +358,7 @@ export function stage(
         if (e.label === "代受") a.covered = now;
         status.textContent =
           e.label === "補位"
-            ? names[ids.get(e.to)!.u.k] +
+            ? ids.get(e.to)!.u.name +
               (ids.get(e.to)!.u.retired ? " 撤退" : " 倒下") +
               " → " +
               a.u.name +
@@ -364,6 +374,8 @@ export function stage(
         );
         continue;
       }
+      const extra = bursts.add(e.reason, now, ids.get(e.who)!, ids.get(e.to)!);
+      if (extra && !e.value) continue;
       const u = ids.get(e.who)!.u;
       if (e.value || e.reason === "護盾抵擋") contact(e);
       else {
@@ -443,12 +455,21 @@ export function stage(
     a.py = snap(a.y);
   }
   async function start() {
+    const costumes = new Map<number, HTMLImageElement>();
+    const idsToLoad = new Set(
+      [...b.units, b.reserve].map((a) => a?.m).filter((m): m is number => !!m),
+    );
     const [im, hitsheet, bolts, bg, monsterSheet] = await Promise.all([
       sheet("./art/troupe.png"),
       sheet("./art/impacts.png"),
       sheet("./art/bolts.png"),
       sheet(fork(s) ? "./art/land" + area(s) + ".png" : "./art/journey.png"),
       fork(s) ? sheet("./art/adversaries.png") : null,
+      Promise.all(
+        [...idsToLoad].map(async (m) =>
+          costumes.set(m, await sheet("./art/forms/" + m + ".png")),
+        ),
+      ),
     ]);
     if (!arena.isConnected) return;
 
@@ -514,8 +535,19 @@ export function stage(
         return;
       }
       const spell = pose >= 16 && pose < 24 && u.special;
-      const [sx, sy, w, h, ox, oy, body] =
-        bounds[u.k * 48 + (spell ? pose + 24 : pose)];
+      const frame = spell ? pose + 24 : pose;
+      const texture = costumes.get(u.m) ?? im;
+      const [sx, sy, w, h, ox, oy, body] = u.m
+        ? [
+            (frame % 8) * 192,
+            Math.floor(frame / 8) * 160,
+            192,
+            160,
+            -96,
+            -118,
+            118,
+          ]
+        : bounds[u.k * 48 + frame];
       const opacity = a.death < 0 ? 1 : clamp((635 - now + a.death) / 165);
       const hover = u.k === 6 && !reduce ? round(5 * Math.sin(now / 167)) : 0;
       const hit = now - a.hit,
@@ -524,13 +556,13 @@ export function stage(
       g.translate(px - dx, py + hover);
       g.scale(scale * side(u) * z, scale);
       g.globalAlpha = opacity;
-      g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
+      g.drawImage(texture, sx, sy, w, h, ox, oy, w, h);
       if (hit < 85 && !reduce && prefs.shake) {
-        const key = u.k * 48 + (spell ? pose + 24 : pose);
+        const key = (u.m || u.k) * 48 + (spell ? pose + 24 : pose);
         let mask = flashes.get(key);
         if (!mask) {
           const flash = surface(w, h);
-          flash.drawImage(im, sx, sy, w, body, 0, 0, w, body);
+          flash.drawImage(texture, sx, sy, w, body, 0, 0, w, body);
           flash.globalCompositeOperation = "source-in";
           flash.fillStyle = "#fff6d1";
           flash.fillRect(0, 0, w, h);
@@ -730,6 +762,17 @@ export function stage(
         }
       }
       for (const a of order) {
+        if (!walking() && a.u.skeleton && a.u.hp) {
+          const t = (120 - a.u.skeleton) % 20;
+          const pose = reduce ? 0 : t >= 12 ? t + 4 : Math.floor(t * 0.6);
+          const [sx, sy, w, , ox, oy, h] = bounds[7 * 48 + pose];
+          g.save();
+          g.translate(a.px + 20, a.py + 7);
+          g.scale(0.72, 0.72);
+          g.globalAlpha = 0.88;
+          g.drawImage(im, sx, sy, w, h, ox, oy, w, h);
+          g.restore();
+        }
         if (!walking() && a.u.spirit && a.u.hp) {
           // The familiar strikes the first living opponent at global one-second
           // boundaries. The caster's own target can be completely different.
@@ -785,6 +828,7 @@ export function stage(
           g.restore();
         }
       }
+      bursts.draw(now, reduce);
       for (const a of actors) {
         hud(a);
         const { u, px, py, z, scale } = a;

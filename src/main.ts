@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { maxXP, forms, form, options, eligible } from "./core/mastery";
 import { risks, modes } from "./core/atlas";
 import { mapPrize } from "./roads";
 import { summonRank, adjacent, tidy, canReplace, replace } from "./core/squad";
@@ -14,6 +15,17 @@ import {
 import { trial, storage, meter, prefix, bootstrapPreview } from "./trial";
 import eight from "../tests/saves/goal2-eight.json?raw";
 let trialStats = "";
+// Mix roles across four disposable battles. No demo state is read by campaigns.
+const demoOrder = [120, 109, 103, 117, 119, 110, 106, 127];
+const demoForms = [
+  ...demoOrder.map((m) => form(m)!),
+  ...forms.filter((f) => !demoOrder.includes(f[0])),
+];
+const demoGroups = Math.ceil(demoForms.length / 8);
+const group =
+  Math.abs(
+    parseInt(new URLSearchParams(location.search).get("group") || "0", 10) || 0,
+  ) % demoGroups;
 import {
   zone,
   enemyPoint,
@@ -145,6 +157,14 @@ function save() {
     const prior = raw ? JSON.parse(raw) : null;
     if (
       raw &&
+      !trial &&
+      prior.party?.every((h: Hero) => h.xp <= 520 && !h.mastery) &&
+      s.party.some((h) => h.xp > 520 || h.mastery) &&
+      !storage.getItem(key + "-before-mastery")
+    )
+      storage.setItem(key + "-before-mastery", raw);
+    if (
+      raw &&
       prior.wagerVersion === undefined &&
       storage.getItem(key + "-before-wager") === null
     )
@@ -259,7 +279,16 @@ const title = (name: string, a = "back") =>
   `<header>${btn(a, icon(11) + "<span>" + (a === "home" ? "首頁" : "返回") + "</span>", "back")}<h2>${name}</h2>${mute()}</header>`;
 const rule = (t: string) => `<div class="rule">${t}</div>`;
 const hero = (id: number) => s.party.find((h) => h.id === id)!;
-const label = (h: Hero) => names[h.k] + " #" + h.id;
+const look = (h: Hero) => form(h.mastery)?.[2] ?? names[h.k];
+const figure = (h: Hero) =>
+  h.mastery
+    ? `<i class="wanderer veteran" role="img" aria-label="${look(h)}" style="background-image:url(./art/forms/${h.mastery}-idle.png);background-size:800% 100%;background-position-y:0"></i>`
+    : actor(h.k);
+const portrait = (h: Hero) =>
+  h.mastery
+    ? `<img src="./art/forms/${h.mastery}-face.png" alt="${look(h)}">`
+    : img(h.k);
+const label = (h: Hero) => look(h) + " #" + h.id;
 const crew = () => s.slots.filter((v) => v > 0).map(hero);
 const actor = (k: number) =>
   `<i role="img" aria-label="${names[k]}" class="wanderer" style="--job:${k}"></i>`;
@@ -354,10 +383,11 @@ function choose() {
  ${!shortRun && purse.owned.includes(44) ? btn("night", night ? "✓ 夜行 · 岔路敵生命 +12%，首敵復起 25%，每勝進度 +1" : "普通 · 點此選夜行挑戰", "length") : ""}
   ${raw ? '<p class="warn">選定英雄後會取代上次旅程。</p>' : ""}
   ${starters.map((k) => btn("start:" + k, actor(k) + "<div><small>" + jobs[k] + " · " + purpose[k] + " · " + quality[0] + "</small><b>" + names[k] + "</b>" + ability(k) + "</div><span>›</span>", "founder q0 job" + k)).join("")}
-  ${s?.growth?.earned ? growthPanel() : ""}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質都能在 Lv.5 選擇轉職。</p></div></section>`
+  ${s?.growth?.earned ? growthPanel() : ""}<div class="trailnote"><b>普攻打 1 名敵人 1 次，造成 100% 攻擊力傷害</b><p>首勝解鎖守衛　·　第二勝解鎖祭司</p><p>所有品質皆可 Lv.5 轉職、Lv.7 強化、Lv.8 覺醒、Lv.10 二轉。</p></div></section>`
   );
 }
 function nextGoal() {
+  if (crew().some(eligible)) return "Lv.10 可二轉 · 編隊養成選擇路線";
   if (
     fork(s) &&
     crew().some(
@@ -401,7 +431,7 @@ let atlasReady = false;
 function mountStrips() {
   if (!atlasReady) return;
   for (const sprite of main.querySelectorAll<HTMLElement>(
-    ".field.ready .pawn .wanderer:not(.painted)",
+    ".field.ready .pawn .wanderer:not(.painted):not(.veteran)",
   )) {
     const row = Number(sprite.style.getPropertyValue("--job"));
     const strip = document.createElement("canvas");
@@ -455,7 +485,7 @@ function field() {
  ${crew()
    .map(
      (h) =>
-       `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn q${h.q} ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${actor(h.k)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
+       `<button data-act="pawn:${h.id}" aria-label="${label(h)}" ${active ? "" : "disabled"} class="pawn q${h.q} ${moving && selected === h.id ? "chosen" : ""} ${h.id === arrival ? "arrive" : ""}" style="${at(s.field[s.slots.indexOf(h.id)])}">${figure(h)}<small>${h.hurt ? "✚ " : ""}${level(h.xp)}</small></button>`,
    )
    .join("")}
  </div></div></div>`;
@@ -519,9 +549,9 @@ function map() {
   if (trial)
     return `<section class="dock trial">
   <div class="trial-kicker">戰鬥試玩　·　不寫入存檔</div>
-  <h2>${moving ? label(hero(selected)) : trial === "solo" ? "燼刃　對　夜狼" : "八人小隊　對　鹿王親衛"}</h2>
+  <h2>${moving ? label(hero(selected)) : trial === "masters" ? "二轉小隊 · " + (group + 1) + " / " + demoGroups : trial === "solo" ? "燼刃　對　夜狼" : "八人小隊　對　鹿王親衛"}</h2>
   <small role="status">${moving ? hint || "點空地移動 · 點隊友改選 · 拖到隊友換位" : trial === "solo" ? "拖曳燼刃調整起點，開戰後自動交手" : `遊俠射程 ${attackRange(2)}、法師 ${attackRange(1)}，進入射程即可先攻`}</small>
-  <div class="pair">${moving ? btn("done", "完成佈陣") : btn("swapTrial", trial === "solo" ? "改試八對六" : "改試單挑")}${primary("go", "開始戰鬥")}</div>
+  <div class="pair">${moving ? btn("done", "完成佈陣") : btn("swapTrial", trial === "masters" ? "換一組二轉" : trial === "solo" ? "改試八對六" : "改試單挑")}${primary("go", "開始戰鬥")}</div>
   </section>`;
 
   const n = s.node,
@@ -537,7 +567,7 @@ function map() {
  ${riskPanel()}<div class="${n >= 3 ? "pair" : "marchbtn"}">${fork(s) ? btn("routeMap", icon(8) + "路線遺物") : n >= 3 ? btn("fire", icon(9) + "營火活動") : ""}${primary("go", fork(s) && boss(s) ? "挑戰首領" : n === 3 ? "營火休整" : n === 4 ? "迎戰鹿王" : "進入戰鬥")}</div>
  <small>${s.gold < minimum(s) ? "金幣不足 · 可直接出發，戰勝再下注" : nextGoal()}</small>`;
   return `<section class="dock">${moving ? "" : journey()}<div class="travellers"><div class="stock"><span>${coin}金 ${s.gold}</span><span>${icon(6)}碎片 ${s.shards}/3</span><span>${icon(4)}上陣 ${crew().length}/${slots(s)}</span></div>
- ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, img(h.k) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
+ ${bench.length ? `<div class="reserves">候補 ${bench.map((h) => btn("deploy:" + h.id, portrait(h) + label(h) + tier(h.q), "q" + h.q + " " + (h.id === arrival ? "arrive" : selected === h.id && moving ? "active" : ""))).join("")}</div>` : ""}
  ${controls}</div></section>`;
 }
 function hand() {
@@ -610,9 +640,9 @@ ${rule(s.note)}
       btn(
         "pick:" + i,
         '<div class="token">' +
-          actor(h.k) +
+          figure(h) +
           '</div><div class="pickcopy"><b class="named">' +
-          names[h.k] +
+          look(h) +
           "</b>" +
           tier(h.q) +
           " <small>" +
@@ -631,7 +661,7 @@ ${rule(s.note)}
       ),
     )
     .join("")}</div>
-${s.offers.map((h) => '<div class="receipt q' + h.q + '">' + (many ? '<b class="named">' + names[h.k] + "</b>" : "") + facts(h, false) + "</div>").join("")}</section>`;
+${s.offers.map((h) => '<div class="receipt q' + h.q + '">' + (many ? '<b class="named">' + look(h) + "</b>" : "") + facts(h, false) + "</div>").join("")}</section>`;
 }
 let batch: number[] = [],
   stamp = 0,
@@ -721,6 +751,18 @@ function book() {
                 ordinary(k) +
                 ability(k) +
                 (tactics(k) ? "<small>" + tactics(k) + "</small>" : "") +
+                options(k)
+                  .map(
+                    ([mastery, , name, text]) =>
+                      '<div class="codexJob">' +
+                      figure({ ...hero(selected), mastery }) +
+                      "<b>" +
+                      name +
+                      "</b><small>" +
+                      text +
+                      "</small></div>",
+                  )
+                  .join("") +
                 "</div>",
             )
             .join("") +
@@ -1035,7 +1077,7 @@ function feed(h: Hero) {
     ? '<div class="preview q' +
       h.q +
       '">' +
-      actor(h.k) +
+      figure(h) +
       "<div><b>" +
       label(h) +
       tier(h.q) +
@@ -1048,13 +1090,13 @@ function feed(h: Hero) {
       " XP</h2><small>" +
       p.xp +
       " / " +
-      (thresholds[level(p.xp)] || 520) +
+      (thresholds[level(p.xp)] || maxXP) +
       " XP　溢出 " +
       p.loss +
       (p.charges ? " · 含魂爐 +" + furnace * p.charges : "") +
       (hasRelic(s, 5) ? " · 白銀書 +" + 12 * p.list.length : "") +
       "</small></div></div>"
-    : `<div class="preview target q${h.q}">${actor(h.k)}<div><small>承襲對象 ${tier(h.q)}</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || 520}"></meter><small>${h.xp} / ${thresholds[l] || 520} XP</small></div></div>`;
+    : `<div class="preview target q${h.q}">${figure(h)}<div><small>承襲對象 ${tier(h.q)}</small><p><b>${label(h)}</b>　Lv.${l}</p><meter value="${h.xp}" max="${thresholds[l] || maxXP}"></meter><small>${h.xp} / ${thresholds[l] || maxXP} XP</small></div></div>`;
   if (review && p) {
     const before = stats(s, h),
       future = {
@@ -1249,7 +1291,66 @@ function training(h: Hero) {
  ${picked ? '<div class="showcase q' + h.q + '"><i class="skilldemo" style="--job:' + routePreview + '"></i><div><b>' + names[routePreview] + "</b><p>射程 " + attackRange(routePreview) + " · " + typeOfHit(routePreview) + "攻擊</p></div></div>" + primary("promote:" + h.id + ":" + routePreview, "確認轉職 · " + names[routePreview]) : ""}</div>`
     );
   }
-  if (!target) return stages;
+  if (!target) {
+    const f = form(h.mastery);
+    if (f)
+      return (
+        stages +
+        rule("Lv.10 · " + f[2]) +
+        '<div class="masterLearned">' +
+        figure(h) +
+        '<p class="learned">' +
+        f[3] +
+        "</p></div>" +
+        (f[0] === 120 && s.slots.includes(h.id)
+          ? '<div class="ward"><small>指定護衛對象 · 再點一次取消</small>' +
+            crew()
+              .filter((v) => v !== h)
+              .map((v) =>
+                btn(
+                  "escort:" + h.id + ":" + v.id,
+                  (v.id === h.escort ? "✓ " : "") + label(v),
+                  v.id === h.escort ? "active" : "",
+                ),
+              )
+              .join("") +
+            "</div>"
+          : "")
+      );
+    if (!eligible(h))
+      return (
+        stages +
+        '<div class="goalhint">Lv.10 二轉 · ' +
+        (h.practice ? "再上陣獲勝一次" : "還差 " + (maxXP - h.xp) + " XP") +
+        "</div>"
+      );
+    const choices = options(h.k),
+      pick = choices.find((a) => a[0] === routePreview);
+    return (
+      stages +
+      '<div class="career mastery">' +
+      rule("Lv.10 二轉 · 二選一") +
+      "<small>保留原技能與培養。百分比以攻擊力計算，特殊上限另註。</small>" +
+      choices
+        .map(([id, , name, text]) =>
+          btn(
+            "previewJob:" + id,
+            figure({ ...h, mastery: id }) +
+              "<div><b>" +
+              name +
+              "</b><p>" +
+              text +
+              "</p></div>",
+            "routecard q" + h.q + (id === routePreview ? " chosen" : ""),
+          ),
+        )
+        .join("") +
+      (pick
+        ? primary("master:" + h.id + ":" + pick[0], "確認二轉 · " + pick[2])
+        : "") +
+      "</div>"
+    );
+  }
   if (h.practice)
     return (
       stages +
@@ -1359,7 +1460,7 @@ function team() {
       .map((v) =>
         btn(
           "select:" + v.id,
-          img(v.k) +
+          portrait(v) +
             "<span>#" +
             v.id +
             (canPromote(v) ? " ↑" : "") +
@@ -1369,9 +1470,9 @@ function team() {
         ),
       )
       .join("")}</div>
-    ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, img(v.k) + label(v) + tier(v.q), "q" + v.q + (v.id === h.id ? " active" : ""))).join("") + "</div>" : ""}
- <div class="detail job${h.k} q${h.q}"><div class="portrait">${actor(h.k)}</div><div><b>${label(h)}</b><em>${tier(h.q)} · ${jobs[role(h.k)]}</em>
- <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || 520}" value="${h.xp}"></meter>
+    ${reserve.length ? '<div class="reserves">候補 ' + reserve.map((v) => btn("select:" + v.id, portrait(v) + label(v) + tier(v.q), "q" + v.q + (v.id === h.id ? " active" : ""))).join("") + "</div>" : ""}
+ <div class="detail job${h.k} q${h.q}"><div class="portrait">${figure(h)}</div><div><b>${label(h)}</b><em>${tier(h.q)} · ${jobs[role(h.k)]}</em>
+ <p>Lv.${level(h.xp)}　${h.xp} XP ${h.hurt ? "重傷 55% HP" : ""}</p><meter max="${thresholds[level(h.xp)] || maxXP}" value="${h.xp}"></meter>
  ${worn(s, h.id).length ? '<small class="wear">已裝備 · ' + worn(s, h.id).map(itemName).join("、") + "</small>" : ""}</div>
 </div>${fork(s) && s.gear.some((v, i) => v === 0 && crew().some((h) => !worn(s, h.id).some((j) => j % 3 === i % 3))) ? btn("outfit", "全隊配裝 · 只填上陣空位") : ""}${powers(h)}
  ${
@@ -1410,7 +1511,7 @@ function team() {
        "</div>"
  }
  <div class="pair utilities">${btn("lock:" + h.id, icon(10) + (h.locked ? "已鎖 · 解鎖" : "鎖定"), h.locked ? "active" : "")}${btn("favorite:" + h.id, h.favorite ? "★ 最愛" : "☆ 最愛", h.favorite ? "active" : "")}${btn("bench:" + h.id, "轉候補", "", !s.slots.includes(h.id) || crew().length === 1)}</div>
- ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= 520)}${btn("book", "旅團圖鑑與承襲紀錄")}${growthPanel()}</section>`
+ ${primary("inherit", icon(9) + "命魂承襲", s.party.length < 2 || h.xp >= maxXP)}${btn("book", "旅團圖鑑與承襲紀錄")}${growthPanel()}</section>`
   );
 }
 function report() {
@@ -1441,7 +1542,7 @@ function report() {
       : '<div class="survivors">' +
         team
           .filter((h) => !h.hurt && h.id !== rec?.lastExit)
-          .map((h) => actor(h.k))
+          .map((h) => figure(h))
           .join("") +
         "</div>"
   }</div><section>
@@ -1451,7 +1552,7 @@ ${actions ? "<small class=orders>" + actions + "</small>" : ""}
 <div class="panel stats"><div><span>出戰英雄</span><span>傷害</span><span>承傷</span><span>治療</span></div>${team
     .map(
       (h, i) =>
-        `<div class="q${h.q}" style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span class="named">${img(h.k)}${names[h.k]}${h.id === rec?.lastExit ? " ↩" : h.hurt || rows[i]?.includes("倒下") ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
+        `<div class="q${h.q}" style="--damage:${(100 * Number(rows[i]?.match(/\d+/)?.[0] || 0)) / peak}%"><span class="named">${portrait(h)}${look(h)}${h.id === rec?.lastExit ? " ↩" : h.hurt || rows[i]?.includes("倒下") ? " †" : ""}</span>${(rows[i]?.match(/\d+/g) || []).map((n) => "<span>" + n + "</span>").join("")}</div>`,
     )
     .join("")}</div>
 ${s.log ? "<details><summary>戰鬥分析 · " + s.log.split(" · ")[0] + "</summary><p>" + s.log + "</p></details>" : ""}
@@ -1466,7 +1567,7 @@ function arena() {
 <div class="squad ${crew().length > 6 ? "full" : ""} ${crew().length <= 2 ? "compact" : ""}">${crew()
     .map(
       (h) =>
-        `<div class="q${h.q}">${face(h.k)}<div class="vital">${crew().length <= 2 ? names[h.k] : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
+        `<div class="q${h.q}"><div class="face">${portrait(h)}</div><div class="vital">${crew().length <= 2 ? look(h) : ""}<div class="health"><i id="hp${h.id}"></i></div><span id="num${h.id}"></span></div></div>`,
     )
     .join("")}</div>
 <div class="pair">${btn("pause", "Ⅱ　暫停")}${btn("speed", "▶　1×")}</div>${trial ? '<small id="meter">試玩　·　測量幀率中</small>' : "<small>自動戰鬥　·　90 秒內擊倒所有敵人</small>"}</section></article>`;
@@ -1482,12 +1583,12 @@ function feedback(cmd: string, id: number) {
       : quality[offer.q] + "旅伴現身"
     : bust
       ? s.note.split("·").slice(0, 2).join(" · ")
-      : cmd === "promote" && h
-        ? names[h.k] + "　轉職完成"
+      : (cmd === "promote" || cmd === "master") && h
+        ? look(h) + "　轉職完成"
         : cmd === "branch" && h
           ? ["專精已定", "技能強化", "覺醒完成"][(h.path?.length || 1) - 1]
           : cmd === "gear" && h
-            ? names[h.k] + "　裝備已更新"
+            ? look(h) + "　裝備已更新"
             : cmd === "camp" || cmd === "outfit"
               ? s.note
               : cmd === "arrange"
@@ -1586,7 +1687,9 @@ function render() {
       (choices.includes(routePreview)
         ? primary(
             "respec:" + h.id + ":" + routePreview,
-            "確認改為" + names[routePreview],
+            (h.mastery ? "需重選二轉 · " : "") +
+              "確認改為" +
+              names[routePreview],
           )
         : "") +
       btn("team", "取消") +
@@ -1842,7 +1945,7 @@ main.onclick = async (e) => {
     sound("tap");
     return;
   }
-  if (a !== "previewJob" && a !== "promote" && a !== "respec")
+  if (a !== "master" && a !== "previewJob" && a !== "promote" && a !== "respec")
     routePreview = -1;
   if (a === "branch") {
     if (performance.now() - lastBranch < 500) return;
@@ -1855,7 +1958,13 @@ main.onclick = async (e) => {
     if (a === "retryTrial") location.reload();
     else
       location.assign(
-        a === "home" ? "./" : trial === "solo" ? "?trial=eight" : "?trial=solo",
+        a === "home"
+          ? "./"
+          : trial === "masters"
+            ? "?trial=masters&group=" + ((group + 1) % demoGroups)
+            : trial === "solo"
+              ? "?trial=eight"
+              : "?trial=solo",
       );
     return;
   }
@@ -2117,7 +2226,7 @@ main.onclick = async (e) => {
           return;
         }
         if (
-          (cmd === "promote" || cmd === "respec") &&
+          (cmd === "master" || cmd === "promote" || cmd === "respec") &&
           (routePreview !== Y || selected !== X)
         )
           return;
@@ -2203,6 +2312,8 @@ main.onclick = async (e) => {
             "arrange",
             "bench",
             "lock",
+            "master",
+            "escort",
             "branch",
             "promote",
             "favorite",
@@ -2261,7 +2372,7 @@ main.onclick = async (e) => {
           );
           effect?.classList.add("attuned");
         }
-        if (cmd === "promote" || cmd === "branch")
+        if (cmd === "master" || cmd === "promote" || cmd === "branch")
           main
             .querySelector(".milestones")
             ?.scrollIntoView({ block: "center" });
@@ -2296,6 +2407,21 @@ main.onclick = async (e) => {
 try {
   if (trial) {
     s = trial === "solo" ? start(3, 0) : restore(eight);
+    if (trial === "masters") {
+      s.guarded = true;
+      s.slots.forEach((id, i) => {
+        const [mastery, k] = demoForms[(group * 8 + i) % demoForms.length];
+        Object.assign(hero(id), {
+          k,
+          mastery,
+          xp: maxXP,
+          path: [1, 1, 1],
+          practice: false,
+          hurt: false,
+          ...(mastery === 120 ? { escort: s.slots[(i + 1) % 8] } : {}),
+        });
+      });
+    }
     if (trial === "eight") {
       s.party.find((h) => h.id === 12)!.k = 21;
       s.party.find((h) => h.id === 13)!.k = 2;

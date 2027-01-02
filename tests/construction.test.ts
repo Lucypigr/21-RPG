@@ -158,7 +158,7 @@ test("transfer and recycling limits, affinity and recipient bonuses", () => {
   expect(xpParts(a, b).total).toBe(80);
   a.t = 2;
   expect(xpParts(a, b).total).toBe(88);
-  for (let xp = 20; xp <= 520; xp++) {
+  for (let xp = 20; xp <= 850; xp++) {
     b.xp = xp;
     b.t = 1;
     const x = xpParts(a, b);
@@ -182,12 +182,12 @@ test("camp unlocks, tier gates, recovery and one-time choices", () => {
   act(s, "move", 8, 7);
   expect(s.slots.every((i) => i > 0)).toBe(true);
   const a = s.party[0];
-  a.xp = 350;
+  a.xp = 680;
   expect(act(s, "promote", 1, 10)).toBe(true);
   expect(act(s, "branch", 1, 1)).toBe(true);
   expect(act(s, "branch", 1, 2)).toBe(false);
   expect(inherit(s, 1, [2, 3, 4, 5], 0, true, s.rev)).toBe(true);
-  expect([a.xp, s.embers, level(a.xp)]).toEqual([520, 0, 8]);
+  expect([a.xp, s.embers, level(a.xp)]).toEqual([850, 0, 10]);
   expect(preview(s, 1, [6])).toBeUndefined();
   expect(act(s, "branch", 1, 2)).toBe(false);
   delete a.practice;

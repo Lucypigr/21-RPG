@@ -231,3 +231,35 @@ for (let i = 0; i < 23 * 24; i++) {
     "empty pose " + i,
   );
 }
+// Mastery skins have six independent animated rows. Verify actual pixels,
+// not just file names or a release manifest.
+const skins = images.filter((f) => /^art\/forms\/\d+\.png$/.test(f));
+const { forms } = await import("../src/core/mastery.ts");
+assert.deepEqual(
+  skins.sort(),
+  forms.map(([id]) => "art/forms/" + id + ".png").sort(),
+);
+const portraits = new Set();
+const cell = createCanvas(192, 160).getContext("2d");
+for (const name of skins) {
+  const atlas = await loadImage("dist/" + name);
+  assert.deepEqual([atlas.width, atlas.height], [1536, 960]);
+  for (let row = 0; row < 6; row++) {
+    const poses = new Set();
+    for (let frame = 0; frame < 8; frame++) {
+      cell.clearRect(0, 0, 192, 160);
+      cell.drawImage(atlas, -192 * frame, -160 * row);
+      const pixels = cell.getImageData(0, 0, 192, 160).data;
+      assert(
+        pixels.some((v, j) => j % 4 === 3 && v > 50),
+        name + " empty " + row + "," + frame,
+      );
+      const hash = createHash("sha256").update(pixels).digest("hex");
+      poses.add(hash);
+      if (!row && !frame) portraits.add(hash);
+    }
+    assert(poses.size > 1, name + " static " + row);
+  }
+}
+assert.equal(portraits.size, skins.length);
+console.log(skins.length, "unique forms", skins.length * 48, "poses");
