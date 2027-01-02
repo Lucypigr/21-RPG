@@ -228,3 +228,9 @@ Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 
 - src/core/mastery.ts 是二轉表，Hero.k 與既有職業圖層不變。master 或 escort 寫入選擇，squad.ts 管重置和離隊，battle.ts 在 20 Hz 模擬執行，stage.ts 和 master-fx.ts 使用真實事件。tools/master-art.mjs 重製圖集。不可將 id 100～129 傳給舊的角色索引。
 - classes-50: 首次複製可用的 map-v3:、hero-v2: 或根站存檔，後續僅寫入本前綴。交易未完成不複製。首次跨越舊上限時保存 -before-mastery。禁止將測試資料寫回原站。維持 main、根站、/map-v3/、/hero-v2/ 不動。
 - 重驗見 docs/ACCEPTANCE.md。200 項通過，普通旋風劍士八人遠征完成。待 iPhone 觸控、持續效能和主觀美術試玩。傳說解鎖池另案，不含在本版。
+
+[完整冒險](https://lucypigr.github.io/21-RPG/classes-50/) · [四組二轉試玩](https://lucypigr.github.io/21-RPG/classes-50/?trial=masters) · [程式 b9e6f07](https://github.com/Lucypigr/21-RPG/commit/b9e6f0720146c763f8f45326b9cc15bb15a02883) · [Pages a69fac3](https://github.com/Lucypigr/21-RPG/commit/a69fac39c7c270516c7463f34a78c8c9cb873fbd) · [部署 53320516692](https://github.com/Lucypigr/21-RPG/actions/runs/53320516692)
+
+Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對圖鑑、四組試玩 30 個職業、皇家護衛選擇與重載、八人出戰及結算。main 保持 574b060，首頁程式 0d83b6e、永痕 V3 b745c15 不變。後續僅更新驗收紀錄，預覽維持程式 b9e6f07。八人二轉 Chromium 60.0 FPS、P95 16.8 ms，WebKit 60.2 FPS、P95 23 ms。WebKit 六人 56.9 FPS、P95 25 ms，列為真機觀察項目。
+
+公開驗證使用 Linux WebKit 26.0。雲端 Chromium 連線遇 net::ERR_CERT_AUTHORITY_INVALID，保留原錯誤，改用 WebKit 執行相同的隊伍切換與試玩流程。Chromium 的遊戲操作和效能為本機建置測試。無實體 iPhone 證據。

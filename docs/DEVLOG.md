@@ -216,3 +216,9 @@ Chromium 33 站新局通關。八人 390×844 同場 V2→V3 的 P95，Chromium 
 ## 2027-01-02 · v0.11.0 五系二轉
 沿用永痕 V3，5 個基礎、15 個一轉各分兩條二轉，共 50 種職業型態。保留 Lv.5、7、8 的分支與上陣前置，Lv.9、10 累積 680、850 XP，英雄頁二選一。圖鑑補全兩條能力、動作外觀與限制。皇家護衛可指定隊友，其他能力自動觸發。保留原職 ID、培養、牌契、裝備、詞綴及射程。二轉不進召喚池，改職不重發獎勵。
 沿用既有授權像素角色與自製裝備，30 套 1,440 格，事件特效同時上限 20，無額外支出。15 套 200 項通過。兩組各 72 局皆通關 62 局。Chromium 實際操作自新局培養旋風劍士，古堡初戰超時後從戰前副本改配裝，通關五境。Linux Chromium、WebKit 觸控模擬通過。未測實體 iPhone。預覽使用獨立存檔，正式站與 main 保留。玩家主觀手感、美術待試玩。
+
+[完整冒險](https://lucypigr.github.io/21-RPG/classes-50/) · [四組二轉試玩](https://lucypigr.github.io/21-RPG/classes-50/?trial=masters) · [程式 b9e6f07](https://github.com/Lucypigr/21-RPG/commit/b9e6f0720146c763f8f45326b9cc15bb15a02883) · [Pages a69fac3](https://github.com/Lucypigr/21-RPG/commit/a69fac39c7c270516c7463f34a78c8c9cb873fbd) · [部署 53320516692](https://github.com/Lucypigr/21-RPG/actions/runs/53320516692)
+
+Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對圖鑑、四組試玩 30 個職業、皇家護衛選擇與重載、八人出戰及結算。main 保持 574b060，首頁程式 0d83b6e、永痕 V3 b745c15 不變。後續僅更新驗收紀錄，預覽維持程式 b9e6f07。八人二轉 Chromium 60.0 FPS、P95 16.8 ms，WebKit 60.2 FPS、P95 23 ms。WebKit 六人 56.9 FPS、P95 25 ms，列為真機觀察項目。
+
+公開驗證使用 Linux WebKit 26.0。雲端 Chromium 連線遇 net::ERR_CERT_AUTHORITY_INVALID，保留原錯誤，改用 WebKit 執行相同的隊伍切換與試玩流程。Chromium 的遊戲操作和效能為本機建置測試。無實體 iPhone 證據。

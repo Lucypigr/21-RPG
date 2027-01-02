@@ -745,3 +745,9 @@ Canvas 緩衝估計均為 450000 bytes。Chromium JS heap 結束中位數六人 
 |webkit|8|57.4／22.0／176|58.1／25.0／270|60.2／23.0／191|
 
 八人二轉場 WebKit P95 比 V3 增加 1 ms，六人場增加 3 ms，六人未穩定達到 60 FPS。首輪同時執行其他工作時 WebKit 六人二轉也有 25 ms、八人 22 ms。這是後續真機優先觀察項目。未以刪除技能、縮減動作或移除畫質的方式追幀。
+
+[完整冒險](https://lucypigr.github.io/21-RPG/classes-50/) · [四組二轉試玩](https://lucypigr.github.io/21-RPG/classes-50/?trial=masters) · [程式 b9e6f07](https://github.com/Lucypigr/21-RPG/commit/b9e6f0720146c763f8f45326b9cc15bb15a02883) · [Pages a69fac3](https://github.com/Lucypigr/21-RPG/commit/a69fac39c7c270516c7463f34a78c8c9cb873fbd) · [部署 53320516692](https://github.com/Lucypigr/21-RPG/actions/runs/53320516692)
+
+Pages 部署成功，146 份預覽檔案與 gh-pages 一致。公開站已核對圖鑑、四組試玩 30 個職業、皇家護衛選擇與重載、八人出戰及結算。main 保持 574b060，首頁程式 0d83b6e、永痕 V3 b745c15 不變。後續僅更新驗收紀錄，預覽維持程式 b9e6f07。八人二轉 Chromium 60.0 FPS、P95 16.8 ms，WebKit 60.2 FPS、P95 23 ms。WebKit 六人 56.9 FPS、P95 25 ms，列為真機觀察項目。
+
+公開驗證使用 Linux WebKit 26.0。雲端 Chromium 連線遇 net::ERR_CERT_AUTHORITY_INVALID，保留原錯誤，改用 WebKit 執行相同的隊伍切換與試玩流程。Chromium 的遊戲操作和效能為本機建置測試。無實體 iPhone 證據。
